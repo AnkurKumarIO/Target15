@@ -6,55 +6,29 @@ College_Buddy_PRD.md
 College_Buddy_Meeting_Summary_Text.pdf
 College_Buddy_PRD.pdf
 
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+
 # Dependencies and build outputs
 node_modules/
-.pnp
-.pnp.js
+
+# Android
+android/.gradle/
+android/local.properties
+android/**/build/
 
 # Testing
 coverage/
 
-# Next.js
-.next/
-out/
-
-# Production
-build/
-dist/
-
-# Turbo
-.turbo/
-
-# Expo / React Native
-.expo/
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-*.orig.*
-
 # Environment variables
 .env
 .env*.local
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
 # Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# IDE & OS
-.vscode/*
-!.vscode/extensions.json
-.idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-Thumbs.db
+*.log

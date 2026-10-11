@@ -1,0 +1,137 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/otp_screen.dart';
+import '../../features/communities/presentation/screens/communities_placeholder.dart';
+import '../../features/lost_found/presentation/screens/lost_found_placeholder.dart';
+import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
+import '../../features/profile/presentation/profile_controller.dart';
+import '../../features/profile/presentation/screens/onboarding_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/shell/presentation/screens/app_shell.dart';
+import '../../features/shell/presentation/screens/settings_screen.dart';
+import '../supabase/supabase_client.dart';
+import 'app_routes.dart';
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final supabase = ref.watch(supabaseClientProvider);
+  final profileAsync = ref.watch(currentProfileProvider);
+
+  return GoRouter(
+    initialLocation: AppRoutes.mainPage,
+    debugLogDiagnostics: false,
+    refreshListenable: GoRouterRefreshStream(supabase.auth.onAuthStateChange),
+    redirect: (context, state) {
+      final user = supabase.auth.currentUser;
+      final isLoggedIn = user != null;
+      final currentLoc = state.uri.path;
+
+      final isAuthRoute =
+          currentLoc == AppRoutes.login || currentLoc == AppRoutes.otp;
+
+      // 1. Not logged in -> redirect to login (unless already in auth route)
+      if (!isLoggedIn) {
+        return isAuthRoute ? null : AppRoutes.login;
+      }
+
+      // 2. Logged in and trying to access login/otp -> redirect forward
+      if (isAuthRoute) {
+        return AppRoutes.mainPage;
+      }
+
+      // 3. Check onboarding completion
+      final profile = profileAsync.value;
+      if (profile != null && !profile.isOnboarded) {
+        if (currentLoc != AppRoutes.onboarding) {
+          return AppRoutes.onboarding;
+        }
+        return null;
+      }
+
+      // 4. Onboarded user trying to access onboarding screen -> redirect to mainPage
+      if (profile != null && profile.isOnboarded && currentLoc == AppRoutes.onboarding) {
+        return AppRoutes.mainPage;
+      }
+
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.otp,
+        builder: (context, state) {
+          final email = state.uri.queryParameters['email'] ?? '';
+          return OtpScreen(email: email);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+
+      // 3-tab Bottom Navigation Shell
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.mainPage,
+                builder: (context, state) => const MainPagePlaceholder(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.communities,
+                builder: (context, state) => const CommunitiesPlaceholder(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.lostFound,
+                builder: (context, state) => const LostFoundPlaceholder(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});
+
+/// Listenable adapter converting Stream into ChangeNotifier for GoRouter
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen(
+      (dynamic _) => notifyListeners(),
+    );
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
