@@ -1,0 +1,12 @@
+# Local SDK and generated Flutter artifacts
+/flutter/
+/.dart_tool/
+/.flutter-plugins
+/.flutter-plugins-dependencies
+/.pub-cache/
+/.pub/
+/build/
+/coverage/
+/android/app/debug
+/android/app/profile
+/android/app/release
