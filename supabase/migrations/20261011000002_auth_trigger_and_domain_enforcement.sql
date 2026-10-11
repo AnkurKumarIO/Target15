@@ -9,10 +9,10 @@ CREATE TABLE IF NOT EXISTS public.platform_settings (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Default allowed domain is vnit.ac.in
+-- Default allowed domain is students.vnit.ac.in
 INSERT INTO public.platform_settings (key, value, description)
-VALUES ('allowed_email_domain', 'vnit.ac.in', 'Allowed college email domain for user registrations')
-ON CONFLICT (key) DO NOTHING;
+VALUES ('allowed_email_domain', 'students.vnit.ac.in', 'Allowed student email domain for user registrations')
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
 -- Helper function to fetch the allowed domain
 CREATE OR REPLACE FUNCTION public.get_allowed_email_domain()
@@ -23,7 +23,7 @@ SECURITY DEFINER
 AS $$
     SELECT coalesce(
         (SELECT value FROM public.platform_settings WHERE key = 'allowed_email_domain' LIMIT 1),
-        'vnit.ac.in'
+        'students.vnit.ac.in'
     );
 $$;
 

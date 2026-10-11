@@ -26,9 +26,9 @@ abstract final class AppEnv {
     const fromDefine = String.fromEnvironment('ALLOWED_EMAIL_DOMAIN');
     if (fromDefine.isNotEmpty) return fromDefine;
     if (dotenv.isInitialized) {
-      return dotenv.env['ALLOWED_EMAIL_DOMAIN'] ?? 'vnit.ac.in';
+      return dotenv.env['ALLOWED_EMAIL_DOMAIN'] ?? 'students.vnit.ac.in';
     }
-    return 'vnit.ac.in';
+    return 'students.vnit.ac.in';
   }
 
   /// Initialize dotenv safely (does not crash if file is missing in tests)

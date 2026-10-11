@@ -59,22 +59,22 @@ BEGIN
         -- Insert mock auth users if not existing
         INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
         VALUES
-            (admin_id, 'admin@vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
-            (council_id, 'council.member@vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
-            (cr_id, 'cr.cse3a@vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
-            (sports_sec_id, 'sports.sec@vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
-            (student_id, 'student@vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
+            (admin_id, 'admin@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+            (council_id, 'council.member@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+            (cr_id, 'cr.cse3a@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+            (sports_sec_id, 'sports.sec@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+            (student_id, 'student@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
         ON CONFLICT (id) DO NOTHING;
     END IF;
 
     -- Profiles
     INSERT INTO public.profiles (id, email, full_name, roll_no, department_id, year, class_id, is_onboarded)
     VALUES
-        (admin_id, 'admin@vnit.ac.in', 'System Admin', 'ADMIN01', cse_dept, 4, cse_3a_class, true),
-        (council_id, 'council.member@vnit.ac.in', 'Council Member', 'BT21CSE001', cse_dept, 4, cse_3a_class, true),
-        (cr_id, 'cr.cse3a@vnit.ac.in', 'Class Representative', 'BT22CSE045', cse_dept, 3, cse_3a_class, true),
-        (sports_sec_id, 'sports.sec@vnit.ac.in', 'Sports Secretary', 'BT21MME012', '11111111-1111-1111-1111-111111111107', 4, NULL, true),
-        (student_id, 'student@vnit.ac.in', 'Test Student', 'BT22CSE099', cse_dept, 3, cse_3a_class, true)
+        (admin_id, 'admin@students.vnit.ac.in', 'System Admin', 'ADMIN01', cse_dept, 4, cse_3a_class, true),
+        (council_id, 'council.member@students.vnit.ac.in', 'Council Member', 'BT21CSE001', cse_dept, 4, cse_3a_class, true),
+        (cr_id, 'cr.cse3a@students.vnit.ac.in', 'Class Representative', 'BT22CSE045', cse_dept, 3, cse_3a_class, true),
+        (sports_sec_id, 'sports.sec@students.vnit.ac.in', 'Sports Secretary', 'BT21MME012', '11111111-1111-1111-1111-111111111107', 4, NULL, true),
+        (student_id, 'student@students.vnit.ac.in', 'Test Student', 'BT22CSE099', cse_dept, 3, cse_3a_class, true)
     ON CONFLICT (id) DO UPDATE SET
         full_name = EXCLUDED.full_name,
         roll_no = EXCLUDED.roll_no,
