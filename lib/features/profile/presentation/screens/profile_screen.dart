@@ -49,10 +49,12 @@ class ProfileScreen extends ConsumerWidget {
                 // Avatar Header
                 CircleAvatar(
                   radius: 44,
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   child: Text(
                     initials,
-                    style: AppTextStyles.displayMedium.copyWith(color: Colors.white),
+                    style: AppTextStyles.displayMedium.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
                   ),
                 ),
                 AppSpacing.gapH16,
@@ -80,22 +82,23 @@ class ProfileScreen extends ConsumerWidget {
                       runSpacing: AppSpacing.xs,
                       alignment: WrapAlignment.center,
                       children: names.map((name) {
+                        final accentColor = Theme.of(context).colorScheme.primary;
                         return Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
                             vertical: AppSpacing.xxs,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
+                            color: accentColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                             border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.3),
+                              color: accentColor.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Text(
                             name,
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.primary,
+                              color: accentColor,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -118,12 +121,14 @@ class ProfileScreen extends ConsumerWidget {
                         const Text('Academic Details', style: AppTextStyles.titleMedium),
                         const Divider(height: 24),
                         _buildInfoRow(
+                          context: context,
                           icon: Icons.badge_outlined,
                           label: 'Roll Number',
                           value: profile.rollNo ?? 'Not Set',
                         ),
                         AppSpacing.gapH12,
                         _buildInfoRow(
+                          context: context,
                           icon: Icons.account_balance_outlined,
                           label: 'Department',
                           value: profile.department?.name ??
@@ -132,12 +137,14 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                         AppSpacing.gapH12,
                         _buildInfoRow(
+                          context: context,
                           icon: Icons.school_outlined,
                           label: 'Year of Study',
                           value: profile.year != null ? '${profile.year} Year' : 'Not Set',
                         ),
                         AppSpacing.gapH12,
                         _buildInfoRow(
+                          context: context,
                           icon: Icons.groups_outlined,
                           label: 'Class / Section',
                           value: profile.classModel?.displayName ?? 'Not Set',
@@ -169,13 +176,14 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildInfoRow({
+    required BuildContext context,
     required IconData icon,
     required String label,
     required String value,
   }) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.primary),
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         AppSpacing.gapW12,
         Expanded(
           child: Column(
@@ -183,7 +191,9 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               Text(
                 label,
-                style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondaryLight),
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
               ),
               Text(
                 value,

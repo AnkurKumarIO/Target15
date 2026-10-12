@@ -2,8 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/data/auth_repository.dart';
+import '../../features/auth/data/dev_auth_provider.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
+import '../../features/auth/presentation/screens/create_password_screen.dart';
 import '../../features/communities/presentation/screens/communities_placeholder.dart';
 import '../../features/lost_found/presentation/screens/lost_found_placeholder.dart';
 import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
@@ -18,30 +21,45 @@ import 'app_routes.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final supabase = ref.watch(supabaseClientProvider);
   final profileAsync = ref.watch(currentProfileProvider);
+  final authRepo = ref.watch(authRepositoryProvider);
+  final devAuthListenable = ref.watch(devAuthListenableProvider);
 
   return GoRouter(
     initialLocation: AppRoutes.mainPage,
     debugLogDiagnostics: false,
-    refreshListenable: GoRouterRefreshStream(supabase.auth.onAuthStateChange),
+    refreshListenable: Listenable.merge([
+      GoRouterRefreshStream(supabase.auth.onAuthStateChange),
+      devAuthListenable,
+    ]),
     redirect: (context, state) {
-      final user = supabase.auth.currentUser;
+      final user = authRepo.currentUser;
       final isLoggedIn = user != null;
       final currentLoc = state.uri.path;
 
-      final isAuthRoute =
-          currentLoc == AppRoutes.login || currentLoc == AppRoutes.otp;
+      // Auth-related routes
+      final isAuthRoute = currentLoc == AppRoutes.login ||
+          currentLoc == AppRoutes.otp;
+      final isCreatePasswordRoute = currentLoc == AppRoutes.createPassword;
 
-      // 1. Not logged in -> redirect to login (unless already in auth route)
+      // 1. Not logged in -> redirect to login (unless already on auth route)
       if (!isLoggedIn) {
         return isAuthRoute ? null : AppRoutes.login;
       }
 
-      // 2. Logged in and trying to access login/otp -> redirect forward
-      if (isAuthRoute) {
+      // 2. Logged in but hasn't set password yet -> go to create-password
+      if (!authRepo.hasPassword) {
+        if (isCreatePasswordRoute) return null;
+        // Allow staying on OTP screen while verifying
+        if (currentLoc == AppRoutes.otp) return null;
+        return AppRoutes.createPassword;
+      }
+
+      // 3. Logged in with password, on auth routes -> redirect to app
+      if (isAuthRoute || isCreatePasswordRoute) {
         return AppRoutes.mainPage;
       }
 
-      // 3. Check onboarding completion
+      // 4. Check onboarding completion
       final profile = profileAsync.value;
       if (profile != null && !profile.isOnboarded) {
         if (currentLoc != AppRoutes.onboarding) {
@@ -50,8 +68,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 4. Onboarded user trying to access onboarding screen -> redirect to mainPage
-      if (profile != null && profile.isOnboarded && currentLoc == AppRoutes.onboarding) {
+      // 5. Onboarded user on onboarding screen -> redirect to mainPage
+      if (profile != null &&
+          profile.isOnboarded &&
+          currentLoc == AppRoutes.onboarding) {
         return AppRoutes.mainPage;
       }
 
@@ -68,6 +88,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final email = state.uri.queryParameters['email'] ?? '';
           return OtpScreen(email: email);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.createPassword,
+        builder: (context, state) => const CreatePasswordScreen(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,

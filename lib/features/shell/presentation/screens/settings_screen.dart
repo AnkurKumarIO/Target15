@@ -59,7 +59,7 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('System Default'),
                   subtitle: const Text('Follow system theme settings'),
                   trailing: themeMode == ThemeMode.system
-                      ? const Icon(Icons.check, color: AppColors.primary)
+                      ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                       : null,
                   onTap: () => ref
                       .read(themeModeProvider.notifier)
@@ -70,7 +70,7 @@ class SettingsScreen extends ConsumerWidget {
                   leading: const Icon(Icons.light_mode_outlined),
                   title: const Text('Light Theme'),
                   trailing: themeMode == ThemeMode.light
-                      ? const Icon(Icons.check, color: AppColors.primary)
+                      ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                       : null,
                   onTap: () => ref
                       .read(themeModeProvider.notifier)
@@ -81,7 +81,7 @@ class SettingsScreen extends ConsumerWidget {
                   leading: const Icon(Icons.dark_mode_outlined),
                   title: const Text('Dark Theme'),
                   trailing: themeMode == ThemeMode.dark
-                      ? const Icon(Icons.check, color: AppColors.primary)
+                      ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
                       : null,
                   onTap: () => ref
                       .read(themeModeProvider.notifier)
@@ -110,7 +110,7 @@ class SettingsScreen extends ConsumerWidget {
                         Text(
                           rolesState.roleNames.join(' • '),
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

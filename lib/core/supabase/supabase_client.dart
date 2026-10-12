@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../features/auth/data/dev_auth_provider.dart';
 import '../env/app_env.dart';
 
 /// Central Supabase client instance provider
@@ -15,6 +16,9 @@ final authStateChangesProvider = StreamProvider<AuthState>((ref) {
 
 /// Current authenticated user (sync)
 final currentUserProvider = Provider<User?>((ref) {
+  if (ref.watch(devModeProvider)) {
+    return devUser;
+  }
   final client = ref.watch(supabaseClientProvider);
   return client.auth.currentUser;
 });

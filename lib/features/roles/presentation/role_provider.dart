@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import '../../auth/data/dev_auth_provider.dart';
 import '../domain/app_role.dart';
 import '../domain/user_role_model.dart';
 
@@ -51,6 +52,16 @@ class UserRolesState {
 
 /// Stream provider for current user roles in realtime from Supabase
 final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
+  if (ref.watch(devModeProvider)) {
+    return Stream.value(const UserRolesState(roles: [
+      UserRoleModel(
+        id: 'dev-role-1',
+        userId: 'dev-user-001',
+        role: AppRole.student,
+      ),
+    ]));
+  }
+
   final supabase = ref.watch(supabaseClientProvider);
   final user = supabase.auth.currentUser;
 

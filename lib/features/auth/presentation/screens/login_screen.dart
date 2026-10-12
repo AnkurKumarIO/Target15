@@ -15,80 +15,141 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+class _LoginScreenState extends ConsumerState<LoginScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  // Sign In fields
+  final _signInFormKey = GlobalKey<FormState>();
+  final _signInEmailController = TextEditingController();
+  final _signInPasswordController = TextEditingController();
+  bool _obscureSignInPassword = true;
+
+  // Sign Up fields
+  final _signUpFormKey = GlobalKey<FormState>();
+  final _signUpEmailController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _tabController.dispose();
+    _signInEmailController.dispose();
+    _signInPasswordController.dispose();
+    _signUpEmailController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleSendOtp() async {
-    if (!_formKey.currentState!.validate()) return;
+  // ─── Sign In Handler ───
+  Future<void> _handleSignIn() async {
+    if (!_signInFormKey.currentState!.validate()) return;
 
-    final email = _emailController.text.trim().toLowerCase();
-    final success = await ref.read(authControllerProvider.notifier).sendOtp(email);
+    final email = _signInEmailController.text.trim().toLowerCase();
+    final password = _signInPasswordController.text;
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signInWithPassword(email, password);
+
+    if (mounted && !success) {
+      _showErrorSnackBar('Invalid email or password. Please try again.');
+    }
+  }
+
+  // ─── Sign Up Handler (sends OTP) ───
+  Future<void> _handleSignUp() async {
+    if (!_signUpFormKey.currentState!.validate()) return;
+
+    final email = _signUpEmailController.text.trim().toLowerCase();
+    final success =
+        await ref.read(authControllerProvider.notifier).sendSignUpOtp(email);
 
     if (mounted) {
       if (success) {
         context.push('/otp?email=${Uri.encodeComponent(email)}');
       } else {
-        final errorState = ref.read(authControllerProvider);
-        final errorMessage = errorState.hasError
-            ? errorState.error.toString().replaceAll('Exception: ', '')
-            : 'Failed to send OTP code. Please check your email.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        _showErrorSnackBar('Failed to send verification code.');
       }
     }
+  }
+
+  // ─── Dev Login Shortcut ───
+  Future<void> _handleDevLogin() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .devLogin();
+
+    if (mounted) {
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Logged in with Dev Account (testuser@students.vnit.ac.in)'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      } else {
+        _showErrorSnackBar('Failed to log in with dev account.');
+      }
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    final errorState = ref.read(authControllerProvider);
+    final msg = errorState.hasError
+        ? errorState.error.toString().replaceAll('Exception: ', '')
+        : message;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final isLoading = authState.isLoading;
+    final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: AppSpacing.screenPadding,
-            child: Form(
-              key: _formKey,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // App Emblem / Badge
+                  // ─── App Emblem ───
                   Container(
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                      color: theme.colorScheme.primary,
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusXl),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.25),
+                          color: theme.colorScheme.primary
+                              .withValues(alpha: 0.25),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.school_rounded,
                       size: 44,
-                      color: Colors.white,
+                      color: theme.colorScheme.onPrimary,
                     ),
                   ),
                   AppSpacing.gapH20,
 
-                  // App Name and VNIT subtitle
                   const Text(
                     'College Buddy',
                     style: AppTextStyles.displayLarge,
@@ -98,74 +159,208 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Text(
                     'VNIT Nagpur Official Campus Portal',
                     style: AppTextStyles.titleSmall.copyWith(
-                      color: AppColors.secondary,
+                      color: theme.brightness == Brightness.dark
+                          ? AppColors.secondaryLight
+                          : AppColors.secondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   AppSpacing.gapH24,
 
-                  // Domain Notice Card
+                  // ─── Domain Notice ───
+                  _buildDomainNotice(theme),
+                  AppSpacing.gapH24,
+
+                  // ─── Sign In / Sign Up Tabs ───
                   Container(
-                    padding: AppSpacing.paddingMd,
                     decoration: BoxDecoration(
-                      color: AppColors.info.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      border: Border.all(
-                        color: AppColors.info.withValues(alpha: 0.2),
-                      ),
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.5),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusMd),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.verified_user_outlined,
-                            color: AppColors.info, size: 22),
-                        AppSpacing.gapW12,
-                        Expanded(
-                          child: Text(
-                            'Access is restricted to official student emails ending in @${AppEnv.allowedEmailDomain}',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
+                    child: TabBar(
+                      controller: _tabController,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: Colors.transparent,
+                      indicator: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusMd),
+                      ),
+                      labelColor: theme.colorScheme.onPrimary,
+                      unselectedLabelColor: theme.colorScheme.onSurface
+                          .withValues(alpha: 0.6),
+                      labelStyle: AppTextStyles.labelLarge,
+                      tabs: const [
+                        Tab(text: 'Sign In'),
+                        Tab(text: 'Sign Up'),
                       ],
                     ),
                   ),
                   AppSpacing.gapH24,
 
-                  // Email Input
-                  AppTextField(
-                    controller: _emailController,
-                    label: 'College Email Address',
-                    hint: 'student@${AppEnv.allowedEmailDomain}',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.done,
-                    validator: Validators.validateCollegeEmail,
-                    onFieldSubmitted: (_) => _handleSendOtp(),
+                  // ─── Tab Content ───
+                  AnimatedBuilder(
+                    animation: _tabController,
+                    builder: (context, _) {
+                      return _tabController.index == 0
+                          ? _buildSignInForm(isLoading, theme)
+                          : _buildSignUpForm(isLoading, theme);
+                    },
                   ),
-                  AppSpacing.gapH20,
 
-                  // Submit Button
-                  AppButton(
-                    label: 'Send Verification Code',
-                    isLoading: isLoading,
-                    icon: const Icon(Icons.mark_email_read_outlined),
-                    onPressed: _handleSendOtp,
-                  ),
-                  AppSpacing.gapH16,
+                  AppSpacing.gapH32,
 
-                  Text(
-                    'No passwords required. A 6-digit one-time passcode will be delivered to your inbox.',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  // ─── Dev Login Button ───
+                  OutlinedButton.icon(
+                    onPressed: isLoading ? null : _handleDevLogin,
+                    icon: const Icon(Icons.developer_mode, size: 18),
+                    label: const Text('Dev Login (Test Account)'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.colorScheme.onSurface
+                          .withValues(alpha: 0.5),
+                      side: BorderSide(
+                        color: theme.colorScheme.onSurface
+                            .withValues(alpha: 0.15),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
                   ),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // ─── Sign In Form ───
+  Widget _buildSignInForm(bool isLoading, ThemeData theme) {
+    return Form(
+      key: _signInFormKey,
+      child: Column(
+        key: const ValueKey('signIn'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppTextField(
+            controller: _signInEmailController,
+            label: 'College Email',
+            hint: 'student@${AppEnv.allowedEmailDomain}',
+            prefixIcon: const Icon(Icons.email_outlined),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            validator: Validators.validateCollegeEmail,
+          ),
+          AppSpacing.gapH16,
+          AppTextField(
+            controller: _signInPasswordController,
+            label: 'Password',
+            hint: 'Enter your password',
+            prefixIcon: const Icon(Icons.lock_outline),
+            obscureText: _obscureSignInPassword,
+            textInputAction: TextInputAction.done,
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscureSignInPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 20,
+              ),
+              onPressed: () => setState(
+                  () => _obscureSignInPassword = !_obscureSignInPassword),
+            ),
+            validator: (v) =>
+                Validators.validateRequired(v, 'Password'),
+            onFieldSubmitted: (_) => _handleSignIn(),
+          ),
+          AppSpacing.gapH20,
+          AppButton(
+            label: 'Sign In',
+            isLoading: isLoading,
+            icon: const Icon(Icons.login_rounded),
+            onPressed: _handleSignIn,
+          ),
+          AppSpacing.gapH12,
+          Text(
+            'Your session stays active on this device until you sign out.',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Sign Up Form ───
+  Widget _buildSignUpForm(bool isLoading, ThemeData theme) {
+    return Form(
+      key: _signUpFormKey,
+      child: Column(
+        key: const ValueKey('signUp'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppTextField(
+            controller: _signUpEmailController,
+            label: 'College Email',
+            hint: 'student@${AppEnv.allowedEmailDomain}',
+            prefixIcon: const Icon(Icons.email_outlined),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            validator: Validators.validateCollegeEmail,
+            onFieldSubmitted: (_) => _handleSignUp(),
+          ),
+          AppSpacing.gapH20,
+          AppButton(
+            label: 'Send Verification Code',
+            isLoading: isLoading,
+            icon: const Icon(Icons.mark_email_read_outlined),
+            onPressed: _handleSignUp,
+          ),
+          AppSpacing.gapH12,
+          Text(
+            'A 6-digit code will be sent to your email. You\'ll create a password after verification.',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Domain Notice Card ───
+  Widget _buildDomainNotice(ThemeData theme) {
+    final infoColor = theme.brightness == Brightness.dark
+        ? AppColors.infoLight
+        : AppColors.info;
+    return Container(
+      padding: AppSpacing.paddingMd,
+      decoration: BoxDecoration(
+        color: infoColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: infoColor.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.verified_user_outlined, color: infoColor, size: 22),
+          AppSpacing.gapW12,
+          Expanded(
+            child: Text(
+              'Access is restricted to official student emails ending in @${AppEnv.allowedEmailDomain}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
