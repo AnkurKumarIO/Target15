@@ -116,81 +116,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: AppSpacing.screenPadding,
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // ─── App Emblem ───
                   Container(
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primary,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusXl),
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                          color: theme.colorScheme.primary
-                              .withValues(alpha: 0.25),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
+                          color: AppColors.white.withValues(alpha: 0.1),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
                         ),
                       ],
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.school_rounded,
                       size: 44,
-                      color: theme.colorScheme.onPrimary,
+                      color: AppColors.background,
                     ),
                   ),
-                  AppSpacing.gapH20,
-
+                  const SizedBox(height: 20),
                   const Text(
                     'College Buddy',
-                    style: AppTextStyles.displayLarge,
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.white,
+                      letterSpacing: -0.5,
+                    ),
                     textAlign: TextAlign.center,
                   ),
-                  AppSpacing.gapH4,
+                  const SizedBox(height: 6),
                   Text(
                     'VNIT Nagpur Official Campus Portal',
                     style: AppTextStyles.titleSmall.copyWith(
-                      color: theme.brightness == Brightness.dark
-                          ? AppColors.secondaryLight
-                          : AppColors.secondary,
+                      color: AppColors.textSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  AppSpacing.gapH24,
-
-                  // ─── Domain Notice ───
+                  const SizedBox(height: 24),
                   _buildDomainNotice(theme),
-                  AppSpacing.gapH24,
-
-                  // ─── Sign In / Sign Up Tabs ───
+                  const SizedBox(height: 24),
                   Container(
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.5),
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusMd),
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                     ),
                     child: TabBar(
                       controller: _tabController,
                       indicatorSize: TabBarIndicatorSize.tab,
                       dividerColor: Colors.transparent,
                       indicator: BoxDecoration(
-                        color: theme.colorScheme.primary,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusMd),
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                       ),
-                      labelColor: theme.colorScheme.onPrimary,
-                      unselectedLabelColor: theme.colorScheme.onSurface
-                          .withValues(alpha: 0.6),
+                      labelColor: AppColors.background,
+                      unselectedLabelColor: AppColors.textSecondary,
                       labelStyle: AppTextStyles.labelLarge,
                       tabs: const [
                         Tab(text: 'Sign In'),
@@ -198,9 +191,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       ],
                     ),
                   ),
-                  AppSpacing.gapH24,
-
-                  // ─── Tab Content ───
+                  const SizedBox(height: 24),
                   AnimatedBuilder(
                     animation: _tabController,
                     builder: (context, _) {
@@ -209,21 +200,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           : _buildSignUpForm(isLoading, theme);
                     },
                   ),
-
-                  AppSpacing.gapH32,
-
-                  // ─── Dev Login Button ───
+                  const SizedBox(height: 28),
                   OutlinedButton.icon(
                     onPressed: isLoading ? null : _handleDevLogin,
-                    icon: const Icon(Icons.developer_mode, size: 18),
-                    label: const Text('Dev Login (Test Account)'),
+                    icon: const Icon(Icons.developer_mode, size: 18, color: AppColors.white),
+                    label: const Text(
+                      'Dev Login (Test Account)',
+                      style: TextStyle(color: AppColors.white),
+                    ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.colorScheme.onSurface
-                          .withValues(alpha: 0.5),
-                      side: BorderSide(
-                        color: theme.colorScheme.onSurface
-                            .withValues(alpha: 0.15),
-                      ),
+                      foregroundColor: AppColors.white,
+                      side: const BorderSide(color: AppColors.border),
+                      backgroundColor: AppColors.surface,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,

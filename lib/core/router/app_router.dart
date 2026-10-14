@@ -106,12 +106,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SettingsScreen(),
       ),
 
-      // 3-tab Bottom Navigation Shell
+      // 5-tab Bottom Navigation Shell
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
         },
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.clubs,
+                builder: (context, state) => const CommunitiesPlaceholder(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.academics,
+                builder: (context, state) => const MainPagePlaceholder(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -123,16 +139,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.communities,
-                builder: (context, state) => const CommunitiesPlaceholder(),
+                path: AppRoutes.lostFound,
+                builder: (context, state) => const LostFoundPlaceholder(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.lostFound,
-                builder: (context, state) => const LostFoundPlaceholder(),
+                path: AppRoutes.sports,
+                builder: (context, state) => const MainPagePlaceholder(),
               ),
             ],
           ),

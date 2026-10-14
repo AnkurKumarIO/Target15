@@ -22,11 +22,15 @@ class AppShell extends ConsumerWidget {
   String _getTitleForIndex(int index) {
     switch (index) {
       case 0:
-        return 'Official Notices';
+        return 'Clubs';
       case 1:
-        return 'Campus Communities';
+        return 'Academics';
       case 2:
+        return 'Home';
+      case 3:
         return 'Lost & Found';
+      case 4:
+        return 'Sports';
       default:
         return 'College Buddy';
     }
@@ -36,24 +40,31 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(currentProfileProvider);
     final currentIndex = navigationShell.currentIndex;
+    final titleColor = Theme.of(context).colorScheme.onSurface;
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'College Buddy',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: AppColors.textSecondary,
+              ),
             ),
             Text(
               _getTitleForIndex(currentIndex),
-              style: AppTextStyles.titleMedium,
+              style: AppTextStyles.titleMedium.copyWith(color: titleColor),
             ),
           ],
         ),
         actions: [
-          // Profile Top-Bar Quick Access
           IconButton(
             tooltip: 'My Profile',
             icon: profileAsync.maybeWhen(
@@ -63,52 +74,69 @@ class AppShell extends ConsumerWidget {
                     : 'U';
                 return CircleAvatar(
                   radius: 14,
-                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  backgroundColor: AppColors.white,
                   child: Text(
                     initial,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onPrimary,
+                      color: AppColors.background,
                     ),
                   ),
                 );
               },
-              orElse: () => const Icon(Icons.account_circle_outlined),
+              orElse: () => const Icon(Icons.account_circle_outlined, color: AppColors.white),
             ),
             onPressed: () => context.push('/profile'),
           ),
-
-          // Settings Quick Access
           IconButton(
             tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.settings_outlined, color: AppColors.white),
             onPressed: () => context.push('/settings'),
           ),
-          AppSpacing.gapW8,
+          const SizedBox(width: 8),
         ],
       ),
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: _onDestinationSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign),
-            label: 'Main Page',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Communities',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.find_in_page_outlined),
-            selectedIcon: Icon(Icons.find_in_page),
-            label: 'Lost & Found',
-          ),
-        ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+          color: AppColors.surface,
+        ),
+        child: NavigationBar(
+          backgroundColor: AppColors.surface,
+          selectedIndex: currentIndex,
+          onDestinationSelected: _onDestinationSelected,
+          indicatorColor: AppColors.white.withValues(alpha: 0.12),
+          shadowColor: Colors.transparent,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.groups_outlined, color: AppColors.textSecondary),
+              selectedIcon: Icon(Icons.groups, color: AppColors.white),
+              label: 'Clubs',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined, color: AppColors.textSecondary),
+              selectedIcon: Icon(Icons.menu_book, color: AppColors.white),
+              label: 'Academics',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined, color: AppColors.textSecondary),
+              selectedIcon: Icon(Icons.home, color: AppColors.white),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.find_in_page_outlined, color: AppColors.textSecondary),
+              selectedIcon: Icon(Icons.find_in_page, color: AppColors.white),
+              label: 'Lost & Found',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.sports_basketball_outlined, color: AppColors.textSecondary),
+              selectedIcon: Icon(Icons.sports_basketball, color: AppColors.white),
+              label: 'Sports',
+            ),
+          ],
+        ),
       ),
     );
   }

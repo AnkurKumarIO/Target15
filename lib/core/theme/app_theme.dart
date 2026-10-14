@@ -140,7 +140,6 @@ abstract final class AppTheme {
     );
   }
 
-  // ─── Dark Theme ───
   static ThemeData get darkTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primaryLight,
@@ -163,23 +162,19 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.backgroundDark,
       fontFamily: 'Roboto',
-
-      // AppBar — slightly elevated surface for visual hierarchy
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surfaceDark,
         foregroundColor: AppColors.textPrimaryDark,
         elevation: 0,
         centerTitle: false,
-        scrolledUnderElevation: 2,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.black54,
+        shadowColor: Colors.transparent,
         titleTextStyle: AppTextStyles.titleLarge.copyWith(
           color: AppColors.textPrimaryDark,
         ),
         iconTheme: const IconThemeData(color: AppColors.textPrimaryDark),
       ),
-
-      // Input fields
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceVariantDark,
@@ -212,14 +207,12 @@ abstract final class AppTheme {
         prefixIconColor: AppColors.textSecondaryDark,
         suffixIconColor: AppColors.textSecondaryDark,
       ),
-
-      // Bottom Navigation
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surfaceDark,
-        indicatorColor: AppColors.primaryLight.withValues(alpha: 0.18),
+        indicatorColor: AppColors.primaryLight.withValues(alpha: 0.12),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shadowColor: Colors.black45,
+        shadowColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return AppTextStyles.labelSmall.copyWith(
@@ -236,8 +229,6 @@ abstract final class AppTheme {
           return const IconThemeData(color: AppColors.textSecondaryDark);
         }),
       ),
-
-      // Cards — distinct from background with subtle border
       cardTheme: CardThemeData(
         color: AppColors.surfaceDark,
         elevation: 0,
@@ -247,15 +238,11 @@ abstract final class AppTheme {
           side: const BorderSide(color: AppColors.borderDark),
         ),
       ),
-
-      // Dividers
       dividerTheme: const DividerThemeData(
         color: AppColors.borderDark,
         thickness: 1,
         space: 1,
       ),
-
-      // Dialogs
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surfaceElevatedDark,
         surfaceTintColor: Colors.transparent,
@@ -269,66 +256,29 @@ abstract final class AppTheme {
           color: AppColors.textSecondaryDark,
         ),
       ),
-
-      // SnackBars
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceElevatedDark,
+        backgroundColor: AppColors.card,
         contentTextStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.textPrimaryDark,
+          color: Colors.white,
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
       ),
-
-      // ListTiles
       listTileTheme: const ListTileThemeData(
         iconColor: AppColors.textSecondaryDark,
         textColor: AppColors.textPrimaryDark,
         subtitleTextStyle: TextStyle(color: AppColors.textSecondaryDark),
       ),
-
-      // Dropdown menus
       dropdownMenuTheme: DropdownMenuThemeData(
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: AppColors.surfaceVariantDark,
+          fillColor: AppColors.surfaceDark,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             borderSide: const BorderSide(color: AppColors.borderDark),
           ),
-        ),
-      ),
-
-      // Popup menus
-      popupMenuTheme: PopupMenuThemeData(
-        color: AppColors.surfaceElevatedDark,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        ),
-      ),
-
-      // Icon defaults
-      iconTheme: const IconThemeData(color: AppColors.textSecondaryDark),
-
-      // Text button / outlined button overrides for dark
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.primaryLight,
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryLight,
-          side: const BorderSide(color: AppColors.primaryLight),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primaryLight,
-          foregroundColor: AppColors.backgroundDark,
         ),
       ),
     );
