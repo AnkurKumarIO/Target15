@@ -1,0 +1,187 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../models/comment_model.dart';
+import '../models/notification_model.dart';
+import '../models/post_model.dart';
+import '../services/matching_service.dart';
+import '../services/post_service.dart';
+import '../core/supabase/supabase_client.dart';
+import '../features/auth/data/dev_auth_provider.dart';
+
+final postServiceProvider = Provider<PostService>((ref) {
+  final user = ref.watch(currentUserProvider);
+  if (ref.watch(devModeProvider) || user == null) return PostService();
+  return PostService(
+    client: ref.watch(supabaseClientProvider),
+    userId: user.id,
+  );
+});
+final matchingServiceProvider =
+    Provider<MatchingService>((ref) => MatchingService());
+
+class FeedState {
+  const FeedState({
+    required this.posts,
+    required this.notifications,
+    this.isLoading = false,
+    this.error,
+  });
+
+  final List<PostModel> posts;
+  final List<NotificationModel> notifications;
+  final bool isLoading;
+  final String? error;
+}
+
+class FeedController extends StateNotifier<FeedState> {
+  FeedController(this._service, this._matchingService)
+      : super(FeedState(
+          posts: _service.isBackendEnabled ? const [] : _service.posts,
+          notifications:
+              _service.isBackendEnabled ? const [] : _service.notifications,
+          isLoading: _service.isBackendEnabled,
+        )) {
+    refresh();
+  }
+
+  final PostService _service;
+  final MatchingService _matchingService;
+
+  Future<void> refresh({bool showLoading = false}) async {
+    if (showLoading) {
+      state = FeedState(
+        posts: state.posts,
+        notifications: state.notifications,
+        isLoading: true,
+      );
+    }
+    try {
+      final posts = await _service.loadPosts();
+      final notifications = await _service.loadNotifications();
+      state = FeedState(
+        posts: posts,
+        notifications: notifications,
+      );
+    } catch (error) {
+      state = FeedState(
+        posts: state.posts,
+        notifications: state.notifications,
+        error: error.toString(),
+      );
+    }
+  }
+
+  Future<void> createPost(PostModel post,
+      {List<XFile> images = const []}) async {
+    try {
+      final matches = _matchingService.findMatches(post, state.posts);
+      final created = await _service.createPost(
+        post.copyWith(
+          matchedPostId: matches.isEmpty ? null : matches.first.post.id,
+        ),
+        images: images,
+      );
+      if (matches.isNotEmpty) {
+        await _service.createMatchNotifications(created, matches.first.post);
+      }
+      await refresh();
+    } catch (error) {
+      _setError(error);
+      rethrow;
+    }
+  }
+
+  Future<void> toggleLike(String postId, String userId) async {
+    final post = _findPost(postId);
+    if (post == null) return;
+    try {
+      await _service.toggleLike(postId, userId);
+      await refresh();
+    } catch (error) {
+      _setError(error);
+    }
+  }
+
+  Future<void> addComment(
+      String postId, String userId, String userName, String text) async {
+    final post = _findPost(postId);
+    if (post == null) return;
+    try {
+      await _service.addComment(
+          postId,
+          CommentModel(
+            id: 'comment-${DateTime.now().microsecondsSinceEpoch}',
+            postId: postId,
+            userId: userId,
+            userName: userName,
+            text: text.trim(),
+            createdAt: DateTime.now(),
+          ));
+      await refresh();
+    } catch (error) {
+      _setError(error);
+      rethrow;
+    }
+  }
+
+  Future<void> markResolved(String postId) async {
+    final post = _findPost(postId);
+    if (post == null) return;
+    try {
+      await _service.updatePost(post.copyWith(status: PostStatus.resolved));
+      await refresh();
+    } catch (error) {
+      _setError(error);
+    }
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    try {
+      await _service.markNotificationRead(id);
+      await refresh();
+    } catch (error) {
+      _setError(error);
+    }
+  }
+
+  PostModel? _findPost(String id) {
+    for (final post in state.posts) {
+      if (post.id == id) return post;
+    }
+    return null;
+  }
+
+  void _setError(Object error) => state = FeedState(
+        posts: state.posts,
+        notifications: state.notifications,
+        error: error.toString(),
+      );
+}
+
+final feedProvider = StateNotifierProvider<FeedController, FeedState>((ref) {
+  return FeedController(
+    ref.watch(postServiceProvider),
+    ref.watch(matchingServiceProvider),
+  );
+});
+
+final selectedPostTypeProvider = StateProvider<PostType?>((ref) => null);
+final feedSearchProvider = StateProvider<String>((ref) => '');
+
+final filteredPostsProvider = Provider<List<PostModel>>((ref) {
+  final feed = ref.watch(feedProvider).posts;
+  final type = ref.watch(selectedPostTypeProvider);
+  final query = ref.watch(feedSearchProvider).trim().toLowerCase();
+  return feed.where((post) {
+    if (post.status != PostStatus.open) return false;
+    if (type != null && post.type != type) return false;
+    if (query.isNotEmpty &&
+        !'${post.title} ${post.description} ${post.category} ${post.location}'
+            .toLowerCase()
+            .contains(query)) {
+      return false;
+    }
+    return true;
+  }).toList();
+});

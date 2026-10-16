@@ -11,4 +11,5 @@ abstract final class AppRoutes {
   static const String lostFound = '/lost-found';
   static const String sports = '/sports';
   static const String communities = '/communities';
+  static const String lostFoundCreate = '/lost-found/create';
 }

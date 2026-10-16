@@ -1,0 +1,108 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+class PostImageCarousel extends StatefulWidget {
+  const PostImageCarousel({super.key, required this.imageUrls});
+
+  final List<String> imageUrls;
+
+  @override
+  State<PostImageCarousel> createState() => _PostImageCarouselState();
+}
+
+class _PostImageCarouselState extends State<PostImageCarousel> {
+  final _controller = PageController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.imageUrls.isEmpty) return const SizedBox.shrink();
+    return AspectRatio(
+      aspectRatio: 1.45,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          PageView.builder(
+            controller: _controller,
+            itemCount: widget.imageUrls.length,
+            onPageChanged: (index) => setState(() => _index = index),
+            itemBuilder: (context, index) => GestureDetector(
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (context) => Dialog.fullscreen(
+                  backgroundColor: Colors.black,
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: InteractiveViewer(
+                          child: Image(
+                            image: _imageProvider(widget.imageUrls[index]),
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.white,
+                              size: 48,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SafeArea(
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: IconButton(
+                            tooltip: 'Close image',
+                            onPressed: () => Navigator.pop(context),
+                            icon: const Icon(Icons.close, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              child: Image(
+                image: _imageProvider(widget.imageUrls[index]),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const ColoredBox(
+                  color: Color(0xFF1A1A1A),
+                  child: Center(child: Icon(Icons.broken_image_outlined)),
+                ),
+              ),
+            ),
+          ),
+          if (widget.imageUrls.length > 1)
+            Positioned(
+              right: 12,
+              bottom: 12,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  child: Text('${_index + 1}/${widget.imageUrls.length}'),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  ImageProvider _imageProvider(String source) {
+    if (source.startsWith('data:image/')) {
+      return MemoryImage(
+        base64Decode(source.substring(source.indexOf(',') + 1)),
+      );
+    }
+    return NetworkImage(source);
+  }
+}

@@ -8,8 +8,9 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/create_password_screen.dart';
 import '../../features/communities/presentation/screens/communities_placeholder.dart';
-import '../../features/lost_found/presentation/screens/lost_found_placeholder.dart';
 import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
+import '../../screens/lf/create_post_screen.dart';
+import '../../screens/lf/feed_screen.dart';
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/profile/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -37,8 +38,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final currentLoc = state.uri.path;
 
       // Auth-related routes
-      final isAuthRoute = currentLoc == AppRoutes.login ||
-          currentLoc == AppRoutes.otp;
+      final isAuthRoute =
+          currentLoc == AppRoutes.login || currentLoc == AppRoutes.otp;
       final isCreatePasswordRoute = currentLoc == AppRoutes.createPassword;
 
       // 1. Not logged in -> redirect to login (unless already on auth route)
@@ -105,7 +106,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
       ),
-
+      GoRoute(
+        path: AppRoutes.lostFoundCreate,
+        builder: (context, state) => const CreateLostFoundPostScreen(),
+      ),
       // 5-tab Bottom Navigation Shell
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -140,7 +144,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.lostFound,
-                builder: (context, state) => const LostFoundPlaceholder(),
+                builder: (context, state) => const LostFoundFeedScreen(),
               ),
             ],
           ),
@@ -163,8 +167,8 @@ class GoRouterRefreshStream extends ChangeNotifier {
   GoRouterRefreshStream(Stream<dynamic> stream) {
     notifyListeners();
     _subscription = stream.asBroadcastStream().listen(
-      (dynamic _) => notifyListeners(),
-    );
+          (dynamic _) => notifyListeners(),
+        );
   }
 
   late final StreamSubscription<dynamic> _subscription;
