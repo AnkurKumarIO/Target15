@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/widgets/error_view.dart';
+import 'package:college_buddy/core/widgets/loading_view.dart';
+import '../../domain/group_post_model.dart';
+import 'group_post_card.dart';
+import 'compose_post_sheet.dart';
+
+/// Reusable feed used by class, department, TNP, sports, intramural, and club sections.
+/// Configuration via parameters; no subclassing needed.
+class GroupFeed extends ConsumerWidget {
+  const GroupFeed({
+    super.key,
+    required this.postsAsync,
+    required this.canPostAsync,
+    required this.groupType,
+    required this.emptyTitle,
+    required this.emptySubtitle,
+    required this.emptyIcon,
+    this.scopeId,
+    this.headerWidget,
+    this.readOnly = false,
+  });
+
+  final AsyncValue<List<GroupPostModel>> postsAsync;
+  final AsyncValue<bool> canPostAsync;
+  final GroupType groupType;
+  final String emptyTitle;
+  final String emptySubtitle;
+  final IconData emptyIcon;
+  final String? scopeId;
+  final Widget? headerWidget;
+  final bool readOnly;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return postsAsync.when(
+      loading: () => const LoadingView(),
+      error: (e, _) => ErrorView(message: e.toString()),
+      data: (posts) {
+        final canPost = !readOnly && (canPostAsync.value ?? false);
+        return Stack(
+          children: [
+            posts.isEmpty
+                ? CustomScrollView(
+                    slivers: [
+                      if (headerWidget != null)
+                        SliverToBoxAdapter(child: headerWidget),
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: EmptyView(
+                          icon: emptyIcon,
+                          title: emptyTitle,
+                          subtitle: emptySubtitle,
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(top: 8, bottom: 100),
+                    itemCount: posts.length + (headerWidget != null ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (headerWidget != null && index == 0) {
+                        return headerWidget!;
+                      }
+                      final post = posts[headerWidget != null ? index - 1 : index];
+                      return GroupPostCard(post: post);
+                    },
+                  ),
+            if (canPost)
+              Positioned(
+                right: 16,
+                bottom: 24,
+                child: FloatingActionButton.extended(
+                  heroTag: 'fab_${groupType.apiValue}',
+                  backgroundColor: AppColors.white,
+                  foregroundColor: AppColors.background,
+                  icon: const Icon(Icons.add),
+                  label: const Text(
+                    'Post',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => ComposePostSheet(
+                        groupType: groupType,
+                        scopeId: scopeId,
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -1,0 +1,54 @@
+class ClubModel {
+  const ClubModel({
+    required this.id,
+    required this.name,
+    this.description,
+    this.logoUrl,
+    required this.status,
+    this.createdAt,
+    this.headName,
+    this.memberCount = 0,
+    this.isFollowing = false,
+  });
+
+  final String id;
+  final String name;
+  final String? description;
+  final String? logoUrl;
+  final String status;
+  final DateTime? createdAt;
+  final String? headName;
+  final int memberCount;
+  final bool isFollowing;
+
+  ClubModel copyWith({
+    bool? isFollowing,
+    int? memberCount,
+    String? headName,
+  }) {
+    return ClubModel(
+      id: id,
+      name: name,
+      description: description,
+      logoUrl: logoUrl,
+      status: status,
+      createdAt: createdAt,
+      headName: headName ?? this.headName,
+      memberCount: memberCount ?? this.memberCount,
+      isFollowing: isFollowing ?? this.isFollowing,
+    );
+  }
+
+  factory ClubModel.fromJson(Map<String, dynamic> json) {
+    return ClubModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      description: json['description'] as String?,
+      logoUrl: json['logo_url'] as String?,
+      status: (json['status'] as String?) ?? 'active',
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String)
+          : null,
+    );
+  }
+}

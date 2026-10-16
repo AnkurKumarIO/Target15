@@ -1,0 +1,92 @@
+enum GroupType { club, classGroup, department, tnp, sports, intramural }
+
+extension GroupTypeX on GroupType {
+  String get apiValue {
+    switch (this) {
+      case GroupType.club: return 'club';
+      case GroupType.classGroup: return 'class';
+      case GroupType.department: return 'department';
+      case GroupType.tnp: return 'tnp';
+      case GroupType.sports: return 'sports';
+      case GroupType.intramural: return 'intramural';
+    }
+  }
+
+  static GroupType fromApi(String value) {
+    switch (value) {
+      case 'club': return GroupType.club;
+      case 'class': return GroupType.classGroup;
+      case 'department': return GroupType.department;
+      case 'tnp': return GroupType.tnp;
+      case 'sports': return GroupType.sports;
+      case 'intramural': return GroupType.intramural;
+      default: return GroupType.club;
+    }
+  }
+}
+
+class GroupPostModel {
+  const GroupPostModel({
+    required this.id,
+    required this.authorId,
+    required this.groupType,
+    this.clubId,
+    this.classId,
+    this.departmentId,
+    this.title,
+    required this.body,
+    this.imageUrls = const [],
+    this.isApproved = false,
+    required this.createdAt,
+    this.authorName,
+  });
+
+  final String id;
+  final String authorId;
+  final GroupType groupType;
+  final String? clubId;
+  final String? classId;
+  final String? departmentId;
+  final String? title;
+  final String body;
+  final List<String> imageUrls;
+  final bool isApproved;
+  final DateTime createdAt;
+  final String? authorName;
+
+  factory GroupPostModel.fromJson(Map<String, dynamic> json) {
+    return GroupPostModel(
+      id: json['id'] as String,
+      authorId: json['author_id'] as String,
+      groupType: GroupTypeX.fromApi(json['group_type'] as String),
+      clubId: json['club_id'] as String?,
+      classId: json['class_id'] as String?,
+      departmentId: json['department_id'] as String?,
+      title: json['title'] as String?,
+      body: json['body'] as String,
+      imageUrls: (json['image_urls'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          [],
+      isApproved: (json['is_approved'] as bool?) ?? false,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      authorName: json['profiles'] != null
+          ? (json['profiles'] as Map<String, dynamic>)['full_name'] as String?
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toInsertJson() {
+    return {
+      'author_id': authorId,
+      'group_type': groupType.apiValue,
+      if (clubId != null) 'club_id': clubId,
+      if (classId != null) 'class_id': classId,
+      if (departmentId != null) 'department_id': departmentId,
+      if (title != null) 'title': title,
+      'body': body,
+      'image_urls': imageUrls,
+      'is_approved': isApproved,
+    };
+  }
+}

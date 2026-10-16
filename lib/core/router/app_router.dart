@@ -7,7 +7,10 @@ import '../../features/auth/data/dev_auth_provider.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/create_password_screen.dart';
-import '../../features/communities/presentation/screens/communities_placeholder.dart';
+import '../../features/communities/presentation/screens/clubs_screen.dart';
+import '../../features/communities/presentation/screens/club_detail_screen.dart';
+import '../../features/communities/presentation/screens/academics_screen.dart';
+import '../../features/communities/presentation/screens/sports_screen.dart';
 import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
 import '../../screens/lf/create_post_screen.dart';
 import '../../screens/lf/feed_screen.dart';
@@ -120,7 +123,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.clubs,
-                builder: (context, state) => const CommunitiesPlaceholder(),
+                builder: (context, state) => const ClubsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) {
+                      final clubId = state.pathParameters['id'] ?? '';
+                      return ClubDetailScreen(clubId: clubId);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -128,7 +140,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.academics,
-                builder: (context, state) => const MainPagePlaceholder(),
+                builder: (context, state) => const AcademicsScreen(),
               ),
             ],
           ),
@@ -152,7 +164,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.sports,
-                builder: (context, state) => const MainPagePlaceholder(),
+                builder: (context, state) => const SportsScreen(),
               ),
             ],
           ),
