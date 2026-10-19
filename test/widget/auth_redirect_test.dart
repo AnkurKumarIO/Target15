@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:college_buddy/core/router/app_router.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,6 @@ void main() {
     // Verify LoginScreen is shown
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('College Buddy'), findsOneWidget);
-    expect(find.text('Send Verification Code'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Sign In'), findsOneWidget);
   });
 }

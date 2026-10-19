@@ -7,7 +7,7 @@ import 'communities_repository.dart';
 
 // --- Dev fixtures -------------------------------------------------------------
 
-final _devClubs = [
+const _devClubs = [
   ClubModel(
     id: 'club-acm',
     name: 'ACM Student Chapter',
@@ -28,7 +28,7 @@ final _devClubs = [
   ),
   ClubModel(
     id: 'club-lit',
-    name: 'Literary Club – Spandan',
+    name: 'Literary Club â€“ Spandan',
     description: 'Celebrating literature, debates and creative writing.',
     status: 'active',
     headName: 'Rohan Gupta',
@@ -37,8 +37,8 @@ final _devClubs = [
   ),
   ClubModel(
     id: 'club-music',
-    name: 'Music Club – Sargam',
-    description: 'The heartbeat of VNIT – classical, western and fusion.',
+    name: 'Music Club â€“ Sargam',
+    description: 'The heartbeat of VNIT â€“ classical, western and fusion.',
     status: 'active',
     headName: 'Sneha Rao',
     memberCount: 61,
@@ -78,12 +78,12 @@ final _devPosts = [
     authorId: 'dev-user-001',
     groupType: GroupType.department,
     departmentId: 'dept-cse',
-    title: 'Techvyom 2027 – Open for Registration',
+    title: 'Techvyom 2027 â€“ Open for Registration',
     body:
         'CSE Department Annual Tech Fest registrations are now open. Visit the council booth in N-Block foyer.',
     isApproved: true,
     createdAt: _ago(5),
-    authorName: 'Student Council – CSE',
+    authorName: 'Student Council â€“ CSE',
   ),
   GroupPostModel(
     id: 'p4',
@@ -121,7 +121,7 @@ final _devPosts = [
     id: 'p7',
     authorId: 'dev-user-001',
     groupType: GroupType.sports,
-    title: 'Inter-NIT Badminton – Team Selected',
+    title: 'Inter-NIT Badminton â€“ Team Selected',
     body:
         'Congratulations to the selected players for Inter-NIT Badminton. Full list on the sports notice board.',
     isApproved: true,
@@ -144,9 +144,9 @@ final _devPosts = [
     authorId: 'dev-user-001',
     groupType: GroupType.club,
     clubId: 'club-acm',
-    title: 'Hackathon – Sign Up Now',
+    title: 'Hackathon â€“ Sign Up Now',
     body:
-        'ACM Hack 2027 registrations are open! 24-hour hackathon on 2 Nov. Teams of 3–4. Prizes worth ?50,000.',
+        'ACM Hack 2027 registrations are open! 24-hour hackathon on 2 Nov. Teams of 3â€“4. Prizes worth â‚¹50,000.',
     isApproved: true,
     createdAt: _ago(6),
     authorName: 'Arjun Mehta',

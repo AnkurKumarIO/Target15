@@ -59,7 +59,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
               // Department news
               _DepartmentTab(departmentId: profile?.departmentId),
               // TNP notices
-              _TnpTab(),
+              const _TnpTab(),
             ],
           ),
         ),
@@ -132,18 +132,18 @@ class _DepartmentTab extends ConsumerWidget {
       emptyTitle: 'No Department News',
       emptySubtitle: 'Council events and department notices will appear here.',
       emptyIcon: Icons.business_outlined,
-      headerWidget: _SectionBanner(
+      headerWidget: const _SectionBanner(
         icon: Icons.business_outlined,
         title: 'Department',
-        subtitle: 'Council events · General department information',
-        color: const Color(0xFF00B894),
+        subtitle: 'Council events Â· General department information',
+        color: Color(0xFF00B894),
       ),
     );
   }
 }
 
 class _TnpTab extends ConsumerWidget {
-  const _TnpTab({super.key});
+  const _TnpTab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,11 +157,11 @@ class _TnpTab extends ConsumerWidget {
       emptyTitle: 'No TNP Notices',
       emptySubtitle: 'Campus recruitment and placement notices will appear here.',
       emptyIcon: Icons.work_outline,
-      headerWidget: _SectionBanner(
+      headerWidget: const _SectionBanner(
         icon: Icons.work_outline,
         title: 'Training & Placement',
-        subtitle: 'Campus drives · PPTs · Placement notices',
-        color: const Color(0xFFE17055),
+        subtitle: 'Campus drives Â· PPTs Â· Placement notices',
+        color: Color(0xFFE17055),
       ),
     );
   }

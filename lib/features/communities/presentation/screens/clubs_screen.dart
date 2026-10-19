@@ -19,7 +19,7 @@ class ClubsScreen extends ConsumerWidget {
     return clubsAsync.when(
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(message: e.toString()),
-      data: (clubs) {
+      data: (List<ClubModel> clubs) {
         if (clubs.isEmpty) {
           return const EmptyView(
             icon: Icons.groups_outlined,

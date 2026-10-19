@@ -54,7 +54,7 @@ class SportsScreen extends ConsumerWidget {
 }
 
 class _SportsTab extends ConsumerWidget {
-  const _SportsTab({super.key});
+  const _SportsTab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,7 +74,7 @@ class _SportsTab extends ConsumerWidget {
 }
 
 class _IntramuralTab extends ConsumerWidget {
-  const _IntramuralTab({super.key});
+  const _IntramuralTab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

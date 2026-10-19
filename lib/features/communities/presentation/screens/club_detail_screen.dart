@@ -102,7 +102,7 @@ class _ClubHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clubsAsync = ref.watch(clubsListProvider);
     return clubsAsync.maybeWhen(
-      data: (clubs) {
+      data: (List<ClubModel> clubs) {
         ClubModel? club;
         try {
           club = clubs.firstWhere((c) => c.id == clubId);

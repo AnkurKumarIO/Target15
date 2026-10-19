@@ -31,7 +31,7 @@ class CommunitiesRepository {
         .select('id, name, description, logo_url, status, created_at')
         .eq('id', clubId)
         .single();
-    return ClubModel.fromJson(resp as Map<String, dynamic>);
+    return ClubModel.fromJson(resp);
   }
 
   /// Returns the IDs of clubs followed by the current user.
@@ -83,7 +83,7 @@ class CommunitiesRepository {
         .eq('role', 'head')
         .maybeSingle();
     if (resp == null) return null;
-    final profiles = (resp as Map<String, dynamic>)['profiles'];
+    final profiles = resp['profiles'];
     if (profiles == null) return null;
     return (profiles as Map<String, dynamic>)['full_name'] as String?;
   }
@@ -166,7 +166,7 @@ class CommunitiesRepository {
         .insert(post.toInsertJson())
         .select('*, profiles(full_name)')
         .single();
-    return GroupPostModel.fromJson(resp as Map<String, dynamic>);
+    return GroupPostModel.fromJson(resp);
   }
 
   Future<void> deletePost(String postId) async {
@@ -175,15 +175,15 @@ class CommunitiesRepository {
 
   /// Calls the DB function to approve a club post (only head / admin).
   Future<void> approveClubPost(String postId) async {
-    await _supabase.rpc('approve_club_post', params: {'p_post_id': postId});
+    await _supabase.rpc<void>('approve_club_post', params: {'p_post_id': postId});
   }
 
   /// Checks whether the current user can post to a group type / scope.
   Future<bool> canPostToGroup(GroupType groupType, {String? scopeId}) async {
-    final resp = await _supabase.rpc('can_post_to_group', params: {
+    final resp = await _supabase.rpc<bool>('can_post_to_group', params: {
       'p_group_type': groupType.apiValue,
       if (scopeId != null) 'p_scope_id': scopeId,
     });
-    return (resp as bool?) ?? false;
+    return resp;
   }
 }

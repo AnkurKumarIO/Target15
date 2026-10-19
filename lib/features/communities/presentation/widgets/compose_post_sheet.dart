@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/core/widgets/app_button.dart';
+import 'package:college_buddy/core/widgets/app_text_field.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
 
@@ -115,52 +117,17 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
               style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
             ),
             const SizedBox(height: 16),
-            TextFormField(
+            AppTextField(
               controller: _titleCtrl,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: InputDecoration(
-                labelText: 'Title (optional)',
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
-                filled: true,
-                fillColor: AppColors.card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.white, width: 1.5),
-                ),
-              ),
+              label: 'Title (optional)',
+              hint: 'Give your post a headline...',
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            AppTextField(
               controller: _bodyCtrl,
+              label: 'Message *',
+              hint: 'Write your message here...',
               maxLines: 5,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: InputDecoration(
-                labelText: 'Message *',
-                alignLabelWithHint: true,
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
-                filled: true,
-                fillColor: AppColors.card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.white, width: 1.5),
-                ),
-              ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Message cannot be empty';
                 if (v.trim().length > 2000) return 'Maximum 2000 characters';
@@ -168,29 +135,10 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
               },
             ),
             const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.white,
-                  foregroundColor: AppColors.background,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  ),
-                ),
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text(
-                        'Publish',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-              ),
+            AppButton(
+              label: 'Publish',
+              isLoading: _submitting,
+              onPressed: _submitting ? null : _submit,
             ),
           ],
         ),
