@@ -3,6 +3,7 @@ enum AppRole {
   student,
   clubMember,
   classRep,
+  classDr,
   sportsSecretary,
   councilMember,
   admin;
@@ -13,6 +14,8 @@ enum AppRole {
         return AppRole.clubMember;
       case 'class_rep':
         return AppRole.classRep;
+      case 'class_dr':
+        return AppRole.classDr;
       case 'sports_secretary':
         return AppRole.sportsSecretary;
       case 'council_member':
@@ -33,6 +36,8 @@ enum AppRole {
         return 'club_member';
       case AppRole.classRep:
         return 'class_rep';
+      case AppRole.classDr:
+        return 'class_dr';
       case AppRole.sportsSecretary:
         return 'sports_secretary';
       case AppRole.councilMember:
@@ -50,6 +55,8 @@ enum AppRole {
         return 'Club Member';
       case AppRole.classRep:
         return 'Class Representative';
+      case AppRole.classDr:
+        return 'Department Representative (DR)';
       case AppRole.sportsSecretary:
         return 'Sports Secretary';
       case AppRole.councilMember:

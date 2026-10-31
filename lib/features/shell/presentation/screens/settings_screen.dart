@@ -127,6 +127,17 @@ class SettingsScreen extends ConsumerWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/profile'),
                   ),
+                  if (rolesAsync.value?.canTrackAdoption ?? false) ...[
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.how_to_reg_outlined),
+                      title: const Text('Class Adoption Dashboard'),
+                      subtitle: const Text('Track logins & WhatsApp reminders'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/adoption'),
+                    ),
+                  ],
                 ],
               ),
             ),

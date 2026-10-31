@@ -17,6 +17,7 @@ import '../../features/main_page/presentation/screens/my_posts_screen.dart';
 import '../../features/main_page/presentation/screens/council_approvals_screen.dart';
 import '../../screens/lf/create_post_screen.dart';
 import '../../screens/lf/feed_screen.dart';
+import '../../features/adoption/presentation/screens/adoption_dashboard_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/profile/presentation/screens/onboarding_screen.dart';
@@ -135,6 +136,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.notifications,
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.adoptionDashboard,
+        builder: (context, state) => const AdoptionDashboardScreen(),
       ),
       // 5-tab Bottom Navigation Shell
       StatefulShellRoute.indexedStack(

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/group_feed.dart';
@@ -76,6 +78,8 @@ class _ClassTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(classPostsProvider(classId));
     final canPostAsync = ref.watch(canPostClassProvider);
+    final rolesState = ref.watch(currentUserRolesProvider).value;
+    final canTrack = rolesState?.canTrackClassAdoption(classId) ?? true;
 
     if (classId == null) {
       return const Center(
@@ -98,6 +102,55 @@ class _ClassTab extends ConsumerWidget {
       emptyTitle: 'No Announcements',
       emptySubtitle: 'Your CR / ACR hasn\'t posted anything yet.',
       emptyIcon: Icons.announcement_outlined,
+      headerWidget: canTrack ? _ClassAdoptionBanner(classId: classId!) : null,
+    );
+  }
+}
+
+class _ClassAdoptionBanner extends StatelessWidget {
+  const _ClassAdoptionBanner({required this.classId});
+  final String classId;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push('/adoption'),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF5B8FD4).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: Border.all(color: const Color(0xFF5B8FD4).withValues(alpha: 0.3)),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.how_to_reg_outlined, color: Color(0xFF5B8FD4), size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Class Adoption & Login Tracker',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 1),
+                  Text(
+                    'Track enrolled students & copy WhatsApp reminders',
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.textSecondary),
+          ],
+        ),
+      ),
     );
   }
 }

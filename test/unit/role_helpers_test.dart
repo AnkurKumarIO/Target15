@@ -92,5 +92,25 @@ void main() {
       expect(state.isSportsSecretary, isTrue);
       expect(state.isCouncilMember, isFalse);
     });
+
+    test('Class DR role with tracking privileges', () {
+      const state = UserRolesState(
+        roles: [
+          UserRoleModel(
+            id: '6',
+            userId: 'dr-1',
+            role: AppRole.classDr,
+            scopeId: 'class-cse-3a',
+          ),
+        ],
+      );
+
+      expect(state.hasRole(AppRole.classDr), isTrue);
+      expect(state.isClassDrOf('class-cse-3a'), isTrue);
+      expect(state.isClassDrOf('class-cse-3b'), isFalse);
+      expect(state.canTrackAdoption, isTrue);
+      expect(state.canTrackClassAdoption('class-cse-3a'), isTrue);
+      expect(state.canTrackClassAdoption('class-cse-3b'), isFalse);
+    });
   });
 }

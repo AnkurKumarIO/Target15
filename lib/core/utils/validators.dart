@@ -16,9 +16,11 @@ abstract final class Validators {
       return 'Please enter a valid email address';
     }
 
-    // Check domain restriction
-    if (!trimmed.endsWith('@$allowedDomain')) {
-      return 'Only official @$allowedDomain emails are allowed';
+    // Check domain restriction: allow student domain (students.vnit.ac.in) or faculty/council domain (vnit.ac.in)
+    final isAllowed = trimmed.endsWith('@$allowedDomain') ||
+        trimmed.endsWith('@vnit.ac.in');
+    if (!isAllowed) {
+      return 'Only official @$allowedDomain or @vnit.ac.in emails are allowed';
     }
 
     return null;

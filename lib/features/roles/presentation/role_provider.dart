@@ -37,6 +37,28 @@ class UserRolesState {
         (r.scopeId == classId || r.scopeId == null));
   }
 
+  /// Helper: Check if user is Department Rep (DR) of a specific class
+  bool isClassDrOf(String? classId) {
+    if (isAdmin) return true;
+    if (classId == null) return false;
+    return roles.any((r) =>
+        r.role == AppRole.classDr &&
+        (r.scopeId == classId || r.scopeId == null));
+  }
+
+  /// Helper: Check if user can track adoption for a class (DR, CR, Council, Admin)
+  bool canTrackClassAdoption(String? classId) {
+    if (isAdmin || isCouncilMember) return true;
+    if (classId == null) return false;
+    return isClassRepOf(classId) || isClassDrOf(classId);
+  }
+
+  /// Helper: Whether user has any adoption tracking permission
+  bool get canTrackAdoption =>
+      isAdmin ||
+      isCouncilMember ||
+      roles.any((r) => r.role == AppRole.classDr || r.role == AppRole.classRep);
+
   /// Helper: Check if user is authorized poster / member of a club
   bool isClubMemberOf(String? clubId) {
     if (isAdmin) return true;
