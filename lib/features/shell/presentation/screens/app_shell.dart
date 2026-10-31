@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import '../../../notifications/presentation/notifications_controller.dart';
 import '../../../profile/presentation/profile_controller.dart';
 
 class AppShell extends ConsumerWidget {
@@ -39,6 +40,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(currentProfileProvider);
+    final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final currentIndex = navigationShell.currentIndex;
     final titleColor = Theme.of(context).colorScheme.onSurface;
 
@@ -65,6 +67,19 @@ class AppShell extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text(
+                '$unreadCount',
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+              ),
+              backgroundColor: AppColors.danger,
+              child: const Icon(Icons.notifications_outlined, color: AppColors.white),
+            ),
+            onPressed: () => context.push('/notifications'),
+          ),
           IconButton(
             tooltip: 'My Profile',
             icon: profileAsync.maybeWhen(

@@ -1,4 +1,46 @@
-enum LostFoundNotificationType { match }
+enum AppNotificationType {
+  match,
+  postApproved,
+  postRejected,
+  eventUpdated,
+  general;
+
+  static AppNotificationType fromString(String value) {
+    switch (value.toLowerCase()) {
+      case 'post_approved':
+      case 'postapproved':
+        return AppNotificationType.postApproved;
+      case 'post_rejected':
+      case 'postrejected':
+        return AppNotificationType.postRejected;
+      case 'event_updated':
+      case 'eventupdated':
+        return AppNotificationType.eventUpdated;
+      case 'general':
+        return AppNotificationType.general;
+      case 'match':
+      default:
+        return AppNotificationType.match;
+    }
+  }
+
+  String toDbValue() {
+    switch (this) {
+      case AppNotificationType.match:
+        return 'match';
+      case AppNotificationType.postApproved:
+        return 'post_approved';
+      case AppNotificationType.postRejected:
+        return 'post_rejected';
+      case AppNotificationType.eventUpdated:
+        return 'event_updated';
+      case AppNotificationType.general:
+        return 'general';
+    }
+  }
+}
+
+typedef LostFoundNotificationType = AppNotificationType;
 
 class NotificationModel {
   const NotificationModel({
@@ -9,6 +51,7 @@ class NotificationModel {
     required this.type,
     required this.createdAt,
     this.postId,
+    this.targetRoute,
     this.isRead = false,
   });
 
@@ -16,10 +59,29 @@ class NotificationModel {
   final String userId;
   final String title;
   final String body;
-  final LostFoundNotificationType type;
+  final AppNotificationType type;
   final DateTime createdAt;
   final String? postId;
+  final String? targetRoute;
   final bool isRead;
+
+  String get effectiveRoute {
+    if (targetRoute != null && targetRoute!.isNotEmpty) {
+      return targetRoute!;
+    }
+    switch (type) {
+      case AppNotificationType.match:
+        return '/lost-found';
+      case AppNotificationType.postApproved:
+        return postId != null ? '/post/$postId' : '/main-page';
+      case AppNotificationType.postRejected:
+        return '/my-posts';
+      case AppNotificationType.eventUpdated:
+        return postId != null ? '/post/$postId' : '/main-page';
+      case AppNotificationType.general:
+        return '/main-page';
+    }
+  }
 
   factory NotificationModel.fromDatabaseJson(Map<String, dynamic> json) =>
       NotificationModel(
@@ -27,13 +89,18 @@ class NotificationModel {
         userId: json['user_id'] as String,
         title: json['title'] as String,
         body: json['body'] as String,
-        type: LostFoundNotificationType.values.byName(json['type'] as String),
+        type: AppNotificationType.fromString(json['type'] as String? ?? 'general'),
         createdAt: DateTime.parse(json['created_at'] as String),
         postId: json['post_id'] as String?,
-        isRead: json['read_at'] != null,
+        targetRoute: json['target_route'] as String?,
+        isRead: json['is_read'] == true || json['read_at'] != null,
       );
 
-  NotificationModel copyWith({bool? isRead}) => NotificationModel(
+  NotificationModel copyWith({
+    bool? isRead,
+    String? targetRoute,
+  }) =>
+      NotificationModel(
         id: id,
         userId: userId,
         title: title,
@@ -41,6 +108,7 @@ class NotificationModel {
         type: type,
         createdAt: createdAt,
         postId: postId,
+        targetRoute: targetRoute ?? this.targetRoute,
         isRead: isRead ?? this.isRead,
       );
 }
@@ -54,6 +122,7 @@ final sampleNotifications = <NotificationModel>[
     type: LostFoundNotificationType.match,
     createdAt: DateTime.now().subtract(const Duration(minutes: 12)),
     postId: 'sample-lost-airpods',
+    targetRoute: '/lost-found',
   ),
   NotificationModel(
     id: 'sample-notification-2',
@@ -63,5 +132,39 @@ final sampleNotifications = <NotificationModel>[
     type: LostFoundNotificationType.match,
     createdAt: DateTime.now().subtract(const Duration(hours: 4)),
     postId: 'sample-lost-notebook',
+    targetRoute: '/lost-found',
+  ),
+  NotificationModel(
+    id: 'sample-notification-3',
+    userId: 'dev-user-001',
+    title: 'Post Approved 🎉',
+    body: 'Your post "CodeSprint 2027: 24-Hour Hackathon" was approved by the Student Council and is now live on the campus feed.',
+    type: AppNotificationType.postApproved,
+    createdAt: DateTime.now().subtract(const Duration(minutes: 25)),
+    postId: 'post-1',
+    targetRoute: '/post/post-1',
+    isRead: false,
+  ),
+  NotificationModel(
+    id: 'sample-notification-4',
+    userId: 'dev-user-001',
+    title: 'Submission Needs Changes ⚠️',
+    body: 'Your post "Cultural Night Auditions" was rejected by Council. Reason: Please specify the faculty advisor name and exact venue before submitting.',
+    type: AppNotificationType.postRejected,
+    createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+    postId: 'post-rej-1',
+    targetRoute: '/my-posts',
+    isRead: false,
+  ),
+  NotificationModel(
+    id: 'sample-notification-5',
+    userId: 'dev-user-001',
+    title: 'Event Venue Updated 📍',
+    body: 'The venue for "Techvyom 2027 Registration" has been updated to N-Block Foyer.',
+    type: AppNotificationType.eventUpdated,
+    createdAt: DateTime.now().subtract(const Duration(days: 1)),
+    postId: 'post-1',
+    targetRoute: '/post/post-1',
+    isRead: true,
   ),
 ];

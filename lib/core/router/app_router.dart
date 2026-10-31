@@ -12,8 +12,12 @@ import '../../features/communities/presentation/screens/club_detail_screen.dart'
 import '../../features/communities/presentation/screens/academics_screen.dart';
 import '../../features/communities/presentation/screens/sports_screen.dart';
 import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
+import '../../features/main_page/presentation/screens/event_detail_screen.dart';
+import '../../features/main_page/presentation/screens/my_posts_screen.dart';
+import '../../features/main_page/presentation/screens/council_approvals_screen.dart';
 import '../../screens/lf/create_post_screen.dart';
 import '../../screens/lf/feed_screen.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/profile/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -112,6 +116,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.lostFoundCreate,
         builder: (context, state) => const CreateLostFoundPostScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.postDetail,
+        builder: (context, state) {
+          final postId = state.pathParameters['id'] ?? '';
+          return EventDetailScreen(postId: postId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.myPosts,
+        builder: (context, state) => const MyPostsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.councilApprovals,
+        builder: (context, state) => const CouncilApprovalsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       // 5-tab Bottom Navigation Shell
       StatefulShellRoute.indexedStack(

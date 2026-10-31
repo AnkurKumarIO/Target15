@@ -1,0 +1,225 @@
+enum PostKind {
+  event,
+  recruitment,
+  notice;
+
+  String get apiValue => name;
+
+  static PostKind fromString(String val) {
+    switch (val.toLowerCase()) {
+      case 'event':
+        return PostKind.event;
+      case 'recruitment':
+        return PostKind.recruitment;
+      case 'notice':
+      default:
+        return PostKind.notice;
+    }
+  }
+
+  String get displayName {
+    switch (this) {
+      case PostKind.event:
+        return 'Event';
+      case PostKind.recruitment:
+        return 'Recruitment';
+      case PostKind.notice:
+        return 'Notice';
+    }
+  }
+}
+
+enum PostStatus {
+  pending,
+  approved,
+  rejected;
+
+  String get apiValue => name;
+
+  static PostStatus fromString(String val) {
+    switch (val.toLowerCase()) {
+      case 'approved':
+        return PostStatus.approved;
+      case 'rejected':
+        return PostStatus.rejected;
+      case 'pending':
+      default:
+        return PostStatus.pending;
+    }
+  }
+
+  String get displayName {
+    switch (this) {
+      case PostStatus.pending:
+        return 'Pending Approval';
+      case PostStatus.approved:
+        return 'Approved';
+      case PostStatus.rejected:
+        return 'Rejected';
+    }
+  }
+}
+
+class CampusPostModel {
+  const CampusPostModel({
+    required this.id,
+    required this.authorId,
+    this.authorName,
+    this.clubId,
+    this.clubName,
+    required this.kind,
+    required this.title,
+    required this.body,
+    this.venue,
+    this.startsAt,
+    this.endsAt,
+    this.posterUrl,
+    this.status = PostStatus.pending,
+    this.rejectionReason,
+    this.approvedBy,
+    required this.createdAt,
+    this.version = 1,
+    this.rsvpCount = 0,
+    this.isRsvped = false,
+  });
+
+  final String id;
+  final String authorId;
+  final String? authorName;
+  final String? clubId;
+  final String? clubName;
+  final PostKind kind;
+  final String title;
+  final String body;
+  final String? venue;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final String? posterUrl;
+  final PostStatus status;
+  final String? rejectionReason;
+  final String? approvedBy;
+  final DateTime createdAt;
+  final int version;
+  final int rsvpCount;
+  final bool isRsvped;
+
+  CampusPostModel copyWith({
+    String? id,
+    String? authorId,
+    String? authorName,
+    String? clubId,
+    String? clubName,
+    PostKind? kind,
+    String? title,
+    String? body,
+    String? venue,
+    DateTime? startsAt,
+    DateTime? endsAt,
+    String? posterUrl,
+    PostStatus? status,
+    String? rejectionReason,
+    String? approvedBy,
+    DateTime? createdAt,
+    int? version,
+    int? rsvpCount,
+    bool? isRsvped,
+  }) {
+    return CampusPostModel(
+      id: id ?? this.id,
+      authorId: authorId ?? this.authorId,
+      authorName: authorName ?? this.authorName,
+      clubId: clubId ?? this.clubId,
+      clubName: clubName ?? this.clubName,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      venue: venue ?? this.venue,
+      startsAt: startsAt ?? this.startsAt,
+      endsAt: endsAt ?? this.endsAt,
+      posterUrl: posterUrl ?? this.posterUrl,
+      status: status ?? this.status,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
+      approvedBy: approvedBy ?? this.approvedBy,
+      createdAt: createdAt ?? this.createdAt,
+      version: version ?? this.version,
+      rsvpCount: rsvpCount ?? this.rsvpCount,
+      isRsvped: isRsvped ?? this.isRsvped,
+    );
+  }
+
+  factory CampusPostModel.fromJson(Map<String, dynamic> json) {
+    String? clubName;
+    if (json['clubs'] != null && json['clubs'] is Map<String, dynamic>) {
+      clubName = (json['clubs'] as Map<String, dynamic>)['name'] as String?;
+    }
+
+    String? authorName;
+    if (json['profiles'] != null && json['profiles'] is Map<String, dynamic>) {
+      authorName = (json['profiles'] as Map<String, dynamic>)['full_name'] as String?;
+    }
+
+    int rsvps = 0;
+    if (json['rsvps'] != null && json['rsvps'] is List) {
+      rsvps = (json['rsvps'] as List).length;
+    } else if (json['rsvp_count'] != null) {
+      rsvps = json['rsvp_count'] as int;
+    }
+
+    return CampusPostModel(
+      id: json['id'] as String,
+      authorId: json['author_id'] as String,
+      authorName: authorName,
+      clubId: json['club_id'] as String?,
+      clubName: clubName,
+      kind: PostKind.fromString((json['kind'] as String?) ?? 'notice'),
+      title: (json['title'] as String?) ?? '',
+      body: (json['body'] as String?) ?? '',
+      venue: json['venue'] as String?,
+      startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at'] as String) : null,
+      endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at'] as String) : null,
+      posterUrl: json['poster_url'] as String?,
+      status: PostStatus.fromString((json['status'] as String?) ?? 'pending'),
+      rejectionReason: json['rejection_reason'] as String?,
+      approvedBy: json['approved_by'] as String?,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String)
+          : DateTime.now(),
+      version: (json['version'] as int?) ?? 1,
+      rsvpCount: rsvps,
+      isRsvped: (json['is_rsvped'] as bool?) ?? false,
+    );
+  }
+
+  Map<String, dynamic> toInsertJson() {
+    return {
+      'author_id': authorId,
+      if (clubId != null) 'club_id': clubId,
+      'kind': kind.apiValue,
+      'title': title,
+      'body': body,
+      if (venue != null) 'venue': venue,
+      if (startsAt != null) 'starts_at': startsAt!.toIso8601String(),
+      if (endsAt != null) 'ends_at': endsAt!.toIso8601String(),
+      if (posterUrl != null) 'poster_url': posterUrl,
+      'status': status.apiValue,
+      if (rejectionReason != null) 'rejection_reason': rejectionReason,
+      if (approvedBy != null) 'approved_by': approvedBy,
+    };
+  }
+
+  Map<String, dynamic> toUpdateJson() {
+    return {
+      if (clubId != null) 'club_id': clubId,
+      'kind': kind.apiValue,
+      'title': title,
+      'body': body,
+      'venue': venue,
+      'starts_at': startsAt?.toIso8601String(),
+      'ends_at': endsAt?.toIso8601String(),
+      if (posterUrl != null) 'poster_url': posterUrl,
+      'status': status.apiValue,
+      'rejection_reason': rejectionReason,
+      'approved_by': approvedBy,
+    };
+  }
+}

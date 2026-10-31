@@ -1,0 +1,260 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import '../domain/campus_post_model.dart';
+import '../domain/post_change_model.dart';
+import 'campus_feed_repository.dart';
+
+// --- Feed Filter State --------------------------------------------------------
+
+class FeedFilter {
+  const FeedFilter({
+    this.clubId,
+    this.kind,
+    this.date,
+  });
+
+  final String? clubId;
+  final PostKind? kind;
+  final DateTime? date;
+
+  FeedFilter copyWith({
+    String? Function()? clubId,
+    PostKind? Function()? kind,
+    DateTime? Function()? date,
+  }) {
+    return FeedFilter(
+      clubId: clubId != null ? clubId() : this.clubId,
+      kind: kind != null ? kind() : this.kind,
+      date: date != null ? date() : this.date,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FeedFilter &&
+          runtimeType == other.runtimeType &&
+          clubId == other.clubId &&
+          kind == other.kind &&
+          date == other.date;
+
+  @override
+  int get hashCode => Object.hash(clubId, kind, date);
+}
+
+final campusFeedFilterProvider = StateProvider<FeedFilter>((ref) {
+  return const FeedFilter();
+});
+
+// --- Dev Fixtures -------------------------------------------------------------
+
+DateTime _daysFromNow(int days, {int hours = 0}) =>
+    DateTime.now().add(Duration(days: days, hours: hours));
+
+DateTime _daysAgo(int days, {int hours = 0}) =>
+    DateTime.now().subtract(Duration(days: days, hours: hours));
+
+final List<CampusPostModel> _devCampusPosts = [
+  CampusPostModel(
+    id: 'post-1',
+    authorId: 'dev-user-001',
+    authorName: 'Arjun Mehta',
+    clubId: 'club-acm',
+    clubName: 'ACM Student Chapter',
+    kind: PostKind.event,
+    title: 'CodeSprint 2027: 24-Hour Annual Hackathon',
+    body:
+        'Join the biggest annual hackathon on campus! Work in teams of 3–4, build groundbreaking solutions for smart campus problems, and win prizes worth ₹50,000. Food and refreshments provided.',
+    venue: 'Computer Science Department, Lab 201 & LT-1',
+    startsAt: _daysFromNow(3, hours: 9),
+    endsAt: _daysFromNow(4, hours: 9),
+    posterUrl: null,
+    status: PostStatus.approved,
+    createdAt: _daysAgo(2),
+    version: 2,
+    rsvpCount: 42,
+    isRsvped: true,
+  ),
+  CampusPostModel(
+    id: 'post-2',
+    authorId: 'council-head-001',
+    authorName: 'Student Council Secretariat',
+    clubId: null,
+    clubName: null,
+    kind: PostKind.recruitment,
+    title: 'Aarohi Cultural Fest: Core Committee Recruitment',
+    body:
+        'Applications are now open for Aarohi 2027 Core Committee positions: Sponsorship, Public Relations, Logistics, and Creative Design. Open to 2nd and 3rd year students across all branches.',
+    venue: 'Auditorium Foyer / Online Form',
+    startsAt: _daysFromNow(1, hours: 17),
+    endsAt: _daysFromNow(7, hours: 23),
+    posterUrl: null,
+    status: PostStatus.approved,
+    createdAt: _daysAgo(1),
+    version: 1,
+    rsvpCount: 18,
+    isRsvped: false,
+  ),
+  CampusPostModel(
+    id: 'post-3',
+    authorId: 'council-head-001',
+    authorName: 'Dean Student Welfare',
+    clubId: null,
+    clubName: null,
+    kind: PostKind.notice,
+    title: 'Hostel Gate Timings & ID Card Verification Notice',
+    body:
+        'All resident students are requested to carry their physical ID cards after 9:30 PM. Gate entries must be recorded at security kiosks.',
+    venue: 'Main Gate & Hostel Checkpoints',
+    startsAt: _daysFromNow(0),
+    endsAt: null,
+    posterUrl: null,
+    status: PostStatus.approved,
+    createdAt: _daysAgo(3),
+    version: 1,
+    rsvpCount: 0,
+    isRsvped: false,
+  ),
+  CampusPostModel(
+    id: 'post-4',
+    authorId: 'dev-user-001',
+    authorName: 'Arjun Mehta',
+    clubId: 'club-music',
+    clubName: 'Music Club – Sargam',
+    kind: PostKind.event,
+    title: 'Acoustic Jam Night Under the Stars',
+    body:
+        'Unplugged indie, rock, and classical acoustic performances. Open mic slots available for solo performers and duets. Bring your instruments!',
+    venue: 'Amphitheatre (Near OAT)',
+    startsAt: _daysFromNow(5, hours: 19),
+    endsAt: _daysFromNow(5, hours: 22),
+    posterUrl: null,
+    status: PostStatus.pending,
+    createdAt: _daysAgo(0, hours: 3),
+    version: 1,
+    rsvpCount: 5,
+    isRsvped: false,
+  ),
+  CampusPostModel(
+    id: 'post-5',
+    authorId: 'dev-user-001',
+    authorName: 'Arjun Mehta',
+    clubId: 'club-lit',
+    clubName: 'Literary Club – Spandan',
+    kind: PostKind.notice,
+    title: 'Parliamentary Debate Orientation',
+    body: 'Draft notice for debating championship orientation.',
+    venue: 'Room 102',
+    startsAt: _daysFromNow(2),
+    endsAt: null,
+    posterUrl: null,
+    status: PostStatus.rejected,
+    rejectionReason: 'Please specify the exact timing and faculty advisor approval.',
+    createdAt: _daysAgo(4),
+    version: 1,
+    rsvpCount: 0,
+    isRsvped: false,
+  ),
+];
+
+final List<PostChangeModel> _devPostChanges = [
+  PostChangeModel(
+    id: 'ch-1',
+    postId: 'post-1',
+    field: 'venue',
+    oldValue: 'Seminar Hall 3',
+    newValue: 'Computer Science Department, Lab 201 & LT-1',
+    changedBy: 'dev-user-001',
+    changedByName: 'Arjun Mehta',
+    changedAt: _daysAgo(1, hours: 4),
+  ),
+];
+
+// --- Feed Providers -----------------------------------------------------------
+
+final isCouncilMemberProvider = Provider<bool>((ref) {
+  if (ref.watch(devModeProvider)) return true; // dev user can test council flow
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  return rolesState?.isCouncilMember ?? false;
+});
+
+final campusFeedProvider = FutureProvider<List<CampusPostModel>>((ref) async {
+  final isDev = ref.watch(devModeProvider);
+  final filter = ref.watch(campusFeedFilterProvider);
+
+  if (isDev) {
+    var posts = _devCampusPosts.where((p) => p.status == PostStatus.approved).toList();
+    if (filter.clubId != null && filter.clubId!.isNotEmpty) {
+      posts = posts.where((p) => p.clubId == filter.clubId).toList();
+    }
+    if (filter.kind != null) {
+      posts = posts.where((p) => p.kind == filter.kind).toList();
+    }
+    if (filter.date != null) {
+      posts = posts.where((p) {
+        if (p.startsAt == null) return false;
+        return p.startsAt!.year == filter.date!.year &&
+            p.startsAt!.month == filter.date!.month &&
+            p.startsAt!.day == filter.date!.day;
+      }).toList();
+    }
+    return posts;
+  }
+
+  final repo = ref.watch(campusFeedRepositoryProvider);
+  final supabase = ref.watch(supabaseClientProvider);
+  final currentUserId = supabase.auth.currentUser?.id;
+
+  return repo.getApprovedPosts(
+    clubId: filter.clubId,
+    kind: filter.kind,
+    date: filter.date,
+    currentUserId: currentUserId,
+  );
+});
+
+final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
+  final isDev = ref.watch(devModeProvider);
+  if (isDev) {
+    return _devCampusPosts.where((p) => p.authorId == 'dev-user-001').toList();
+  }
+
+  final repo = ref.watch(campusFeedRepositoryProvider);
+  final supabase = ref.watch(supabaseClientProvider);
+  final currentUserId = supabase.auth.currentUser?.id ?? '';
+  return repo.getMyPosts(currentUserId);
+});
+
+final pendingApprovalsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
+  final isDev = ref.watch(devModeProvider);
+  if (isDev) {
+    return _devCampusPosts.where((p) => p.status == PostStatus.pending).toList();
+  }
+
+  final repo = ref.watch(campusFeedRepositoryProvider);
+  return repo.getPendingApprovals();
+});
+
+final postDetailProvider = FutureProvider.family<CampusPostModel, String>((ref, postId) async {
+  final isDev = ref.watch(devModeProvider);
+  if (isDev) {
+    return _devCampusPosts.firstWhere((p) => p.id == postId);
+  }
+
+  final repo = ref.watch(campusFeedRepositoryProvider);
+  final supabase = ref.watch(supabaseClientProvider);
+  final currentUserId = supabase.auth.currentUser?.id;
+  return repo.getPostDetails(postId, currentUserId: currentUserId);
+});
+
+final postChangesProvider = FutureProvider.family<List<PostChangeModel>, String>((ref, postId) async {
+  final isDev = ref.watch(devModeProvider);
+  if (isDev) {
+    return _devPostChanges.where((c) => c.postId == postId).toList();
+  }
+
+  final repo = ref.watch(campusFeedRepositoryProvider);
+  return repo.getPostChanges(postId);
+});

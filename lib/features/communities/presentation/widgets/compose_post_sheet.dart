@@ -4,6 +4,7 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
+import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
 
@@ -60,6 +61,29 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
       );
 
       await ref.read(communitiesRepositoryProvider).createPost(post);
+
+      switch (widget.groupType) {
+        case GroupType.classGroup:
+          ref.invalidate(classPostsProvider(widget.scopeId));
+          break;
+        case GroupType.department:
+          ref.invalidate(departmentPostsProvider(widget.scopeId));
+          break;
+        case GroupType.tnp:
+          ref.invalidate(tnpPostsProvider);
+          break;
+        case GroupType.sports:
+          ref.invalidate(sportsPostsProvider);
+          break;
+        case GroupType.intramural:
+          ref.invalidate(intramuralPostsProvider);
+          break;
+        case GroupType.club:
+          if (widget.scopeId != null) {
+            ref.invalidate(clubPostsProvider(widget.scopeId!));
+          }
+          break;
+      }
 
       if (mounted) {
         Navigator.of(context).pop();

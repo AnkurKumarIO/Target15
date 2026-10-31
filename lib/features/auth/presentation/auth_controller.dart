@@ -38,6 +38,19 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  // ─── Forgot Password: Send Reset OTP ───
+  Future<bool> sendPasswordResetOtp(String email) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repository.sendPasswordResetOtp(email: email);
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
   // ─── Sign Up: Verify OTP ───
   Future<bool> verifyOtp(String email, String token) async {
     state = const AsyncValue.loading();

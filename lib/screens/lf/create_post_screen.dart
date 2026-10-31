@@ -25,6 +25,7 @@ class _CreateLostFoundPostScreenState
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
+  final _handedInController = TextEditingController();
   final _contactController = TextEditingController();
   final List<XFile> _images = [];
   final Map<String, Uint8List> _imagePreviews = {};
@@ -38,6 +39,7 @@ class _CreateLostFoundPostScreenState
     _titleController.dispose();
     _descriptionController.dispose();
     _locationController.dispose();
+    _handedInController.dispose();
     _contactController.dispose();
     super.dispose();
   }
@@ -89,6 +91,12 @@ class _CreateLostFoundPostScreenState
     final user = ref.read(currentUserProvider);
     final email = user?.email ?? '';
     final name = email.isEmpty ? 'Campus member' : email.split('@').first;
+    final baseLocation = _locationController.text.trim();
+    final handedIn = _handedInController.text.trim();
+    final finalLocation = (_type == PostType.found && handedIn.isNotEmpty)
+        ? '$baseLocation (Handed in: $handedIn)'
+        : baseLocation;
+
     final post = PostModel(
       id: 'post-${DateTime.now().microsecondsSinceEpoch}',
       userId: user?.id ?? 'demo-current-user',
@@ -97,7 +105,7 @@ class _CreateLostFoundPostScreenState
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       category: _category,
-      location: _locationController.text.trim(),
+      location: finalLocation,
       contactDetail: _contactController.text.trim().isEmpty
           ? null
           : _contactController.text.trim(),
@@ -168,7 +176,7 @@ class _CreateLostFoundPostScreenState
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _category,
+                initialValue: _category,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: AppConstants.categories
                     .map((value) =>
@@ -180,14 +188,31 @@ class _CreateLostFoundPostScreenState
               TextFormField(
                 controller: _locationController,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Location',
-                  hintText: 'e.g. Central Library entrance',
+                decoration: InputDecoration(
+                  labelText: _type == PostType.found
+                      ? 'Where was it found? *'
+                      : 'Location where lost *',
+                  hintText: _type == PostType.found
+                      ? 'e.g. Central Library 2nd floor'
+                      : 'e.g. Central Library entrance',
                 ),
                 validator: (value) => (value?.trim().isEmpty ?? true)
                     ? 'Enter where it was lost or found'
                     : null,
               ),
+              if (_type == PostType.found) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _handedInController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Handed-in Location / Current Custody',
+                    hintText:
+                        'e.g. Main Security Cabin, Dept Office, with finder',
+                    prefixIcon: Icon(Icons.shield_outlined),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               TextFormField(
                 controller: _contactController,

@@ -42,6 +42,20 @@ class AuthRepository {
     );
   }
 
+  // ─── Password Reset Flow: Send OTP to reset password ───
+  /// Sends an OTP to the user's registered college email for password reset.
+  Future<void> sendPasswordResetOtp({required String email}) async {
+    final validationError = Validators.validateCollegeEmail(email);
+    if (validationError != null) {
+      throw FormatException(validationError);
+    }
+
+    await _supabase.auth.signInWithOtp(
+      email: email.trim().toLowerCase(),
+      shouldCreateUser: false,
+    );
+  }
+
   // ─── Sign Up Flow (Step 2): Verify OTP ───
   /// Verifies the 6-digit OTP. After this, user is authenticated.
   Future<AuthResponse> verifyOtp({

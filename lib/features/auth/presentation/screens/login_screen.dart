@@ -96,6 +96,90 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
+  // ─── Forgot Password Handler ───
+  Future<void> _handleForgotPassword() async {
+    final resetEmailController = TextEditingController(
+      text: _signInEmailController.text.trim(),
+    );
+    final formKey = GlobalKey<FormState>();
+
+    final emailToReset = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          title: const Text(
+            'Reset Password',
+            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+          ),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Enter your registered VNIT email. We will send a 6-digit verification code to reset your password.',
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  controller: resetEmailController,
+                  label: 'College Email',
+                  hint: 'student@${AppEnv.allowedEmailDomain}',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                  keyboardType: TextInputType.emailAddress,
+                  validator: Validators.validateCollegeEmail,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.white,
+                foregroundColor: AppColors.background,
+              ),
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                Navigator.pop(dialogCtx, resetEmailController.text.trim().toLowerCase());
+              },
+              child: const Text('Send Code'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (emailToReset == null || !mounted) return;
+
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .sendPasswordResetOtp(emailToReset);
+
+    if (!mounted) return;
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Verification code sent to $emailToReset'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      context.push('/otp?email=${Uri.encodeComponent(emailToReset)}');
+    } else {
+      _showErrorSnackBar('Failed to send reset code. Please ensure your email is registered.');
+    }
+  }
+
   void _showErrorSnackBar(String message) {
     final errorState = ref.read(authControllerProvider);
     final msg = errorState.hasError
@@ -266,7 +350,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 Validators.validateRequired(v, 'Password'),
             onFieldSubmitted: (_) => _handleSignIn(),
           ),
-          AppSpacing.gapH20,
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: isLoading ? null : _handleForgotPassword,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: AppColors.textSecondary,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+              ),
+              child: const Text('Forgot password?'),
+            ),
+          ),
+          AppSpacing.gapH12,
           AppButton(
             label: 'Sign In',
             isLoading: isLoading,

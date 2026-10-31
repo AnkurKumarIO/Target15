@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/widgets/error_view.dart';
+import 'package:college_buddy/core/widgets/loading_view.dart';
+import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
+import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
+import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
+
+class MyPostsScreen extends ConsumerWidget {
+  const MyPostsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final postsAsync = ref.watch(myPostsProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text('My Submissions', style: AppTextStyles.titleMedium),
+        actions: [
+          IconButton(
+            tooltip: 'New Post',
+            icon: const Icon(Icons.add, color: AppColors.white),
+            onPressed: () {
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => const CreatePostSheet(),
+              );
+            },
+          ),
+        ],
+      ),
+      body: postsAsync.when(
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(message: e.toString()),
+        data: (posts) {
+          if (posts.isEmpty) {
+            return const EmptyView(
+              icon: Icons.post_add_outlined,
+              title: 'No Submissions Yet',
+              subtitle: 'Posts you submit for campus approval will appear here.',
+            );
+          }
+
+          return RefreshIndicator(
+            color: AppColors.white,
+            backgroundColor: AppColors.surface,
+            onRefresh: () async => ref.refresh(myPostsProvider),
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: posts.length,
+              itemBuilder: (context, i) => CampusPostCard(
+                post: posts[i],
+                showStatusBadge: true,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

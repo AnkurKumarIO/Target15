@@ -206,8 +206,9 @@ class PostService {
   Future<void> markNotificationRead(String id) async {
     if (!isBackendEnabled) {
       final index = _notifications.indexWhere((item) => item.id == id);
-      if (index >= 0)
+      if (index >= 0) {
         _notifications[index] = _notifications[index].copyWith(isRead: true);
+      }
       return;
     }
     await _client!
