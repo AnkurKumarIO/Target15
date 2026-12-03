@@ -69,9 +69,9 @@ class _PostImageCarouselState extends State<PostImageCarousel> {
               child: Image(
                 image: _imageProvider(widget.imageUrls[index]),
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const ColoredBox(
-                  color: Color(0xFF1A1A1A),
-                  child: Center(child: Icon(Icons.broken_image_outlined)),
+                errorBuilder: (_, __, ___) => ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: const Center(child: Icon(Icons.broken_image_outlined)),
                 ),
               ),
             ),
@@ -88,7 +88,10 @@ class _PostImageCarouselState extends State<PostImageCarousel> {
                 child: Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: Text('${_index + 1}/${widget.imageUrls.length}'),
+                  child: Text(
+                    '${_index + 1}/${widget.imageUrls.length}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
                 ),
               ),
             ),

@@ -14,17 +14,18 @@ class MyPostsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(myPostsProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('My Submissions', style: AppTextStyles.titleMedium),
         actions: [
           IconButton(
             tooltip: 'New Post',
-            icon: const Icon(Icons.add, color: AppColors.white),
+            icon: Icon(Icons.add, color: colorScheme.onSurface),
             onPressed: () {
               showModalBottomSheet<void>(
                 context: context,
@@ -49,8 +50,8 @@ class MyPostsScreen extends ConsumerWidget {
           }
 
           return RefreshIndicator(
-            color: AppColors.white,
-            backgroundColor: AppColors.surface,
+            color: colorScheme.primary,
+            backgroundColor: colorScheme.surface,
             onRefresh: () async => ref.refresh(myPostsProvider),
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 8),

@@ -14,8 +14,12 @@ abstract final class AppTheme {
       onSecondary: Colors.white,
       surface: AppColors.surfaceLight,
       onSurface: AppColors.textPrimaryLight,
+      onSurfaceVariant: AppColors.textSecondaryLight,
+      surfaceContainerHighest: AppColors.surfaceVariantLight,
       error: AppColors.error,
       onError: Colors.white,
+      outline: AppColors.borderLight,
+      outlineVariant: AppColors.borderLight,
     );
 
     return ThemeData(
@@ -33,6 +37,7 @@ abstract final class AppTheme {
         titleTextStyle: AppTextStyles.titleLarge.copyWith(
           color: AppColors.textPrimaryLight,
         ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimaryLight),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -63,12 +68,15 @@ abstract final class AppTheme {
         ),
         labelStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondaryLight),
         hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textMutedLight),
+        prefixIconColor: AppColors.textSecondaryLight,
+        suffixIconColor: AppColors.textSecondaryLight,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surfaceLight,
-        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+        indicatorColor: AppColors.primary.withValues(alpha: 0.12),
         surfaceTintColor: Colors.transparent,
-        elevation: 2,
+        elevation: 0,
+        shadowColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return AppTextStyles.labelSmall.copyWith(
@@ -112,6 +120,14 @@ abstract final class AppTheme {
           color: AppColors.textSecondaryLight,
         ),
       ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surfaceLight,
+        surfaceTintColor: Colors.transparent,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.textPrimaryLight,
         contentTextStyle: AppTextStyles.bodyMedium.copyWith(
@@ -150,6 +166,7 @@ abstract final class AppTheme {
       onSecondary: AppColors.backgroundDark,
       surface: AppColors.surfaceDark,
       onSurface: AppColors.textPrimaryDark,
+      onSurfaceVariant: AppColors.textSecondaryDark,
       surfaceContainerHighest: AppColors.surfaceElevatedDark,
       error: AppColors.errorLight,
       onError: AppColors.backgroundDark,
@@ -255,6 +272,14 @@ abstract final class AppTheme {
         contentTextStyle: AppTextStyles.bodyMedium.copyWith(
           color: AppColors.textSecondaryDark,
         ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surfaceDark,
+        surfaceTintColor: Colors.transparent,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primaryLight,
+        foregroundColor: AppColors.backgroundDark,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.card,

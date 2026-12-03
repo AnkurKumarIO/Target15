@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
-import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -58,11 +60,13 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
   Future<void> _toggle() async {
     setState(() => _loading = true);
     try {
-      final repo = ref.read(communitiesRepositoryProvider);
-      if (_isFollowing) {
-        await repo.unfollowClub(widget.club.id);
-      } else {
-        await repo.followClub(widget.club.id);
+      if (!ref.read(devModeProvider)) {
+        final repo = ref.read(communitiesRepositoryProvider);
+        if (_isFollowing) {
+          await repo.unfollowClub(widget.club.id);
+        } else {
+          await repo.followClub(widget.club.id);
+        }
       }
       setState(() => _isFollowing = !_isFollowing);
     } catch (e) {
@@ -78,132 +82,160 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
   @override
   Widget build(BuildContext context) {
     final club = widget.club;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final cardColor = AppColors.adaptiveCard(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final surfaceVariant = AppColors.adaptiveSurfaceVariant(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final textMuted = AppColors.adaptiveTextMuted(brightness);
+
     return GestureDetector(
       onTap: () => context.push('/clubs/${club.id}'),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: cardColor,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: borderColor),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              // Logo / Avatar
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: AppColors.border,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (club.coverUrl != null)
+              SizedBox(
+                height: 92,
+                width: double.infinity,
+                child: SmartPostImage(
+                  url: club.coverUrl!,
+                  fit: BoxFit.cover,
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: club.logoUrl != null
-                    ? Image.network(
-                        club.logoUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _initials(club.name),
-                      )
-                    : _initials(club.name),
               ),
-              const SizedBox(width: 14),
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      club.name,
-                      style: AppTextStyles.titleSmall.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  // Logo / Avatar
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: surfaceVariant,
                     ),
-                    if (club.headName != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Head: ${club.headName}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    if (club.description != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        club.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textTertiary,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                    if (club.memberCount > 0) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${club.memberCount} members',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textTertiary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Follow button
-              _loading
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : GestureDetector(
-                      onTap: _toggle,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: _isFollowing
-                              ? AppColors.border
-                              : AppColors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          _isFollowing ? 'Following' : 'Follow',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _isFollowing
-                                ? AppColors.textSecondary
-                                : AppColors.background,
+                    clipBehavior: Clip.antiAlias,
+                    child: club.logoUrl != null
+                        ? SmartPostImage(
+                            url: club.logoUrl!,
+                            fit: BoxFit.cover,
+                            errorWidget: _initials(club.name, textSecondary),
+                          )
+                        : _initials(club.name, textSecondary),
+                  ),
+                  const SizedBox(width: 14),
+                  // Info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          club.name,
+                          style: AppTextStyles.titleSmall.copyWith(
+                            color: textPrimary,
                           ),
                         ),
-                      ),
+                        if (club.headName != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Head: ${club.headName}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                        if (club.description != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            club.description!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: textMuted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                        if (club.memberCount > 0) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '${club.memberCount} members',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: textMuted,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-            ],
-          ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Follow button
+                  _loading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : GestureDetector(
+                          onTap: _toggle,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _isFollowing
+                                  ? surfaceVariant
+                                  : colorScheme.primary,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _isFollowing ? 'Following' : 'Follow',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _isFollowing
+                                    ? textSecondary
+                                    : colorScheme.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _initials(String name) {
+  Widget _initials(String name, Color textColor) {
     final words = name.trim().split(' ');
     final initials = words.length >= 2
         ? '${words[0][0]}${words[1][0]}'.toUpperCase()
-        : name.substring(0, 2).toUpperCase();
+        : name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
     return Center(
       child: Text(
         initials,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: textColor,
           fontWeight: FontWeight.bold,
           fontSize: 16,
         ),

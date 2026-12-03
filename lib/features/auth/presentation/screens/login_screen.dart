@@ -106,15 +106,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final emailToReset = await showDialog<String>(
       context: context,
       builder: (dialogCtx) {
+        final dialogTheme = Theme.of(dialogCtx);
+        final colorScheme = dialogTheme.colorScheme;
+        final brightness = dialogTheme.brightness;
         return AlertDialog(
-          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: AppColors.adaptiveBorder(brightness)),
           ),
-          title: const Text(
+          title: Text(
             'Reset Password',
-            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+            style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
           ),
           content: Form(
             key: formKey,
@@ -122,9 +124,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Enter your registered VNIT email. We will send a 6-digit verification code to reset your password.',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.adaptiveTextSecondary(brightness),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
@@ -141,12 +146,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.adaptiveTextSecondary(brightness)),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.white,
-                foregroundColor: AppColors.background,
+                backgroundColor: colorScheme.primary,
+                foregroundColor: colorScheme.onPrimary,
               ),
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -198,9 +206,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final authState = ref.watch(authControllerProvider);
     final isLoading = authState.isLoading;
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -214,29 +225,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: AppColors.white,
+                      color: colorScheme.primary,
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.white.withValues(alpha: 0.1),
+                          color: colorScheme.primary.withValues(alpha: 0.14),
                           blurRadius: 18,
                           offset: const Offset(0, 8),
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.school_rounded,
                       size: 44,
-                      color: AppColors.background,
+                      color: colorScheme.onPrimary,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     'College Buddy',
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.white,
+                      color: colorScheme.onSurface,
                       letterSpacing: -0.5,
                     ),
                     textAlign: TextAlign.center,
@@ -245,7 +256,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   Text(
                     'VNIT Nagpur Official Campus Portal',
                     style: AppTextStyles.titleSmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: textSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -254,8 +265,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   const SizedBox(height: 24),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.border),
+                      color: colorScheme.surface,
+                      border: Border.all(color: borderColor),
                       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                     ),
                     child: TabBar(
@@ -263,11 +274,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       indicatorSize: TabBarIndicatorSize.tab,
                       dividerColor: Colors.transparent,
                       indicator: BoxDecoration(
-                        color: AppColors.white,
+                        color: colorScheme.primary,
                         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                       ),
-                      labelColor: AppColors.background,
-                      unselectedLabelColor: AppColors.textSecondary,
+                      labelColor: colorScheme.onPrimary,
+                      unselectedLabelColor: textSecondary,
                       labelStyle: AppTextStyles.labelLarge,
                       tabs: const [
                         Tab(text: 'Sign In'),
@@ -287,15 +298,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   const SizedBox(height: 28),
                   OutlinedButton.icon(
                     onPressed: isLoading ? null : _handleDevLogin,
-                    icon: const Icon(Icons.developer_mode, size: 18, color: AppColors.white),
-                    label: const Text(
+                    icon: Icon(Icons.developer_mode, size: 18, color: colorScheme.onSurface),
+                    label: Text(
                       'Dev Login (Test Account)',
-                      style: TextStyle(color: AppColors.white),
+                      style: TextStyle(color: colorScheme.onSurface),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.white,
-                      side: const BorderSide(color: AppColors.border),
-                      backgroundColor: AppColors.surface,
+                      foregroundColor: colorScheme.onSurface,
+                      side: BorderSide(color: borderColor),
+                      backgroundColor: colorScheme.surface,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,
@@ -356,7 +367,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               onPressed: isLoading ? null : _handleForgotPassword,
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                foregroundColor: AppColors.textSecondary,
+                foregroundColor: AppColors.adaptiveTextSecondary(theme.brightness),
                 padding: const EdgeInsets.symmetric(vertical: 4),
               ),
               child: const Text('Forgot password?'),

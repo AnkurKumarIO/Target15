@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/models/post_attachment.dart';
+import 'package:college_buddy/core/services/media_upload_service.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
@@ -26,6 +30,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _bodyCtrl = TextEditingController();
+  final List<PendingImageItem> _images = [];
+  final List<PendingAttachmentItem> _attachments = [];
+  final List<PostLink> _links = [];
   bool _submitting = false;
 
   String _groupLabel() {
@@ -39,16 +46,88 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
     }
   }
 
+  Future<void> _pickImages() async {
+    try {
+      final picked = await ref.read(mediaUploadServiceProvider).pickImages(
+            allowMultiple: true,
+          );
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        for (final file in picked) {
+          _images.add(PendingImageItem(pickedFile: file));
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not select images: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickAttachments() async {
+    try {
+      final picked = await ref.read(mediaUploadServiceProvider).pickFiles(
+            allowMultiple: true,
+          );
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        for (final file in picked) {
+          _attachments.add(PendingAttachmentItem(pickedFile: file));
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not attach file: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
 
     try {
+      final uploadService = ref.read(mediaUploadServiceProvider);
+      final folder = 'group_${widget.groupType.apiValue}';
+
+      final imageUrls = <String>[];
+      for (final item in _images) {
+        if (item.existingUrl != null) {
+          imageUrls.add(item.existingUrl!);
+        } else if (item.pickedFile != null) {
+          final url = await uploadService.uploadImage(
+            item.pickedFile!,
+            bucket: 'communities',
+            folder: folder,
+          );
+          imageUrls.add(url);
+        }
+      }
+
+      final attachments = <PostAttachment>[];
+      for (final item in _attachments) {
+        if (item.existingAttachment != null) {
+          attachments.add(item.existingAttachment!);
+        } else if (item.pickedFile != null) {
+          final uploaded = await uploadService.uploadAttachment(
+            item.pickedFile!,
+            bucket: 'attachments',
+            folder: folder,
+          );
+          attachments.add(uploaded);
+        }
+      }
+
+      final isDev = ref.read(devModeProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
 
       final post = GroupPostModel(
-        id: '',
+        id: isDev ? 'dev-gp-${DateTime.now().microsecondsSinceEpoch}' : '',
         authorId: userId,
         groupType: widget.groupType,
         clubId: widget.groupType == GroupType.club ? widget.scopeId : null,
@@ -56,11 +135,19 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         departmentId: widget.groupType == GroupType.department ? widget.scopeId : null,
         title: _titleCtrl.text.trim().isEmpty ? null : _titleCtrl.text.trim(),
         body: _bodyCtrl.text.trim(),
+        imageUrls: imageUrls,
+        attachments: attachments,
+        links: List<PostLink>.from(_links),
         isApproved: widget.groupType != GroupType.club,
         createdAt: DateTime.now(),
+        authorName: isDev ? 'VNIT Test Student' : null,
       );
 
-      await ref.read(communitiesRepositoryProvider).createPost(post);
+      if (isDev) {
+        ref.read(devGroupPostsProvider.notifier).update((prev) => [post, ...prev]);
+      } else {
+        await ref.read(communitiesRepositoryProvider).createPost(post);
+      }
 
       switch (widget.groupType) {
         case GroupType.classGroup:
@@ -112,59 +199,81 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
     return Container(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottom),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Drag handle
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottom),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag handle
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.adaptiveBorder(brightness),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            Text(
-              _groupLabel(),
-              style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 16),
-            AppTextField(
-              controller: _titleCtrl,
-              label: 'Title (optional)',
-              hint: 'Give your post a headline...',
-            ),
-            const SizedBox(height: 12),
-            AppTextField(
-              controller: _bodyCtrl,
-              label: 'Message *',
-              hint: 'Write your message here...',
-              maxLines: 5,
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Message cannot be empty';
-                if (v.trim().length > 2000) return 'Maximum 2000 characters';
-                return null;
-              },
-            ),
-            const SizedBox(height: 20),
-            AppButton(
-              label: 'Publish',
-              isLoading: _submitting,
-              onPressed: _submitting ? null : _submit,
-            ),
-          ],
+              Text(
+                _groupLabel(),
+                style: AppTextStyles.titleMedium.copyWith(
+                  color: AppColors.adaptiveTextPrimary(brightness),
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _titleCtrl,
+                label: 'Title (optional)',
+                hint: 'Give your post a headline...',
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                controller: _bodyCtrl,
+                label: 'Message *',
+                hint: 'Write your message or paste links here...',
+                maxLines: 5,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Message cannot be empty';
+                  if (v.trim().length > 2000) return 'Maximum 2000 characters';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              MediaAttachmentEditor(
+                images: _images,
+                onPickImages: _pickImages,
+                onRemoveImage: (i) => setState(() => _images.removeAt(i)),
+                attachments: _attachments,
+                onPickAttachments: _pickAttachments,
+                onRemoveAttachment: (i) =>
+                    setState(() => _attachments.removeAt(i)),
+                links: _links,
+                onAddLink: (link) => setState(() => _links.add(link)),
+                onRemoveLink: (i) => setState(() => _links.removeAt(i)),
+              ),
+              const SizedBox(height: 20),
+              AppButton(
+                label: 'Publish',
+                isLoading: _submitting,
+                onPressed: _submitting ? null : _submit,
+              ),
+            ],
+          ),
         ),
       ),
     );

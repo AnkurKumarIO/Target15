@@ -4,6 +4,7 @@ class ClubModel {
     required this.name,
     this.description,
     this.logoUrl,
+    this.coverUrl,
     required this.status,
     this.createdAt,
     this.headName,
@@ -15,6 +16,7 @@ class ClubModel {
   final String name;
   final String? description;
   final String? logoUrl;
+  final String? coverUrl;
   final String status;
   final DateTime? createdAt;
   final String? headName;
@@ -22,6 +24,9 @@ class ClubModel {
   final bool isFollowing;
 
   ClubModel copyWith({
+    String? description,
+    String? logoUrl,
+    String? coverUrl,
     bool? isFollowing,
     int? memberCount,
     String? headName,
@@ -29,8 +34,9 @@ class ClubModel {
     return ClubModel(
       id: id,
       name: name,
-      description: description,
-      logoUrl: logoUrl,
+      description: description ?? this.description,
+      logoUrl: logoUrl ?? this.logoUrl,
+      coverUrl: coverUrl ?? this.coverUrl,
       status: status,
       createdAt: createdAt,
       headName: headName ?? this.headName,
@@ -45,6 +51,7 @@ class ClubModel {
       name: json['name'] as String,
       description: json['description'] as String?,
       logoUrl: json['logo_url'] as String?,
+      coverUrl: json['cover_url'] as String?,
       status: (json['status'] as String?) ?? 'active',
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)

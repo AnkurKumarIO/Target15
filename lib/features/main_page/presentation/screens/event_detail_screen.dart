@@ -4,6 +4,7 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
@@ -57,11 +58,20 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     final isCouncil = ref.watch(isCouncilMemberProvider);
     final supabase = ref.watch(supabaseClientProvider);
     final currentUserId = supabase.auth.currentUser?.id ?? 'dev-user-001';
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final surfaceColor = AppColors.adaptiveSurface(brightness);
+    final cardColor = AppColors.adaptiveCard(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final textMuted = AppColors.adaptiveTextMuted(brightness);
+    final infoColor = AppColors.adaptiveInfo(brightness);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('Post Details', style: AppTextStyles.titleMedium),
         actions: [
@@ -70,7 +80,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               final isAuthor = post.authorId == currentUserId;
               if (isAuthor || isCouncil) {
                 return IconButton(
-                  icon: const Icon(Icons.edit_outlined, color: AppColors.white),
+                  icon: Icon(Icons.edit_outlined, color: textPrimary),
                   tooltip: 'Edit Post Details',
                   onPressed: () {
                     showModalBottomSheet<void>(
@@ -99,14 +109,37 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Poster image banner
+                // Poster image banner (tap to zoom)
                 if (post.posterUrl != null)
-                  Image.network(
-                    post.posterUrl!,
-                    width: double.infinity,
-                    height: 240,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  GestureDetector(
+                    onTap: () => showImageLightbox(context, [post.posterUrl!]),
+                    child: Stack(
+                      children: [
+                        SmartPostImage(
+                          url: post.posterUrl!,
+                          width: double.infinity,
+                          height: 240,
+                          fit: BoxFit.cover,
+                          errorWidget: const SizedBox.shrink(),
+                        ),
+                        Positioned(
+                          right: 12,
+                          bottom: 12,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.zoom_out_map,
+                              size: 16,
+                              color: AppColors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
 
                 Padding(
@@ -120,15 +153,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.white.withValues(alpha: 0.15),
+                              color: colorScheme.primary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               post.kind.displayName.toUpperCase(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.white,
+                                color: colorScheme.primary,
                                 letterSpacing: 0.8,
                               ),
                             ),
@@ -137,9 +170,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             const SizedBox(width: 10),
                             Text(
                               post.clubName!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.textSecondary,
+                                color: textSecondary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -149,15 +182,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: AppColors.info.withValues(alpha: 0.16),
+                                color: infoColor.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 'Version ${post.version}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.info,
+                                  color: infoColor,
                                 ),
                               ),
                             ),
@@ -169,7 +202,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       Text(
                         post.title,
                         style: AppTextStyles.titleLarge.copyWith(
-                          color: AppColors.textPrimary,
+                          color: textPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -181,9 +214,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.card,
+                            color: cardColor,
                             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: borderColor),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,28 +225,28 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(Icons.event, size: 18, color: AppColors.textSecondary),
+                                    Icon(Icons.event, size: 18, color: textSecondary),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
+                                          Text(
                                             'Date & Time',
-                                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                            style: TextStyle(fontSize: 11, color: textSecondary),
                                           ),
                                           Text(
                                             _formatDateTime(post.startsAt!),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textPrimary,
+                                              color: textPrimary,
                                             ),
                                           ),
                                           if (post.endsAt != null)
                                             Text(
                                               'Until: ${_formatDateTime(post.endsAt!)}',
-                                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                              style: TextStyle(fontSize: 12, color: textSecondary),
                                             ),
                                         ],
                                       ),
@@ -222,30 +255,30 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                 ),
                               ],
                               if (post.startsAt != null && post.venue != null)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 10),
-                                  child: Divider(color: AppColors.border, height: 1),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  child: Divider(color: borderColor, height: 1),
                                 ),
                               if (post.venue != null) ...[
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(Icons.location_on, size: 18, color: AppColors.textSecondary),
+                                    Icon(Icons.location_on, size: 18, color: textSecondary),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
+                                          Text(
                                             'Venue',
-                                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                            style: TextStyle(fontSize: 11, color: textSecondary),
                                           ),
                                           Text(
                                             post.venue!,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textPrimary,
+                                              color: textPrimary,
                                             ),
                                           ),
                                         ],
@@ -261,23 +294,51 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       const SizedBox(height: 20),
 
                       // Description / Body
-                      const Text(
+                      Text(
                         'About this announcement',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      LinkifiedText(
                         post.body,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textSecondary,
+                          color: textSecondary,
                           height: 1.6,
                         ),
                       ),
+
+                      if (post.attachments.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          'Attachments',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        PostAttachmentsList(attachments: post.attachments),
+                      ],
+
+                      if (post.links.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          'Links',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        PostLinksList(links: post.links),
+                      ],
 
                       // RSVP action for events
                       if (isEvent && post.status == PostStatus.approved) ...[
@@ -285,9 +346,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: surfaceColor,
                             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: borderColor),
                           ),
                           child: Row(
                             children: [
@@ -296,26 +357,26 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                 children: [
                                   Text(
                                     '${post.rsvpCount} Attending',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.textPrimary,
+                                      color: textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     post.isRsvped ? 'You are marked as going' : 'Reserve your spot',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                    style: TextStyle(fontSize: 12, color: textSecondary),
                                   ),
                                 ],
                               ),
                               const Spacer(),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: post.isRsvped ? AppColors.white : AppColors.card,
-                                  foregroundColor: post.isRsvped ? AppColors.background : AppColors.white,
+                                  backgroundColor: post.isRsvped ? colorScheme.primary : cardColor,
+                                  foregroundColor: post.isRsvped ? colorScheme.onPrimary : textPrimary,
                                   side: BorderSide(
-                                    color: post.isRsvped ? AppColors.white : AppColors.border,
+                                    color: post.isRsvped ? colorScheme.primary : borderColor,
                                   ),
                                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                                 ),
@@ -336,16 +397,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
                       // ─── Change History Section ───
                       const SizedBox(height: 32),
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.history, size: 18, color: AppColors.textPrimary),
-                          SizedBox(width: 8),
+                          Icon(Icons.history, size: 18, color: textPrimary),
+                          const SizedBox(width: 8),
                           Text(
                             'Audit & Change History',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: textPrimary,
                             ),
                           ),
                         ],
@@ -366,13 +427,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: surfaceColor,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(color: borderColor),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'No edits to venue or timings have been made since creation.',
-                                style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                                style: TextStyle(fontSize: 12, color: textMuted),
                               ),
                             );
                           }
@@ -404,13 +465,21 @@ class _ChangeHistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final cardColor = AppColors.adaptiveCard(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final textMuted = AppColors.adaptiveTextMuted(brightness);
+    final warningColor = AppColors.adaptiveWarning(brightness);
+    final dangerColor = AppColors.adaptiveDanger(brightness);
+    final successColor = AppColors.adaptiveSuccess(brightness);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: cardColor,
         borderRadius: BorderRadius.circular(8),
-        border: const Border(left: BorderSide(color: AppColors.warning, width: 3)),
+        border: Border(left: BorderSide(color: warningColor, width: 3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,16 +488,16 @@ class _ChangeHistoryTile extends StatelessWidget {
             children: [
               Text(
                 '${change.fieldDisplayName} Updated',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.warning,
+                  color: warningColor,
                 ),
               ),
               const Spacer(),
               Text(
                 _formatDate(change.changedAt),
-                style: const TextStyle(fontSize: 10, color: AppColors.textTertiary),
+                style: TextStyle(fontSize: 10, color: textMuted),
               ),
             ],
           ),
@@ -436,13 +505,13 @@ class _ChangeHistoryTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('From: ', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              Text('From: ', style: TextStyle(fontSize: 11, color: textSecondary)),
               Expanded(
                 child: Text(
                   change.oldValue ?? '(not set)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.danger,
+                    color: dangerColor,
                     decoration: TextDecoration.lineThrough,
                   ),
                 ),
@@ -453,14 +522,14 @@ class _ChangeHistoryTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('To: ', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              Text('To: ', style: TextStyle(fontSize: 11, color: textSecondary)),
               Expanded(
                 child: Text(
                   change.newValue ?? '(cleared)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.success,
+                    color: successColor,
                   ),
                 ),
               ),
@@ -470,7 +539,7 @@ class _ChangeHistoryTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'By: ${change.changedByName}',
-              style: const TextStyle(fontSize: 10, color: AppColors.textTertiary),
+              style: TextStyle(fontSize: 10, color: textMuted),
             ),
           ],
         ],

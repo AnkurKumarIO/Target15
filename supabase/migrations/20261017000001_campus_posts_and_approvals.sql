@@ -103,6 +103,16 @@ BEGIN
         modifier_id := NEW.author_id;
     END IF;
 
+    -- Prevent non-council authors from self-approving or altering approval metadata
+    IF auth.uid() IS NOT NULL AND NOT public.is_council_member(auth.uid()) THEN
+        IF NEW.status IS DISTINCT FROM OLD.status THEN
+            IF NOT (OLD.status = 'rejected' AND NEW.status = 'pending') THEN
+                RAISE EXCEPTION 'Only Council members can change post approval status';
+            END IF;
+        END IF;
+        NEW.approved_by := OLD.approved_by;
+    END IF;
+
     -- Track venue changes
     IF OLD.venue IS DISTINCT FROM NEW.venue THEN
         INSERT INTO public.post_changes(post_id, field, old_value, new_value, changed_by)
@@ -146,6 +156,7 @@ ALTER TABLE public.rsvps ENABLE ROW LEVEL SECURITY;
 
 -- 8. RLS Policies: posts
 -- Select: students read approved; authors read their own; council members read all
+DROP POLICY IF EXISTS "Allow read approved posts or own or council" ON public.posts;
 CREATE POLICY "Allow read approved posts or own or council"
     ON public.posts FOR SELECT
     TO authenticated
@@ -159,6 +170,7 @@ CREATE POLICY "Allow read approved posts or own or council"
 -- - Council member inserts directly (approved or pending)
 -- - Club members insert pending posts for their club
 -- - Users insert pending posts with author_id = auth.uid()
+DROP POLICY IF EXISTS "Allow insert posts by permission" ON public.posts;
 CREATE POLICY "Allow insert posts by permission"
     ON public.posts FOR INSERT
     TO authenticated
@@ -177,6 +189,8 @@ CREATE POLICY "Allow insert posts by permission"
     );
 
 -- Update: Council members can approve/reject any post; authors can update their own posts
+-- (status transition guard is enforced in handle_post_edit_changes BEFORE UPDATE trigger)
+DROP POLICY IF EXISTS "Allow update posts by council or author" ON public.posts;
 CREATE POLICY "Allow update posts by council or author"
     ON public.posts FOR UPDATE
     TO authenticated
@@ -186,14 +200,11 @@ CREATE POLICY "Allow update posts by council or author"
     )
     WITH CHECK (
         public.is_council_member(auth.uid())
-        OR (
-            author_id = auth.uid()
-            -- Normal authors cannot approve their own post directly
-            AND (status = OLD.status OR (OLD.status = 'rejected' AND status = 'pending'))
-        )
+        OR author_id = auth.uid()
     );
 
 -- Delete: Council or Author
+DROP POLICY IF EXISTS "Allow delete posts by council or author" ON public.posts;
 CREATE POLICY "Allow delete posts by council or author"
     ON public.posts FOR DELETE
     TO authenticated
@@ -203,6 +214,7 @@ CREATE POLICY "Allow delete posts by council or author"
     );
 
 -- 9. RLS Policies: post_changes
+DROP POLICY IF EXISTS "Allow read post changes if post readable" ON public.post_changes;
 CREATE POLICY "Allow read post changes if post readable"
     ON public.post_changes FOR SELECT
     TO authenticated
@@ -218,22 +230,26 @@ CREATE POLICY "Allow read post changes if post readable"
         )
     );
 
+DROP POLICY IF EXISTS "Allow insert post changes via trigger or council" ON public.post_changes;
 CREATE POLICY "Allow insert post changes via trigger or council"
     ON public.post_changes FOR INSERT
     TO authenticated
     WITH CHECK (true);
 
 -- 10. RLS Policies: rsvps
+DROP POLICY IF EXISTS "Allow read rsvps" ON public.rsvps;
 CREATE POLICY "Allow read rsvps"
     ON public.rsvps FOR SELECT
     TO authenticated
     USING (true);
 
+DROP POLICY IF EXISTS "Allow insert own rsvp" ON public.rsvps;
 CREATE POLICY "Allow insert own rsvp"
     ON public.rsvps FOR INSERT
     TO authenticated
     WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Allow delete own rsvp" ON public.rsvps;
 CREATE POLICY "Allow delete own rsvp"
     ON public.rsvps FOR DELETE
     TO authenticated

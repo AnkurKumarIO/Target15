@@ -16,6 +16,7 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final errorColor = Theme.of(context).colorScheme.error;
     return Center(
       child: Padding(
         padding: AppSpacing.screenPadding,
@@ -25,13 +26,13 @@ class ErrorView extends StatelessWidget {
             Container(
               padding: AppSpacing.paddingMd,
               decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.1),
+                color: errorColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.error_outline_rounded,
                 size: 48,
-                color: AppColors.error,
+                color: errorColor,
               ),
             ),
             AppSpacing.gapH16,

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/models/post_attachment.dart';
+import 'package:college_buddy/core/services/media_upload_service.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
@@ -24,6 +28,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   late final TextEditingController _bodyCtrl;
   late final TextEditingController _venueCtrl;
   late final TextEditingController _posterUrlCtrl;
+  final List<PendingImageItem> _posterImages = [];
+  final List<PendingAttachmentItem> _attachments = [];
+  final List<PostLink> _links = [];
   String? _selectedClubId;
   DateTime? _startsAt;
   DateTime? _endsAt;
@@ -38,6 +45,15 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     _bodyCtrl = TextEditingController(text: p?.body ?? '');
     _venueCtrl = TextEditingController(text: p?.venue ?? '');
     _posterUrlCtrl = TextEditingController(text: p?.posterUrl ?? '');
+    if (p?.posterUrl != null && p!.posterUrl!.isNotEmpty) {
+      _posterImages.add(PendingImageItem(existingUrl: p.posterUrl));
+    }
+    if (p != null) {
+      for (final a in p.attachments) {
+        _attachments.add(PendingAttachmentItem(existingAttachment: a));
+      }
+      _links.addAll(p.links);
+    }
     _selectedClubId = p?.clubId;
     _startsAt = p?.startsAt ?? (widget.existingPost == null ? DateTime.now().add(const Duration(days: 1)) : null);
     _endsAt = p?.endsAt;
@@ -59,19 +75,6 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       initialDate: current,
       firstDate: DateTime.now().subtract(const Duration(days: 7)),
       lastDate: DateTime.now().add(const Duration(days: 180)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppColors.white,
-              onPrimary: AppColors.background,
-              surface: AppColors.surface,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (date == null || !mounted) return;
@@ -79,19 +82,6 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(current),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppColors.white,
-              onPrimary: AppColors.background,
-              surface: AppColors.surface,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (time == null || !mounted) return;
@@ -115,11 +105,86 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     return '${dt.day} ${months[dt.month - 1]}, $hour:$minute $period';
   }
 
+  Future<void> _pickPosterImage() async {
+    try {
+      final picked = await ref.read(mediaUploadServiceProvider).pickImages(
+            allowMultiple: false,
+          );
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        _posterImages
+          ..clear()
+          ..add(PendingImageItem(pickedFile: picked.first));
+        _posterUrlCtrl.clear();
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not select poster: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickAttachments() async {
+    try {
+      final picked = await ref.read(mediaUploadServiceProvider).pickFiles(
+            allowMultiple: true,
+          );
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        for (final file in picked) {
+          _attachments.add(PendingAttachmentItem(pickedFile: file));
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not attach file: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
 
     try {
+      final uploadService = ref.read(mediaUploadServiceProvider);
+
+      String? posterUrl = _posterUrlCtrl.text.trim().isEmpty
+          ? null
+          : _posterUrlCtrl.text.trim();
+      if (_posterImages.isNotEmpty) {
+        final item = _posterImages.first;
+        if (item.pickedFile != null) {
+          posterUrl = await uploadService.uploadImage(
+            item.pickedFile!,
+            bucket: 'posters',
+            folder: 'campus_posters',
+          );
+        } else if (item.existingUrl != null) {
+          posterUrl = item.existingUrl;
+        }
+      }
+
+      final attachments = <PostAttachment>[];
+      for (final item in _attachments) {
+        if (item.existingAttachment != null) {
+          attachments.add(item.existingAttachment!);
+        } else if (item.pickedFile != null) {
+          attachments.add(
+            await uploadService.uploadAttachment(
+              item.pickedFile!,
+              bucket: 'attachments',
+              folder: 'campus_posts',
+            ),
+          );
+        }
+      }
+
+      final isDev = ref.read(devModeProvider);
       final repo = ref.read(campusFeedRepositoryProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
@@ -135,18 +200,28 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           venue: _venueCtrl.text.trim().isEmpty ? null : _venueCtrl.text.trim(),
           startsAt: _startsAt,
           endsAt: _endsAt,
-          posterUrl: _posterUrlCtrl.text.trim().isEmpty ? null : _posterUrlCtrl.text.trim(),
+          posterUrl: posterUrl,
+          attachments: attachments,
+          links: List<PostLink>.from(_links),
         );
 
-        await repo.updatePost(updated);
+        if (isDev) {
+          ref.read(devCampusPostOverridesProvider.notifier).update((list) => [
+                updated,
+                ...list.where((p) => p.id != updated.id),
+              ]);
+        } else {
+          await repo.updatePost(updated);
+        }
         ref.invalidate(postDetailProvider(updated.id));
         ref.invalidate(postChangesProvider(updated.id));
       } else {
         // Create new post
         final initialStatus = isCouncil ? PostStatus.approved : PostStatus.pending;
         final newPost = CampusPostModel(
-          id: '',
+          id: isDev ? 'dev-post-${DateTime.now().microsecondsSinceEpoch}' : '',
           authorId: userId,
+          authorName: isDev ? 'VNIT Test Student' : null,
           clubId: _selectedClubId,
           kind: _kind,
           title: _titleCtrl.text.trim(),
@@ -154,13 +229,21 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           venue: _venueCtrl.text.trim().isEmpty ? null : _venueCtrl.text.trim(),
           startsAt: _startsAt,
           endsAt: _endsAt,
-          posterUrl: _posterUrlCtrl.text.trim().isEmpty ? null : _posterUrlCtrl.text.trim(),
+          posterUrl: posterUrl,
+          attachments: attachments,
+          links: List<PostLink>.from(_links),
           status: initialStatus,
           approvedBy: isCouncil ? userId : null,
           createdAt: DateTime.now(),
         );
 
-        await repo.createPost(newPost);
+        if (isDev) {
+          ref
+              .read(devCampusPostOverridesProvider.notifier)
+              .update((list) => [newPost, ...list]);
+        } else {
+          await repo.createPost(newPost);
+        }
       }
 
       ref.invalidate(campusFeedProvider);
@@ -198,13 +281,20 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     final clubsAsync = ref.watch(clubsListProvider);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final isEditing = widget.existingPost != null;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final surfaceVariant = AppColors.adaptiveSurfaceVariant(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
       padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottom),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Form(
         key: _formKey,
@@ -220,7 +310,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: borderColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -228,12 +318,12 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
               Text(
                 isEditing ? 'Edit Post' : 'Create Campus Post',
-                style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+                style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
               ),
               const SizedBox(height: 16),
 
               // Kind Selector
-              const Text('Post Type', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              Text('Post Type', style: TextStyle(fontSize: 12, color: textSecondary)),
               const SizedBox(height: 8),
               Row(
                 children: PostKind.values.map((k) {
@@ -247,9 +337,11 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                           duration: const Duration(milliseconds: 150),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.white : AppColors.card,
+                            color: isSelected ? colorScheme.primary : surfaceVariant,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isSelected ? AppColors.white : AppColors.border),
+                            border: Border.all(
+                              color: isSelected ? colorScheme.primary : borderColor,
+                            ),
                           ),
                           child: Center(
                             child: Text(
@@ -257,7 +349,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: isSelected ? AppColors.background : AppColors.textSecondary,
+                                color: isSelected ? colorScheme.onPrimary : textSecondary,
                               ),
                             ),
                           ),
@@ -275,34 +367,34 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Posting On Behalf Of (Optional)',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      Text('Posting On Behalf Of (Optional)',
+                          style: TextStyle(fontSize: 12, color: textSecondary)),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: AppColors.card,
+                          color: surfaceVariant,
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: borderColor),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String?>(
                             value: _selectedClubId,
                             isExpanded: true,
-                            dropdownColor: AppColors.surface,
-                            hint: const Text('Individual / General Notice',
-                                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                            dropdownColor: colorScheme.surface,
+                            hint: Text('Individual / General Notice',
+                                style: TextStyle(color: textSecondary, fontSize: 13)),
                             items: [
-                              const DropdownMenuItem<String?>(
+                              DropdownMenuItem<String?>(
                                 value: null,
                                 child: Text('General Notice (No Club)',
-                                    style: TextStyle(color: AppColors.textPrimary, fontSize: 13)),
+                                    style: TextStyle(color: textPrimary, fontSize: 13)),
                               ),
                               ...clubs.map(
                                 (c) => DropdownMenuItem<String?>(
                                   value: c.id,
                                   child: Text(c.name,
-                                      style: const TextStyle(color: AppColors.textPrimary, fontSize: 13)),
+                                      style: TextStyle(color: textPrimary, fontSize: 13)),
                                 ),
                               ),
                             ],
@@ -365,25 +457,25 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Starts At *', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          Text('Starts At *', style: TextStyle(fontSize: 12, color: textSecondary)),
                           const SizedBox(height: 6),
                           GestureDetector(
                             onTap: () => _pickDateTime(isStart: true),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                               decoration: BoxDecoration(
-                                color: AppColors.card,
+                                color: surfaceVariant,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(color: borderColor),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.access_time, size: 14, color: AppColors.textSecondary),
+                                  Icon(Icons.access_time, size: 14, color: textSecondary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       _formatDateTime(_startsAt),
-                                      style: const TextStyle(fontSize: 11, color: AppColors.textPrimary),
+                                      style: TextStyle(fontSize: 11, color: textPrimary),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -399,25 +491,25 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Ends At (Optional)', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          Text('Ends At (Optional)', style: TextStyle(fontSize: 12, color: textSecondary)),
                           const SizedBox(height: 6),
                           GestureDetector(
                             onTap: () => _pickDateTime(isStart: false),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                               decoration: BoxDecoration(
-                                color: AppColors.card,
+                                color: surfaceVariant,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(color: borderColor),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.access_time, size: 14, color: AppColors.textSecondary),
+                                  Icon(Icons.access_time, size: 14, color: textSecondary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       _formatDateTime(_endsAt),
-                                      style: const TextStyle(fontSize: 11, color: AppColors.textPrimary),
+                                      style: TextStyle(fontSize: 11, color: textPrimary),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -433,12 +525,34 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 const SizedBox(height: 14),
               ],
 
-              // Poster URL
-              AppTextField(
-                controller: _posterUrlCtrl,
-                label: 'Poster Image URL (Optional)',
-                hint: 'https://example.com/poster.jpg',
+              // Poster upload, attachments & links
+              Text(
+                'Poster, Attachments & Links (Optional)',
+                style: TextStyle(fontSize: 12, color: textSecondary),
               ),
+              const SizedBox(height: 8),
+              MediaAttachmentEditor(
+                images: _posterImages,
+                allowMultipleImages: false,
+                imageButtonLabel: 'Upload Poster',
+                onPickImages: _pickPosterImage,
+                onRemoveImage: (i) => setState(() => _posterImages.removeAt(i)),
+                attachments: _attachments,
+                onPickAttachments: _pickAttachments,
+                onRemoveAttachment: (i) =>
+                    setState(() => _attachments.removeAt(i)),
+                links: _links,
+                onAddLink: (link) => setState(() => _links.add(link)),
+                onRemoveLink: (i) => setState(() => _links.removeAt(i)),
+              ),
+              if (_posterImages.isEmpty) ...[
+                const SizedBox(height: 12),
+                AppTextField(
+                  controller: _posterUrlCtrl,
+                  label: 'Or paste Poster Image URL',
+                  hint: 'https://example.com/poster.jpg',
+                ),
+              ],
               const SizedBox(height: 24),
 
               // Submit Button

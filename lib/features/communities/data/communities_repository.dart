@@ -17,7 +17,7 @@ class CommunitiesRepository {
   Future<List<ClubModel>> getClubs() async {
     final resp = await _supabase
         .from('clubs')
-        .select('id, name, description, logo_url, status, created_at')
+        .select('id, name, description, logo_url, cover_url, status, created_at')
         .eq('status', 'active')
         .order('name');
     return (resp as List<dynamic>)
@@ -28,10 +28,26 @@ class CommunitiesRepository {
   Future<ClubModel> getClub(String clubId) async {
     final resp = await _supabase
         .from('clubs')
-        .select('id, name, description, logo_url, status, created_at')
+        .select('id, name, description, logo_url, cover_url, status, created_at')
         .eq('id', clubId)
         .single();
     return ClubModel.fromJson(resp);
+  }
+
+  /// Updates a club's visual branding (logo, cover banner, or description).
+  Future<void> updateClubBranding({
+    required String clubId,
+    String? logoUrl,
+    String? coverUrl,
+    String? description,
+  }) async {
+    final updates = <String, dynamic>{
+      if (logoUrl != null) 'logo_url': logoUrl,
+      if (coverUrl != null) 'cover_url': coverUrl,
+      if (description != null) 'description': description,
+    };
+    if (updates.isEmpty) return;
+    await _supabase.from('clubs').update(updates).eq('id', clubId);
   }
 
   /// Returns the IDs of clubs followed by the current user.

@@ -2,11 +2,7 @@
 -- Class DR (Department Representative) role support, adoption metrics, and dual domain validation.
 
 -- 1. Add class_dr to app_role enum
-DO $$ BEGIN
-    ALTER TYPE app_role ADD VALUE IF NOT EXISTS 'class_dr';
-EXCEPTION
-    WHEN duplicate_object THEN null;
-END $$;
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'class_dr';
 
 -- 2. Update domain enforcement to accept both @students.vnit.ac.in and @vnit.ac.in
 CREATE OR REPLACE FUNCTION public.validate_user_email_domain()
@@ -79,7 +75,8 @@ CREATE POLICY "Class DRs and Reps can view students in their class"
         OR EXISTS (
             SELECT 1 FROM public.user_roles ur
             WHERE ur.user_id = auth.uid()
-              AND ur.role IN ('class_dr', 'class_rep')
+              AND ur.role::text IN ('class_dr', 'class_rep')
               AND (ur.scope_id = profiles.class_id OR ur.scope_id IS NULL)
         )
     );
+

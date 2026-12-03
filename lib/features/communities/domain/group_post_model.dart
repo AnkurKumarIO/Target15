@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/models/post_attachment.dart';
+
 enum GroupType { club, classGroup, department, tnp, sports, intramural }
 
 extension GroupTypeX on GroupType {
@@ -36,6 +38,8 @@ class GroupPostModel {
     this.title,
     required this.body,
     this.imageUrls = const [],
+    this.attachments = const [],
+    this.links = const [],
     this.isApproved = false,
     required this.createdAt,
     this.authorName,
@@ -50,6 +54,8 @@ class GroupPostModel {
   final String? title;
   final String body;
   final List<String> imageUrls;
+  final List<PostAttachment> attachments;
+  final List<PostLink> links;
   final bool isApproved;
   final DateTime createdAt;
   final String? authorName;
@@ -67,7 +73,9 @@ class GroupPostModel {
       imageUrls: (json['image_urls'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
-          [],
+          const [],
+      attachments: PostAttachment.parseList(json['attachments']),
+      links: PostLink.parseList(json['links']),
       isApproved: (json['is_approved'] as bool?) ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
       authorName: json['profiles'] != null
@@ -86,6 +94,8 @@ class GroupPostModel {
       if (title != null) 'title': title,
       'body': body,
       'image_urls': imageUrls,
+      'attachments': attachments.map((e) => e.toJson()).toList(),
+      'links': links.map((e) => e.toJson()).toList(),
       'is_approved': isApproved,
     };
   }

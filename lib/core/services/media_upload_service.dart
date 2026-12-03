@@ -1,0 +1,149 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:college_buddy/core/models/post_attachment.dart';
+import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'file_picker_helper.dart';
+
+final mediaUploadServiceProvider = Provider<MediaUploadService>((ref) {
+  return MediaUploadService(
+    supabase: ref.watch(supabaseClientProvider),
+    isDevMode: ref.watch(devModeProvider),
+  );
+});
+
+/// Unified media and document upload service for Main Page, Clubs, Class Groups,
+/// Department, TNP, and Sports feeds.
+class MediaUploadService {
+  MediaUploadService({
+    required SupabaseClient supabase,
+    required bool isDevMode,
+  })  : _supabase = supabase,
+        _isDevMode = isDevMode;
+
+  final SupabaseClient _supabase;
+  final bool _isDevMode;
+
+  static const int maxAttachmentBytes = 15 * 1024 * 1024; // 15 MB
+
+  final ImagePicker _imagePicker = ImagePicker();
+
+  /// Opens gallery/photo picker for one or multiple images.
+  Future<List<PickedBinaryFile>> pickImages({bool allowMultiple = true}) async {
+    final List<XFile> picked;
+    if (allowMultiple) {
+      picked = await _imagePicker.pickMultiImage(
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+    } else {
+      final single = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      picked = single == null ? const [] : [single];
+    }
+
+    final files = <PickedBinaryFile>[];
+    for (final xfile in picked) {
+      final bytes = await xfile.readAsBytes();
+      final mimeType = xfile.mimeType ?? inferMimeTypeFromName(xfile.name);
+      files.add(
+        PickedBinaryFile(
+          name: xfile.name.isEmpty ? 'image.jpg' : xfile.name,
+          bytes: bytes,
+          mimeType: mimeType,
+        ),
+      );
+    }
+    return files;
+  }
+
+  /// Opens file picker for attachments (PDF, Office docs, CSV, ZIP, images).
+  Future<List<PickedBinaryFile>> pickFiles({bool allowMultiple = true}) async {
+    final files = await pickAttachmentFiles(allowMultiple: allowMultiple);
+    for (final file in files) {
+      if (file.sizeBytes > maxAttachmentBytes) {
+        throw Exception(
+          '"${file.name}" exceeds the 15 MB upload limit.',
+        );
+      }
+    }
+    return files;
+  }
+
+  /// Uploads raw bytes to the specified Supabase Storage [bucket] and returns
+  /// the public URL. In dev bypass mode, returns a base64 `data:` URI.
+  Future<String> uploadBytes({
+    required Uint8List bytes,
+    required String filename,
+    required String bucket,
+    required String folder,
+    String? mimeType,
+  }) async {
+    final resolvedMime = mimeType ?? inferMimeTypeFromName(filename);
+
+    if (_isDevMode || _supabase.auth.currentUser == null) {
+      return 'data:$resolvedMime;base64,${base64Encode(bytes)}';
+    }
+
+    final userId = _supabase.auth.currentUser!.id;
+    final safeName = filename.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final path =
+        '$folder/$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+
+    await _supabase.storage.from(bucket).uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: resolvedMime,
+            upsert: true,
+          ),
+        );
+
+    return _supabase.storage.from(bucket).getPublicUrl(path);
+  }
+
+  /// Uploads an image file and returns its URL.
+  Future<String> uploadImage(
+    PickedBinaryFile file, {
+    String bucket = 'communities',
+    String folder = 'images',
+  }) {
+    return uploadBytes(
+      bytes: file.bytes,
+      filename: file.name,
+      bucket: bucket,
+      folder: folder,
+      mimeType: file.mimeType,
+    );
+  }
+
+  /// Uploads a document/attachment and returns a [PostAttachment] descriptor.
+  Future<PostAttachment> uploadAttachment(
+    PickedBinaryFile file, {
+    String bucket = 'attachments',
+    String folder = 'files',
+  }) async {
+    final url = await uploadBytes(
+      bytes: file.bytes,
+      filename: file.name,
+      bucket: bucket,
+      folder: folder,
+      mimeType: file.mimeType,
+    );
+    return PostAttachment(
+      name: file.name,
+      url: url,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+    );
+  }
+}

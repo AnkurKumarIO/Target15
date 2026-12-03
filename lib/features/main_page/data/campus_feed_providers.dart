@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -56,6 +57,9 @@ DateTime _daysFromNow(int days, {int hours = 0}) =>
 DateTime _daysAgo(int days, {int hours = 0}) =>
     DateTime.now().subtract(Duration(days: days, hours: hours));
 
+final devCampusPostOverridesProvider =
+    StateProvider<List<CampusPostModel>>((ref) => const []);
+
 final List<CampusPostModel> _devCampusPosts = [
   CampusPostModel(
     id: 'post-1',
@@ -71,6 +75,9 @@ final List<CampusPostModel> _devCampusPosts = [
     startsAt: _daysFromNow(3, hours: 9),
     endsAt: _daysFromNow(4, hours: 9),
     posterUrl: null,
+    links: const [
+      PostLink(url: 'https://acm.vnit.ac.in', label: 'Hackathon Portal'),
+    ],
     status: PostStatus.approved,
     createdAt: _daysAgo(2),
     version: 2,
@@ -180,12 +187,21 @@ final isCouncilMemberProvider = Provider<bool>((ref) {
   return rolesState?.isCouncilMember ?? false;
 });
 
+List<CampusPostModel> _mergedDevPosts(Ref ref) {
+  final overrides = ref.watch(devCampusPostOverridesProvider);
+  final overrideIds = overrides.map((p) => p.id).toSet();
+  return [
+    ...overrides,
+    ..._devCampusPosts.where((p) => !overrideIds.contains(p.id)),
+  ];
+}
+
 final campusFeedProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   final isDev = ref.watch(devModeProvider);
   final filter = ref.watch(campusFeedFilterProvider);
 
   if (isDev) {
-    var posts = _devCampusPosts.where((p) => p.status == PostStatus.approved).toList();
+    var posts = _mergedDevPosts(ref).where((p) => p.status == PostStatus.approved).toList();
     if (filter.clubId != null && filter.clubId!.isNotEmpty) {
       posts = posts.where((p) => p.clubId == filter.clubId).toList();
     }
@@ -218,7 +234,7 @@ final campusFeedProvider = FutureProvider<List<CampusPostModel>>((ref) async {
 final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
-    return _devCampusPosts.where((p) => p.authorId == 'dev-user-001').toList();
+    return _mergedDevPosts(ref).where((p) => p.authorId == 'dev-user-001').toList();
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
@@ -230,7 +246,7 @@ final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
 final pendingApprovalsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
-    return _devCampusPosts.where((p) => p.status == PostStatus.pending).toList();
+    return _mergedDevPosts(ref).where((p) => p.status == PostStatus.pending).toList();
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
@@ -240,7 +256,7 @@ final pendingApprovalsProvider = FutureProvider<List<CampusPostModel>>((ref) asy
 final postDetailProvider = FutureProvider.family<CampusPostModel, String>((ref, postId) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
-    return _devCampusPosts.firstWhere((p) => p.id == postId);
+    return _mergedDevPosts(ref).firstWhere((p) => p.id == postId);
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);

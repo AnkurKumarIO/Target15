@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/models/post_attachment.dart';
+
 enum PostKind {
   event,
   recruitment,
@@ -74,6 +76,8 @@ class CampusPostModel {
     this.startsAt,
     this.endsAt,
     this.posterUrl,
+    this.attachments = const [],
+    this.links = const [],
     this.status = PostStatus.pending,
     this.rejectionReason,
     this.approvedBy,
@@ -95,6 +99,8 @@ class CampusPostModel {
   final DateTime? startsAt;
   final DateTime? endsAt;
   final String? posterUrl;
+  final List<PostAttachment> attachments;
+  final List<PostLink> links;
   final PostStatus status;
   final String? rejectionReason;
   final String? approvedBy;
@@ -116,6 +122,8 @@ class CampusPostModel {
     DateTime? startsAt,
     DateTime? endsAt,
     String? posterUrl,
+    List<PostAttachment>? attachments,
+    List<PostLink>? links,
     PostStatus? status,
     String? rejectionReason,
     String? approvedBy,
@@ -137,6 +145,8 @@ class CampusPostModel {
       startsAt: startsAt ?? this.startsAt,
       endsAt: endsAt ?? this.endsAt,
       posterUrl: posterUrl ?? this.posterUrl,
+      attachments: attachments ?? this.attachments,
+      links: links ?? this.links,
       status: status ?? this.status,
       rejectionReason: rejectionReason ?? this.rejectionReason,
       approvedBy: approvedBy ?? this.approvedBy,
@@ -178,6 +188,8 @@ class CampusPostModel {
       startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at'] as String) : null,
       endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at'] as String) : null,
       posterUrl: json['poster_url'] as String?,
+      attachments: PostAttachment.parseList(json['attachments']),
+      links: PostLink.parseList(json['links']),
       status: PostStatus.fromString((json['status'] as String?) ?? 'pending'),
       rejectionReason: json['rejection_reason'] as String?,
       approvedBy: json['approved_by'] as String?,
@@ -201,6 +213,8 @@ class CampusPostModel {
       if (startsAt != null) 'starts_at': startsAt!.toIso8601String(),
       if (endsAt != null) 'ends_at': endsAt!.toIso8601String(),
       if (posterUrl != null) 'poster_url': posterUrl,
+      'attachments': attachments.map((e) => e.toJson()).toList(),
+      'links': links.map((e) => e.toJson()).toList(),
       'status': status.apiValue,
       if (rejectionReason != null) 'rejection_reason': rejectionReason,
       if (approvedBy != null) 'approved_by': approvedBy,
@@ -217,6 +231,8 @@ class CampusPostModel {
       'starts_at': startsAt?.toIso8601String(),
       'ends_at': endsAt?.toIso8601String(),
       if (posterUrl != null) 'poster_url': posterUrl,
+      'attachments': attachments.map((e) => e.toJson()).toList(),
+      'links': links.map((e) => e.toJson()).toList(),
       'status': status.apiValue,
       'rejection_reason': rejectionReason,
       'approved_by': approvedBy,

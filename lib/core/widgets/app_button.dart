@@ -33,7 +33,7 @@ class AppButton extends StatelessWidget {
               strokeWidth: 2,
               valueColor: AlwaysStoppedAnimation<Color>(
                 variant == AppButtonVariant.primary
-                    ? Colors.white
+                    ? theme.colorScheme.onPrimary
                     : theme.colorScheme.primary,
               ),
             ),
@@ -50,7 +50,7 @@ class AppButton extends StatelessWidget {
                 label,
                 style: AppTextStyles.labelLarge.copyWith(
                   color: variant == AppButtonVariant.primary
-                      ? Colors.white
+                      ? theme.colorScheme.onPrimary
                       : theme.colorScheme.primary,
                 ),
               ),
@@ -66,7 +66,7 @@ class AppButton extends StatelessWidget {
           onPressed: effectiveOnPressed,
           style: FilledButton.styleFrom(
             backgroundColor: theme.colorScheme.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: theme.colorScheme.onPrimary,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md,

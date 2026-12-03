@@ -44,19 +44,26 @@ class CouncilApprovalsScreen extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (dialogCtx) {
+        final dialogTheme = Theme.of(dialogCtx);
+        final brightness = dialogTheme.brightness;
         return AlertDialog(
-          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
-          title: const Text('Reject Post Submission', style: TextStyle(color: AppColors.textPrimary)),
+          title: Text(
+            'Reject Post Submission',
+            style: TextStyle(color: AppColors.adaptiveTextPrimary(brightness)),
+          ),
           content: Form(
             key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Provide a clear reason for the author explaining why this post was rejected or what changes are required.',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.adaptiveTextSecondary(brightness),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
@@ -75,7 +82,10 @@ class CouncilApprovalsScreen extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.adaptiveTextSecondary(brightness)),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -120,11 +130,12 @@ class CouncilApprovalsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pendingAsync = ref.watch(pendingApprovalsProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('Council Approvals', style: AppTextStyles.titleMedium),
       ),
@@ -141,8 +152,8 @@ class CouncilApprovalsScreen extends ConsumerWidget {
           }
 
           return RefreshIndicator(
-            color: AppColors.white,
-            backgroundColor: AppColors.surface,
+            color: colorScheme.primary,
+            backgroundColor: colorScheme.surface,
             onRefresh: () async => ref.refresh(pendingApprovalsProvider),
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 8),

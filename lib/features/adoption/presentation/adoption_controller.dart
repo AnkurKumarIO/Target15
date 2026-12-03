@@ -24,3 +24,4 @@ final allClassesSummaryProvider = FutureProvider<List<ClassAdoptionSummary>>((re
 final classRosterProvider = FutureProvider.family<List<StudentRosterItem>, String>((ref, classId) async {
   return ref.watch(adoptionRepositoryProvider).getClassStudents(classId);
 });
+

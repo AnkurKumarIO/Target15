@@ -34,16 +34,19 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider).value;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
 
     return Column(
       children: [
         Container(
-          color: AppColors.surface,
+          color: colorScheme.surface,
           child: TabBar(
             controller: _tabs,
-            labelColor: AppColors.white,
-            unselectedLabelColor: AppColors.textSecondary,
-            indicatorColor: AppColors.white,
+            labelColor: colorScheme.primary,
+            unselectedLabelColor: textSecondary,
+            indicatorColor: colorScheme.primary,
             indicatorSize: TabBarIndicatorSize.tab,
             tabs: const [
               Tab(text: 'Class'),
@@ -82,13 +85,15 @@ class _ClassTab extends ConsumerWidget {
     final canTrack = rolesState?.canTrackClassAdoption(classId) ?? true;
 
     if (classId == null) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32),
           child: Text(
             'Complete your profile to see class announcements.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(
+              color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+            ),
           ),
         ),
       );
@@ -113,6 +118,9 @@ class _ClassAdoptionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     return GestureDetector(
       onTap: () => context.push('/adoption'),
       child: Container(
@@ -123,10 +131,10 @@ class _ClassAdoptionBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           border: Border.all(color: const Color(0xFF5B8FD4).withValues(alpha: 0.3)),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.how_to_reg_outlined, color: Color(0xFF5B8FD4), size: 20),
-            SizedBox(width: 10),
+            const Icon(Icons.how_to_reg_outlined, color: Color(0xFF5B8FD4), size: 20),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,18 +144,18 @@ class _ClassAdoptionBanner extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: textPrimary,
                     ),
                   ),
-                  SizedBox(height: 1),
+                  const SizedBox(height: 1),
                   Text(
                     'Track enrolled students & copy WhatsApp reminders',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: textSecondary),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.textSecondary),
+            Icon(Icons.arrow_forward_ios, size: 12, color: textSecondary),
           ],
         ),
       ),
@@ -165,13 +173,15 @@ class _DepartmentTab extends ConsumerWidget {
     final canPostAsync = ref.watch(canPostDeptProvider);
 
     if (departmentId == null) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32),
           child: Text(
             'Complete your profile to see department news.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(
+              color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+            ),
           ),
         ),
       );
@@ -261,8 +271,9 @@ class _SectionBanner extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         fontSize: 14)),
                 Text(subtitle,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12)),
+                    style: TextStyle(
+                        color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+                        fontSize: 12)),
               ],
             ),
           ),

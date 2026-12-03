@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -75,8 +74,8 @@ class GroupFeed extends ConsumerWidget {
                 bottom: 24,
                 child: FloatingActionButton.extended(
                   heroTag: 'fab_${groupType.apiValue}',
-                  backgroundColor: AppColors.white,
-                  foregroundColor: AppColors.background,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   icon: const Icon(Icons.add),
                   label: const Text(
                     'Post',

@@ -37,18 +37,18 @@ class NotificationsScreen extends ConsumerWidget {
     }
   }
 
-  Color _getIconColor(AppNotificationType type) {
+  Color _getIconColor(AppNotificationType type, Brightness brightness) {
     switch (type) {
       case AppNotificationType.postApproved:
-        return AppColors.success;
+        return AppColors.adaptiveSuccess(brightness);
       case AppNotificationType.postRejected:
-        return AppColors.danger;
+        return AppColors.adaptiveDanger(brightness);
       case AppNotificationType.eventUpdated:
         return const Color(0xFF5B8FD4);
       case AppNotificationType.match:
         return const Color(0xFF8B6FD4);
       case AppNotificationType.general:
-        return AppColors.textSecondary;
+        return AppColors.adaptiveTextSecondary(brightness);
     }
   }
 
@@ -56,20 +56,25 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationsAsync = ref.watch(notificationsControllerProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('Notifications', style: AppTextStyles.titleMedium),
         actions: [
           if (unreadCount > 0)
             TextButton.icon(
-              icon: const Icon(Icons.done_all, size: 16, color: AppColors.textSecondary),
-              label: const Text(
+              icon: Icon(Icons.done_all, size: 16, color: textSecondary),
+              label: Text(
                 'Mark all read',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: textSecondary),
               ),
               onPressed: () {
                 ref.read(notificationsControllerProvider.notifier).markAllAsRead();
@@ -91,30 +96,30 @@ class NotificationsScreen extends ConsumerWidget {
           }
 
           return RefreshIndicator(
-            color: AppColors.white,
-            backgroundColor: AppColors.surface,
+            color: colorScheme.primary,
+            backgroundColor: colorScheme.surface,
             onRefresh: () async {
               await ref.read(notificationsControllerProvider.notifier).load();
             },
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: notifications.length,
-              separatorBuilder: (_, __) => const Divider(
-                color: AppColors.border,
+              separatorBuilder: (_, __) => Divider(
+                color: borderColor,
                 height: 1,
                 indent: 16,
                 endIndent: 16,
               ),
               itemBuilder: (context, index) {
                 final item = notifications[index];
-                final iconColor = _getIconColor(item.type);
+                final iconColor = _getIconColor(item.type, brightness);
                 final icon = _getIcon(item.type);
 
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   tileColor: item.isRead
                       ? Colors.transparent
-                      : AppColors.surface.withValues(alpha: 0.5),
+                      : colorScheme.primary.withValues(alpha: 0.05),
                   leading: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -135,8 +140,8 @@ class NotificationsScreen extends ConsumerWidget {
                           child: Container(
                             width: 10,
                             height: 10,
-                            decoration: const BoxDecoration(
-                              color: AppColors.white,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -151,15 +156,15 @@ class NotificationsScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: item.isRead ? FontWeight.w500 : FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: textPrimary,
                           ),
                         ),
                       ),
                       Text(
                         _formatTime(item.createdAt),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: textSecondary,
                         ),
                       ),
                     ],
@@ -170,7 +175,7 @@ class NotificationsScreen extends ConsumerWidget {
                       item.body,
                       style: TextStyle(
                         fontSize: 13,
-                        color: item.isRead ? AppColors.textSecondary : AppColors.textPrimary,
+                        color: item.isRead ? textSecondary : textPrimary,
                         height: 1.35,
                       ),
                     ),

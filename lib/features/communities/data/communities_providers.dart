@@ -1,11 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import '../domain/club_model.dart';
 import '../domain/group_post_model.dart';
 import 'communities_repository.dart';
 
-// --- Dev fixtures -------------------------------------------------------------
+// --- Dev fixtures & local overrides -------------------------------------------
+
+final devGroupPostsProvider =
+    StateProvider<List<GroupPostModel>>((ref) => const []);
+
+final devClubOverridesProvider =
+    StateProvider<Map<String, ClubModel>>((ref) => const {});
 
 const _devClubs = [
   ClubModel(
@@ -55,8 +62,20 @@ final _devPosts = [
     authorId: 'dev-user-001',
     groupType: GroupType.classGroup,
     classId: 'cls-cse-3a',
+    title: 'Mid-Term Timetable & Lab Notice',
     body:
-        'Mid-term timetable released! Check the notice board or download from ERP. Labs will start 30 min late tomorrow.',
+        'Mid-term timetable released! Check the attached PDF or ERP portal at https://erp.vnit.ac.in. Labs will start 30 min late tomorrow.',
+    attachments: const [
+      PostAttachment(
+        name: 'CSE_3A_MidTerm_Timetable.pdf',
+        url: 'https://vnit.ac.in',
+        mimeType: 'application/pdf',
+        sizeBytes: 248320,
+      ),
+    ],
+    links: const [
+      PostLink(url: 'https://erp.vnit.ac.in', label: 'VNIT ERP Portal'),
+    ],
     isApproved: true,
     createdAt: _ago(2),
     authorName: 'VNIT Test Student (CR)',
@@ -69,6 +88,9 @@ final _devPosts = [
     title: 'Assignment Submission Reminder',
     body:
         'DSA Assignment 3 is due this Friday at 5 PM. Submit through the course portal. No late submissions accepted.',
+    links: const [
+      PostLink(url: 'https://classroom.google.com', label: 'Course Submission Link'),
+    ],
     isApproved: true,
     createdAt: _ago(18),
     authorName: 'VNIT Test Student (CR)',
@@ -147,6 +169,9 @@ final _devPosts = [
     title: 'Hackathon – Sign Up Now',
     body:
         'ACM Hack 2027 registrations are open! 24-hour hackathon on 2 Nov. Teams of 3–4. Prizes worth ₹50,000.',
+    links: const [
+      PostLink(url: 'https://acm.vnit.ac.in', label: 'Register Team'),
+    ],
     isApproved: true,
     createdAt: _ago(6),
     authorName: 'Arjun Mehta',
@@ -156,7 +181,10 @@ final _devPosts = [
 // --- Club providers -----------------------------------------------------------
 
 final clubsListProvider = FutureProvider<List<ClubModel>>((ref) async {
-  if (ref.watch(devModeProvider)) return _devClubs;
+  if (ref.watch(devModeProvider)) {
+    final overrides = ref.watch(devClubOverridesProvider);
+    return _devClubs.map((c) => overrides[c.id] ?? c).toList();
+  }
   final repo = ref.watch(communitiesRepositoryProvider);
   final clubs = await repo.getClubs();
   final followedIds = await repo.getFollowedClubIds();
@@ -170,9 +198,17 @@ final clubFollowedIdsProvider = FutureProvider<Set<String>>((ref) async {
 
 // --- Group post providers -----------------------------------------------------
 
+List<GroupPostModel> _devFilteredPosts(
+  Ref ref,
+  bool Function(GroupPostModel) predicate,
+) {
+  final added = ref.watch(devGroupPostsProvider);
+  return [...added, ..._devPosts].where(predicate).toList();
+}
+
 final classPostsProvider = FutureProvider.family<List<GroupPostModel>, String?>((ref, classId) async {
   if (ref.watch(devModeProvider)) {
-    return _devPosts.where((p) => p.groupType == GroupType.classGroup).toList();
+    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.classGroup);
   }
   if (classId == null) return [];
   return ref.watch(communitiesRepositoryProvider).getClassPosts(classId);
@@ -180,7 +216,7 @@ final classPostsProvider = FutureProvider.family<List<GroupPostModel>, String?>(
 
 final departmentPostsProvider = FutureProvider.family<List<GroupPostModel>, String?>((ref, deptId) async {
   if (ref.watch(devModeProvider)) {
-    return _devPosts.where((p) => p.groupType == GroupType.department).toList();
+    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.department);
   }
   if (deptId == null) return [];
   return ref.watch(communitiesRepositoryProvider).getDepartmentPosts(deptId);
@@ -188,28 +224,31 @@ final departmentPostsProvider = FutureProvider.family<List<GroupPostModel>, Stri
 
 final tnpPostsProvider = FutureProvider<List<GroupPostModel>>((ref) async {
   if (ref.watch(devModeProvider)) {
-    return _devPosts.where((p) => p.groupType == GroupType.tnp).toList();
+    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.tnp);
   }
   return ref.watch(communitiesRepositoryProvider).getTnpPosts();
 });
 
 final sportsPostsProvider = FutureProvider<List<GroupPostModel>>((ref) async {
   if (ref.watch(devModeProvider)) {
-    return _devPosts.where((p) => p.groupType == GroupType.sports).toList();
+    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.sports);
   }
   return ref.watch(communitiesRepositoryProvider).getSportsPosts();
 });
 
 final intramuralPostsProvider = FutureProvider<List<GroupPostModel>>((ref) async {
   if (ref.watch(devModeProvider)) {
-    return _devPosts.where((p) => p.groupType == GroupType.intramural).toList();
+    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.intramural);
   }
   return ref.watch(communitiesRepositoryProvider).getIntramuralPosts();
 });
 
 final clubPostsProvider = FutureProvider.family<List<GroupPostModel>, String>((ref, clubId) async {
   if (ref.watch(devModeProvider)) {
-    return _devPosts.where((p) => p.groupType == GroupType.club && p.clubId == clubId).toList();
+    return _devFilteredPosts(
+      ref,
+      (p) => p.groupType == GroupType.club && p.clubId == clubId,
+    );
   }
   return ref.watch(communitiesRepositoryProvider).getClubPosts(clubId);
 });

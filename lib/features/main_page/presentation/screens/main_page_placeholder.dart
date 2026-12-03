@@ -21,19 +21,15 @@ class MainPagePlaceholder extends ConsumerWidget {
     final pendingApprovalsAsync = ref.watch(pendingApprovalsProvider);
     final feedAsync = ref.watch(campusFeedProvider);
 
-    final brightness = Theme.of(context).brightness;
-    final background = brightness == Brightness.dark
-        ? AppColors.backgroundDark
-        : AppColors.backgroundLight;
-    final surface = brightness == Brightness.dark
-        ? AppColors.surfaceDark
-        : AppColors.surfaceLight;
-    final muted = brightness == Brightness.dark
-        ? AppColors.textSecondaryDark
-        : AppColors.textSecondaryLight;
-    final text = brightness == Brightness.dark
-        ? AppColors.textPrimaryDark
-        : AppColors.textPrimaryLight;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final background = AppColors.adaptiveBackground(brightness);
+    final surface = AppColors.adaptiveSurface(brightness);
+    final border = AppColors.adaptiveBorder(brightness);
+    final muted = AppColors.adaptiveTextSecondary(brightness);
+    final text = AppColors.adaptiveTextPrimary(brightness);
+    final warningColor = AppColors.adaptiveWarning(brightness);
 
     final userName = profile?.fullName ?? 'VNIT Student';
     final userSubtitle = profile?.department != null
@@ -45,8 +41,8 @@ class MainPagePlaceholder extends ConsumerWidget {
       backgroundColor: background,
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.white,
-          backgroundColor: AppColors.surface,
+          color: colorScheme.primary,
+          backgroundColor: surface,
           onRefresh: () async {
             ref.invalidate(campusFeedProvider);
             ref.invalidate(pendingApprovalsProvider);
@@ -86,9 +82,9 @@ class MainPagePlaceholder extends ConsumerWidget {
                         tooltip: 'Post Notice or Event',
                         style: IconButton.styleFrom(
                           backgroundColor: surface,
-                          side: const BorderSide(color: AppColors.border),
+                          side: BorderSide(color: border),
                         ),
-                        icon: const Icon(Icons.add, color: AppColors.white),
+                        icon: Icon(Icons.add, color: text),
                         onPressed: () {
                           showModalBottomSheet<void>(
                             context: context,
@@ -111,27 +107,27 @@ class MainPagePlaceholder extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.12),
+                          color: warningColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                          border: Border.all(color: warningColor.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.admin_panel_settings_outlined, color: AppColors.warning, size: 20),
+                            Icon(Icons.admin_panel_settings_outlined, color: warningColor, size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 pendingCount > 0
                                     ? '$pendingCount pending post(s) awaiting Council review'
                                     : 'Council Approvals: Review submissions',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.warning,
+                                  color: warningColor,
                                 ),
                               ),
                             ),
-                            const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.warning),
+                            Icon(Icons.arrow_forward_ios, size: 12, color: warningColor),
                           ],
                         ),
                       ),
@@ -160,7 +156,7 @@ class MainPagePlaceholder extends ConsumerWidget {
                         icon: const Icon(Icons.inventory_2_outlined, size: 14),
                         label: const Text('My Posts', style: TextStyle(fontSize: 12)),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
+                          foregroundColor: muted,
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         ),
                         onPressed: () => context.push('/my-posts'),

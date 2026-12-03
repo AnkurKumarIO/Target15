@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import '../../domain/group_post_model.dart';
 
 class GroupPostCard extends StatelessWidget {
@@ -45,10 +46,16 @@ class GroupPostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _typeColor(post.groupType);
+    final brightness = Theme.of(context).brightness;
+    final cardColor = AppColors.adaptiveCard(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final textMuted = AppColors.adaptiveTextMuted(brightness);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: cardColor,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border(left: BorderSide(color: color, width: 3)),
       ),
@@ -81,9 +88,9 @@ class GroupPostCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       post.authorName!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -93,9 +100,9 @@ class GroupPostCard extends StatelessWidget {
                   const Spacer(),
                 Text(
                   _relativeTime(post.createdAt),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textTertiary,
+                    color: textMuted,
                   ),
                 ),
               ],
@@ -104,47 +111,33 @@ class GroupPostCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 post.title!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: textPrimary,
                 ),
               ),
             ],
             const SizedBox(height: 8),
-            Text(
+            LinkifiedText(
               post.body,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: textSecondary,
                 height: 1.5,
               ),
             ),
             if (post.imageUrls.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              PostMediaGallery(imageUrls: post.imageUrls),
+            ],
+            if (post.attachments.isNotEmpty) ...[
               const SizedBox(height: 10),
-              SizedBox(
-                height: 160,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: post.imageUrls.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) => ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      post.imageUrls[i],
-                      width: 220,
-                      height: 160,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 220,
-                        color: AppColors.border,
-                        child: const Icon(Icons.broken_image_outlined,
-                            color: AppColors.textTertiary),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              PostAttachmentsList(attachments: post.attachments),
+            ],
+            if (post.links.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              PostLinksList(links: post.links),
             ],
           ],
         ),

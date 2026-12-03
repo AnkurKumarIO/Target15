@@ -42,22 +42,27 @@ class AppShell extends ConsumerWidget {
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final currentIndex = navigationShell.currentIndex;
-    final titleColor = Theme.of(context).colorScheme.onSurface;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final titleColor = colorScheme.onSurface;
+    final mutedColor = AppColors.adaptiveTextSecondary(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'College Buddy',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: AppColors.textSecondary,
+                color: mutedColor,
               ),
             ),
             Text(
@@ -75,8 +80,9 @@ class AppShell extends ConsumerWidget {
                 '$unreadCount',
                 style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
               ),
-              backgroundColor: AppColors.danger,
-              child: const Icon(Icons.notifications_outlined, color: AppColors.white),
+              backgroundColor: colorScheme.error,
+              textColor: colorScheme.onError,
+              child: Icon(Icons.notifications_outlined, color: titleColor),
             ),
             onPressed: () => context.push('/notifications'),
           ),
@@ -89,24 +95,24 @@ class AppShell extends ConsumerWidget {
                     : 'U';
                 return CircleAvatar(
                   radius: 14,
-                  backgroundColor: AppColors.white,
+                  backgroundColor: colorScheme.primary,
                   child: Text(
                     initial,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.background,
+                      color: colorScheme.onPrimary,
                     ),
                   ),
                 );
               },
-              orElse: () => const Icon(Icons.account_circle_outlined, color: AppColors.white),
+              orElse: () => Icon(Icons.account_circle_outlined, color: titleColor),
             ),
             onPressed: () => context.push('/profile'),
           ),
           IconButton(
             tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined, color: AppColors.white),
+            icon: Icon(Icons.settings_outlined, color: titleColor),
             onPressed: () => context.push('/settings'),
           ),
           const SizedBox(width: 8),
@@ -114,40 +120,40 @@ class AppShell extends ConsumerWidget {
       ),
       body: navigationShell,
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border, width: 1)),
-          color: AppColors.surface,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: borderColor, width: 1)),
+          color: colorScheme.surface,
         ),
         child: NavigationBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: colorScheme.surface,
           selectedIndex: currentIndex,
           onDestinationSelected: _onDestinationSelected,
-          indicatorColor: AppColors.white.withValues(alpha: 0.12),
+          indicatorColor: colorScheme.primary.withValues(alpha: 0.12),
           shadowColor: Colors.transparent,
           destinations: const [
             NavigationDestination(
-              icon: Icon(Icons.groups_outlined, color: AppColors.textSecondary),
-              selectedIcon: Icon(Icons.groups, color: AppColors.white),
+              icon: Icon(Icons.groups_outlined),
+              selectedIcon: Icon(Icons.groups),
               label: 'Clubs',
             ),
             NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined, color: AppColors.textSecondary),
-              selectedIcon: Icon(Icons.menu_book, color: AppColors.white),
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
               label: 'Academics',
             ),
             NavigationDestination(
-              icon: Icon(Icons.home_outlined, color: AppColors.textSecondary),
-              selectedIcon: Icon(Icons.home, color: AppColors.white),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
               label: 'Home',
             ),
             NavigationDestination(
-              icon: Icon(Icons.find_in_page_outlined, color: AppColors.textSecondary),
-              selectedIcon: Icon(Icons.find_in_page, color: AppColors.white),
+              icon: Icon(Icons.find_in_page_outlined),
+              selectedIcon: Icon(Icons.find_in_page),
               label: 'Lost & Found',
             ),
             NavigationDestination(
-              icon: Icon(Icons.sports_basketball_outlined, color: AppColors.textSecondary),
-              selectedIcon: Icon(Icons.sports_basketball, color: AppColors.white),
+              icon: Icon(Icons.sports_basketball_outlined),
+              selectedIcon: Icon(Icons.sports_basketball),
               label: 'Sports',
             ),
           ],

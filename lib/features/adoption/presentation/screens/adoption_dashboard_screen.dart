@@ -50,18 +50,26 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
     final allClassesAsync = ref.watch(allClassesSummaryProvider);
     final rolesState = ref.watch(currentUserRolesProvider).value;
     final isCouncilOrAdmin = rolesState?.isCouncilMember ?? true;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final successColor = AppColors.adaptiveSuccess(brightness);
+    final warningColor = AppColors.adaptiveWarning(brightness);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text('Class Adoption Roster', style: AppTextStyles.titleMedium),
+        title: Text('Class Adoption Roster',
+            style: AppTextStyles.titleMedium.copyWith(color: textPrimary)),
         actions: [
           summaryAsync.maybeWhen(
             data: (summary) => IconButton(
               tooltip: 'Copy WhatsApp Reminder',
-              icon: const Icon(Icons.share_outlined, color: AppColors.white),
+              icon: Icon(Icons.share_outlined, color: textPrimary),
               onPressed: () => _copyWhatsAppReminder(summary),
             ),
             orElse: () => const SizedBox.shrink(),
@@ -83,9 +91,9 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: colorScheme.surface,
                       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: borderColor),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -93,9 +101,9 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                             ? selectedClassId
                             : classes.first.classId,
                         isExpanded: true,
-                        dropdownColor: AppColors.surface,
-                        style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                        icon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+                        dropdownColor: colorScheme.surface,
+                        style: TextStyle(color: textPrimary, fontSize: 13),
+                        icon: Icon(Icons.arrow_drop_down, color: textSecondary),
                         items: classes.map((c) {
                           return DropdownMenuItem(
                             value: c.classId,
@@ -124,9 +132,9 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                 return Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: colorScheme.surface,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +152,7 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                                 const SizedBox(height: 2),
                                 Text(
                                   'Class Rollout & Adoption Progress',
-                                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                                  style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
                                 ),
                               ],
                             ),
@@ -153,8 +161,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: rate >= 75
-                                  ? AppColors.success.withValues(alpha: 0.15)
-                                  : AppColors.warning.withValues(alpha: 0.15),
+                                  ? successColor.withValues(alpha: 0.15)
+                                  : warningColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -162,7 +170,7 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: rate >= 75 ? AppColors.success : AppColors.warning,
+                                color: rate >= 75 ? successColor : warningColor,
                               ),
                             ),
                           ),
@@ -176,9 +184,9 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                         child: LinearProgressIndicator(
                           value: rate / 100,
                           minHeight: 8,
-                          backgroundColor: AppColors.border,
+                          backgroundColor: borderColor,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            rate >= 75 ? AppColors.success : const Color(0xFF5B8FD4),
+                            rate >= 75 ? successColor : const Color(0xFF5B8FD4),
                           ),
                         ),
                       ),
@@ -189,25 +197,28 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                         children: [
                           Expanded(
                             child: _buildMetricBlock(
+                              context,
                               'Joined',
                               '${summary.onboardedCount}',
-                              AppColors.success,
+                              successColor,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildMetricBlock(
+                              context,
                               'Pending',
                               '${summary.pendingCount}',
-                              AppColors.warning,
+                              warningColor,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildMetricBlock(
+                              context,
                               'Total',
                               '${summary.totalEnrolled}',
-                              AppColors.textSecondary,
+                              textSecondary,
                             ),
                           ),
                         ],
@@ -219,16 +230,16 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                         width: double.infinity,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.border),
+                            side: BorderSide(color: borderColor),
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                             ),
                           ),
-                          icon: const Icon(Icons.copy_rounded, size: 16, color: AppColors.white),
-                          label: const Text(
+                          icon: Icon(Icons.copy_rounded, size: 16, color: textPrimary),
+                          label: Text(
                             'Copy WhatsApp Class Nudge',
-                            style: TextStyle(color: AppColors.white, fontSize: 13),
+                            style: TextStyle(color: textPrimary, fontSize: 13),
                           ),
                           onPressed: () => _copyWhatsAppReminder(summary),
                         ),
@@ -256,21 +267,21 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
 
             // Search Bar
             TextField(
-              style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 13, color: textPrimary),
               decoration: InputDecoration(
                 hintText: 'Search by student name or roll number...',
-                hintStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.textSecondary),
+                hintStyle: TextStyle(fontSize: 13, color: textSecondary),
+                prefixIcon: Icon(Icons.search, size: 18, color: textSecondary),
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: colorScheme.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: borderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: borderColor),
                 ),
               ),
               onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
@@ -280,11 +291,11 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
             // Segmented Filter Tabs
             Row(
               children: [
-                _buildFilterChip('All', 0),
+                _buildFilterChip(context, 'All', 0),
                 const SizedBox(width: 8),
-                _buildFilterChip('Joined', 1),
+                _buildFilterChip(context, 'Joined', 1),
                 const SizedBox(width: 8),
-                _buildFilterChip('Pending', 2),
+                _buildFilterChip(context, 'Pending', 2),
               ],
             ),
             const SizedBox(height: 14),
@@ -333,36 +344,50 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
     );
   }
 
-  Widget _buildFilterChip(String label, int index) {
+  Widget _buildFilterChip(BuildContext context, String label, int index) {
     final selected = _filterIndex == index;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
     return GestureDetector(
       onTap: () => setState(() => _filterIndex = index),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.white : AppColors.surface,
+          color: selected ? colorScheme.primary : colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? AppColors.white : AppColors.border),
+          border: Border.all(
+            color: selected ? colorScheme.primary : AppColors.adaptiveBorder(brightness),
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-            color: selected ? AppColors.background : AppColors.textSecondary,
+            color: selected
+                ? colorScheme.onPrimary
+                : AppColors.adaptiveTextSecondary(brightness),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildMetricBlock(String label, String value, Color color) {
+  Widget _buildMetricBlock(
+    BuildContext context,
+    String label,
+    String value,
+    Color color,
+  ) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +399,10 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(
+              fontSize: 11,
+              color: AppColors.adaptiveTextSecondary(brightness),
+            ),
           ),
         ],
       ),
@@ -389,27 +417,36 @@ class _StudentRosterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initial = student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S';
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final statusColor = student.isOnboarded
+        ? AppColors.adaptiveSuccess(brightness)
+        : AppColors.adaptiveWarning(brightness);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 18,
             backgroundColor: student.isOnboarded
-                ? AppColors.white
-                : AppColors.border,
+                ? colorScheme.primary
+                : borderColor,
             child: Text(
               initial,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: student.isOnboarded ? AppColors.background : AppColors.textSecondary,
+                color: student.isOnboarded ? colorScheme.onPrimary : textSecondary,
               ),
             ),
           ),
@@ -420,16 +457,16 @@ class _StudentRosterTile extends StatelessWidget {
               children: [
                 Text(
                   student.fullName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${student.rollNo} • ${student.email}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 11, color: textSecondary),
                 ),
               ],
             ),
@@ -437,14 +474,10 @@ class _StudentRosterTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: student.isOnboarded
-                  ? AppColors.success.withValues(alpha: 0.12)
-                  : AppColors.warning.withValues(alpha: 0.12),
+              color: statusColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: student.isOnboarded
-                    ? AppColors.success.withValues(alpha: 0.3)
-                    : AppColors.warning.withValues(alpha: 0.3),
+                color: statusColor.withValues(alpha: 0.3),
               ),
             ),
             child: Row(
@@ -453,7 +486,7 @@ class _StudentRosterTile extends StatelessWidget {
                 Icon(
                   student.isOnboarded ? Icons.check_circle : Icons.hourglass_empty,
                   size: 12,
-                  color: student.isOnboarded ? AppColors.success : AppColors.warning,
+                  color: statusColor,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -461,7 +494,7 @@ class _StudentRosterTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: student.isOnboarded ? AppColors.success : AppColors.warning,
+                    color: statusColor,
                   ),
                 ),
               ],

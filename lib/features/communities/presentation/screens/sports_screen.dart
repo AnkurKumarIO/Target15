@@ -15,18 +15,21 @@ class SportsScreen extends ConsumerWidget {
     final isFirstYear = profile?.year == 1;
 
     if (isFirstYear) {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+      final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
       return DefaultTabController(
         length: 2,
         child: Column(
           children: [
             Container(
-              color: AppColors.surface,
-              child: const TabBar(
-                labelColor: AppColors.white,
-                unselectedLabelColor: AppColors.textSecondary,
-                indicatorColor: Color(0xFFF39C12),
+              color: colorScheme.surface,
+              child: TabBar(
+                labelColor: colorScheme.primary,
+                unselectedLabelColor: textSecondary,
+                indicatorColor: const Color(0xFFF39C12),
                 indicatorSize: TabBarIndicatorSize.tab,
-                tabs: [
+                tabs: const [
                   Tab(text: 'Sports'),
                   Tab(text: 'Intramural'),
                 ],
@@ -110,15 +113,15 @@ class _SportsBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(color: const Color(0x4DF39C12)),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.sports_score_outlined, color: Color(0xFFF39C12), size: 28),
-          SizedBox(width: 12),
+          const Icon(Icons.sports_score_outlined, color: Color(0xFFF39C12), size: 28),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Sports Noticeboard',
                   style: TextStyle(
                     color: Color(0xFFF39C12),
@@ -128,7 +131,10 @@ class _SportsBanner extends StatelessWidget {
                 ),
                 Text(
                   'Selections \u00b7 Trials \u00b7 Inter-college \u00b7 Inter-department',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -156,15 +162,15 @@ class _IntramuralBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(color: const Color(0x4DE84393)),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.emoji_events_outlined, color: Color(0xFFE84393), size: 28),
-          SizedBox(width: 12),
+          const Icon(Icons.emoji_events_outlined, color: Color(0xFFE84393), size: 28),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   '1st Year Intramurale',
                   style: TextStyle(
                     color: Color(0xFFE84393),
@@ -174,7 +180,10 @@ class _IntramuralBanner extends StatelessWidget {
                 ),
                 Text(
                   'Intra-batch sports events for first-year students',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),

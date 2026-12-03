@@ -83,19 +83,6 @@ class FeedFilterBar extends ConsumerWidget {
                     initialDate: filter.date ?? now,
                     firstDate: now.subtract(const Duration(days: 30)),
                     lastDate: now.add(const Duration(days: 90)),
-                    builder: (context, child) {
-                      return Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: const ColorScheme.dark(
-                            primary: AppColors.white,
-                            onPrimary: AppColors.background,
-                            surface: AppColors.surface,
-                            onSurface: AppColors.textPrimary,
-                          ),
-                        ),
-                        child: child!,
-                      );
-                    },
                   );
                   if (picked != null) {
                     ref.read(campusFeedFilterProvider.notifier).state = filter.copyWith(
@@ -110,7 +97,11 @@ class FeedFilterBar extends ConsumerWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Reset Filters',
-                  icon: const Icon(Icons.close, size: 18, color: AppColors.textSecondary),
+                  icon: Icon(
+                    Icons.close,
+                    size: 18,
+                    color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+                  ),
                   onPressed: () {
                     ref.read(campusFeedFilterProvider.notifier).state = const FeedFilter();
                   },
@@ -124,9 +115,15 @@ class FeedFilterBar extends ConsumerWidget {
   }
 
   void _showClubPicker(BuildContext context, WidgetRef ref, List<ClubModel> clubs, String? currentClubId) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -140,7 +137,7 @@ class FeedFilterBar extends ConsumerWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -151,16 +148,18 @@ class FeedFilterBar extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(Icons.clear_all, color: AppColors.textPrimary),
-                title: const Text('All Clubs', style: TextStyle(color: AppColors.textPrimary)),
-                trailing: currentClubId == null ? const Icon(Icons.check, color: AppColors.white) : null,
+                leading: Icon(Icons.clear_all, color: textPrimary),
+                title: Text('All Clubs', style: TextStyle(color: textPrimary)),
+                trailing: currentClubId == null
+                    ? Icon(Icons.check, color: colorScheme.primary)
+                    : null,
                 onTap: () {
                   ref.read(campusFeedFilterProvider.notifier).state =
                       ref.read(campusFeedFilterProvider).copyWith(clubId: () => null);
                   Navigator.pop(context);
                 },
               ),
-              const Divider(color: AppColors.border),
+              Divider(color: borderColor),
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -169,8 +168,10 @@ class FeedFilterBar extends ConsumerWidget {
                     final club = clubs[i];
                     final isSelected = club.id == currentClubId;
                     return ListTile(
-                      title: Text(club.name, style: const TextStyle(color: AppColors.textPrimary)),
-                      trailing: isSelected ? const Icon(Icons.check, color: AppColors.white) : null,
+                      title: Text(club.name, style: TextStyle(color: textPrimary)),
+                      trailing: isSelected
+                          ? Icon(Icons.check, color: colorScheme.primary)
+                          : null,
                       onTap: () {
                         ref.read(campusFeedFilterProvider.notifier).state =
                             ref.read(campusFeedFilterProvider).copyWith(clubId: () => club.id);
@@ -203,16 +204,22 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final mutedColor = AppColors.adaptiveTextSecondary(brightness);
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.white : AppColors.card,
+          color: isSelected ? colorScheme.primary : AppColors.adaptiveCard(brightness),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.white : AppColors.border,
+            color: isSelected ? colorScheme.primary : borderColor,
           ),
         ),
         child: Row(
@@ -222,7 +229,7 @@ class _FilterChip extends StatelessWidget {
               Icon(
                 icon,
                 size: 13,
-                color: isSelected ? AppColors.background : AppColors.textSecondary,
+                color: isSelected ? colorScheme.onPrimary : mutedColor,
               ),
               const SizedBox(width: 6),
             ],
@@ -231,7 +238,7 @@ class _FilterChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppColors.background : AppColors.textSecondary,
+                color: isSelected ? colorScheme.onPrimary : mutedColor,
               ),
             ),
           ],
