@@ -7,6 +7,9 @@ import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import '../auth_controller.dart';
+import '../widgets/role_login_form.dart';
+
+enum _LoginMode { student, role }
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -18,6 +21,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  _LoginMode _loginMode = _LoginMode.student;
 
   // Sign In fields
   final _signInFormKey = GlobalKey<FormState>();
@@ -260,63 +264,114 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 24),
-                  _buildDomainNotice(theme),
-                  const SizedBox(height: 24),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface,
-                      border: Border.all(color: borderColor),
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    ),
-                    child: TabBar(
-                      controller: _tabController,
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      dividerColor: Colors.transparent,
-                      indicator: BoxDecoration(
-                        color: colorScheme.primary,
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  AppSpacing.gapH24,
+                  _buildModeSelector(colorScheme, borderColor, textSecondary),
+                  AppSpacing.gapH24,
+                  if (_loginMode == _LoginMode.student) ...[
+                    _buildDomainNotice(theme),
+                    const SizedBox(height: 24),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        border: Border.all(color: borderColor),
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusMd),
                       ),
-                      labelColor: colorScheme.onPrimary,
-                      unselectedLabelColor: textSecondary,
-                      labelStyle: AppTextStyles.labelLarge,
-                      tabs: const [
-                        Tab(text: 'Sign In'),
-                        Tab(text: 'Sign Up'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  AnimatedBuilder(
-                    animation: _tabController,
-                    builder: (context, _) {
-                      return _tabController.index == 0
-                          ? _buildSignInForm(isLoading, theme)
-                          : _buildSignUpForm(isLoading, theme);
-                    },
-                  ),
-                  const SizedBox(height: 28),
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevLogin,
-                    icon: Icon(Icons.developer_mode, size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev Login (Test Account)',
-                      style: TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
+                      child: TabBar(
+                        controller: _tabController,
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        dividerColor: Colors.transparent,
+                        indicator: BoxDecoration(
+                          color: colorScheme.primary,
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusMd),
+                        ),
+                        labelColor: colorScheme.onPrimary,
+                        unselectedLabelColor: textSecondary,
+                        labelStyle: AppTextStyles.labelLarge,
+                        tabs: const [
+                          Tab(text: 'Sign In'),
+                          Tab(text: 'Sign Up'),
+                        ],
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 24),
+                    AnimatedBuilder(
+                      animation: _tabController,
+                      builder: (context, _) {
+                        return _tabController.index == 0
+                            ? _buildSignInForm(isLoading, theme)
+                            : _buildSignUpForm(isLoading, theme);
+                      },
+                    ),
+                    const SizedBox(height: 28),
+                    OutlinedButton.icon(
+                      onPressed: isLoading ? null : _handleDevLogin,
+                      icon: Icon(Icons.developer_mode,
+                          size: 18, color: colorScheme.onSurface),
+                      label: Text(
+                        'Dev Login (Test Account)',
+                        style: TextStyle(color: colorScheme.onSurface),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorScheme.onSurface,
+                        side: BorderSide(color: borderColor),
+                        backgroundColor: colorScheme.surface,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
+                      ),
+                    ),
+                  ] else
+                    const RoleLoginForm(),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Student / Role Selector ───
+  Widget _buildModeSelector(
+    ColorScheme colorScheme,
+    Color borderColor,
+    Color textSecondary,
+  ) {
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<_LoginMode>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment<_LoginMode>(
+            value: _LoginMode.student,
+            label: Text('Student'),
+          ),
+          ButtonSegment<_LoginMode>(
+            value: _LoginMode.role,
+            label: Text('Role'),
+          ),
+        ],
+        selected: {_loginMode},
+        onSelectionChanged: (selection) {
+          setState(() => _loginMode = selection.first);
+        },
+        style: SegmentedButton.styleFrom(
+          backgroundColor: colorScheme.surface,
+          selectedBackgroundColor: colorScheme.primary,
+          selectedForegroundColor: colorScheme.onPrimary,
+          foregroundColor: textSecondary,
+          side: BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          textStyle: AppTextStyles.labelLarge,
         ),
       ),
     );
