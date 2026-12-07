@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exposes files in the app's external cache directory to the system installer.
+         The downloaded APK is saved here and served via FileProvider so Android 7+
+         can install it without requiring a world-readable file path. -->
+    <external-cache-path name="apk_downloads" path="." />
+</paths>

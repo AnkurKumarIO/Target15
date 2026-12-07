@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import '../../../notifications/presentation/notifications_controller.dart';
 import '../../../profile/presentation/profile_controller.dart';
+import '../../../update/presentation/update_checker.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -118,7 +119,7 @@ class AppShell extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: navigationShell,
+      body: UpdateChecker(child: navigationShell),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: borderColor, width: 1)),
