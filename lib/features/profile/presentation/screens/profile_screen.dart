@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -24,7 +25,7 @@ class ProfileScreen extends ConsumerWidget {
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit Profile',
             onPressed: () {
-              context.push('/onboarding');
+              context.push(AppRoutes.editProfile);
             },
           ),
         ],
@@ -67,7 +68,10 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   profile.email,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.7),
                   ),
                 ),
                 AppSpacing.gapH16,
@@ -82,7 +86,8 @@ class ProfileScreen extends ConsumerWidget {
                       runSpacing: AppSpacing.xs,
                       alignment: WrapAlignment.center,
                       children: names.map((name) {
-                        final accentColor = Theme.of(context).colorScheme.primary;
+                        final accentColor =
+                            Theme.of(context).colorScheme.primary;
                         return Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
@@ -90,7 +95,8 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: accentColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusFull),
                             border: Border.all(
                               color: accentColor.withValues(alpha: 0.3),
                             ),
@@ -118,7 +124,8 @@ class ProfileScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Academic Details', style: AppTextStyles.titleMedium),
+                        const Text('Academic Details',
+                            style: AppTextStyles.titleMedium),
                         const Divider(height: 24),
                         _buildInfoRow(
                           context: context,
@@ -140,7 +147,9 @@ class ProfileScreen extends ConsumerWidget {
                           context: context,
                           icon: Icons.school_outlined,
                           label: 'Year of Study',
-                          value: profile.year != null ? '${profile.year} Year' : 'Not Set',
+                          value: profile.year != null
+                              ? '${profile.year} Year'
+                              : 'Not Set',
                         ),
                         AppSpacing.gapH12,
                         _buildInfoRow(
@@ -160,7 +169,7 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Edit Academic Info',
                   variant: AppButtonVariant.secondary,
                   icon: const Icon(Icons.edit_outlined, size: 18),
-                  onPressed: () => context.push('/onboarding'),
+                  onPressed: () => context.push(AppRoutes.editProfile),
                 ),
               ],
             ),
@@ -169,7 +178,8 @@ class ProfileScreen extends ConsumerWidget {
         loading: () => const LoadingView(message: 'Loading profile...'),
         error: (e, _) => ErrorView(
           message: e.toString(),
-          onRetry: () => ref.read(currentProfileProvider.notifier).loadProfile(),
+          onRetry: () =>
+              ref.read(currentProfileProvider.notifier).loadProfile(),
         ),
       ),
     );
@@ -192,12 +202,16 @@ class ProfileScreen extends ConsumerWidget {
               Text(
                 label,
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
                 ),
               ),
               Text(
                 value,
-                style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500),
+                style: AppTextStyles.bodyMedium
+                    .copyWith(fontWeight: FontWeight.w500),
               ),
             ],
           ),

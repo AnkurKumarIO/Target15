@@ -51,12 +51,16 @@ final devClasses = [
     year: 3,
     section: 'B',
   ),
-  const ClassModel(
-    id: 'cls-ece-3a',
-    departmentId: 'dept-ece',
-    year: 3,
-    section: 'A',
-  ),
+  for (final dept in devDepartments)
+    for (var year = 1; year <= 5; year++)
+      for (final section in const ['A', 'B'])
+        if (!(dept.id == 'dept-cse' && year == 3))
+          ClassModel(
+            id: 'cls-${dept.code.toLowerCase()}-$year${section.toLowerCase()}',
+            departmentId: dept.id,
+            year: year,
+            section: section,
+          ),
 ];
 
 final devProfile = ProfileModel(

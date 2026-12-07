@@ -19,6 +19,7 @@ import '../../screens/lf/create_post_screen.dart';
 import '../../screens/lf/feed_screen.dart';
 import '../../features/adoption/presentation/screens/adoption_dashboard_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
+import '../../features/profile/domain/profile_model.dart';
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/profile/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -30,20 +31,20 @@ import 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final supabase = ref.watch(supabaseClientProvider);
-  final profileAsync = ref.watch(currentProfileProvider);
-  final authRepo = ref.watch(authRepositoryProvider);
-  final devAuthListenable = ref.watch(devAuthListenableProvider);
-  // Watch roles so the router refreshes when role assignments change.
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final refreshNotifier = _RouterRefreshNotifier(
+    ref,
+    supabase.auth.onAuthStateChange,
+  );
+  ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
     initialLocation: AppRoutes.mainPage,
     debugLogDiagnostics: false,
-    refreshListenable: Listenable.merge([
-      GoRouterRefreshStream(supabase.auth.onAuthStateChange),
-      devAuthListenable,
-    ]),
+    refreshListenable: refreshNotifier,
     redirect: (context, state) {
+      final authRepo = ref.read(authRepositoryProvider);
+      final profileAsync = ref.read(currentProfileProvider);
+      final rolesState = ref.read(currentUserRolesProvider).value;
       final user = authRepo.currentUser;
       final isLoggedIn = user != null;
       final currentLoc = state.uri.path;
@@ -73,6 +74,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 4. Check onboarding completion
       final profile = profileAsync.value;
+      final isEditingOnboarding =
+          currentLoc == AppRoutes.editProfile ||
+          (currentLoc == AppRoutes.onboarding &&
+              state.uri.queryParameters['edit'] == 'true');
       if (profile != null && !profile.isOnboarded) {
         if (currentLoc != AppRoutes.onboarding) {
           return AppRoutes.onboarding;
@@ -81,9 +86,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       // 5. Onboarded user on onboarding screen -> redirect to mainPage
+      //    (unless explicitly editing academic info).
       if (profile != null &&
           profile.isOnboarded &&
-          currentLoc == AppRoutes.onboarding) {
+          currentLoc == AppRoutes.onboarding &&
+          !isEditingOnboarding) {
         return AppRoutes.mainPage;
       }
 
@@ -128,11 +135,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingScreen(),
+        builder: (context, state) => OnboardingScreen(
+          isEditing: state.uri.queryParameters['edit'] == 'true',
+        ),
       ),
       GoRoute(
         path: AppRoutes.profile,
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editProfile,
+        builder: (context, state) => const OnboardingScreen(isEditing: true),
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -225,6 +238,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Listenable adapter that triggers GoRouter redirects without recreating the router.
+class _RouterRefreshNotifier extends ChangeNotifier {
+  _RouterRefreshNotifier(Ref ref, Stream<dynamic> authStream) {
+    _authSubscription = authStream.asBroadcastStream().listen(
+          (dynamic _) => notifyListeners(),
+        );
+    ref.listen<bool>(devModeProvider, (_, __) => notifyListeners());
+    ref.listen<AsyncValue<ProfileModel?>>(
+      currentProfileProvider,
+      (prev, next) {
+        if (prev?.value?.isOnboarded != next.value?.isOnboarded) {
+          notifyListeners();
+        }
+      },
+    );
+    ref.listen<AsyncValue<UserRolesState>>(
+      currentUserRolesProvider,
+      (_, __) => notifyListeners(),
+    );
+  }
+
+  late final StreamSubscription<dynamic> _authSubscription;
+
+  @override
+  void dispose() {
+    _authSubscription.cancel();
+    super.dispose();
+  }
+}
 
 /// Listenable adapter converting Stream into ChangeNotifier for GoRouter
 class GoRouterRefreshStream extends ChangeNotifier {

@@ -94,11 +94,17 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     required String departmentId,
     required int year,
     required String classId,
+    DepartmentModel? department,
+    ClassModel? classModel,
   }) async {
     final current = state.value;
     if (current == null) return false;
 
     if (isDev) {
+      final resolvedDepartment = department ??
+          devDepartments.where((d) => d.id == departmentId).firstOrNull;
+      final resolvedClass = classModel ??
+          devClasses.where((c) => c.id == classId).firstOrNull;
       final updated = current.copyWith(
         fullName: fullName,
         rollNo: rollNo,
@@ -106,12 +112,13 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
         year: year,
         classId: classId,
         isOnboarded: true,
+        department: resolvedDepartment,
+        classModel: resolvedClass,
       );
       state = AsyncValue.data(updated);
       return true;
     }
 
-    state = const AsyncValue.loading();
     try {
       final updated = await _repository.updateProfile(
         current.copyWith(
@@ -125,8 +132,7 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
       );
       state = AsyncValue.data(updated);
       return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (_) {
       return false;
     }
   }
