@@ -64,7 +64,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final postsAsync = ref.watch(clubPostsProvider(widget.clubId));
-    final canPostAsync = ref.watch(canPostClubProvider(widget.clubId));
+    final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
     final followedAsync = ref.watch(clubFollowedIdsProvider);
     final theme = Theme.of(context);
     final textPrimary = AppColors.adaptiveTextPrimary(theme.brightness);
@@ -84,10 +84,10 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
         error: (e, _) => ErrorView(message: e.toString()),
         data: (followedIds) {
           final isFollowing = _isFollowing ?? followedIds.contains(widget.clubId);
-          final canManage = canPostAsync.value ?? false;
+          final canManage = canPostClub.value ?? false;
           return GroupFeed(
             postsAsync: postsAsync,
-            canPostAsync: canPostAsync,
+            canPost: canManage,
             groupType: GroupType.club,
             scopeId: widget.clubId,
             emptyTitle: 'No Posts Yet',

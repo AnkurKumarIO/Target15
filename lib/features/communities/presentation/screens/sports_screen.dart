@@ -62,11 +62,11 @@ class _SportsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(sportsPostsProvider);
-    final canPostAsync = ref.watch(canPostSportsProvider);
+    final canPost = ref.watch(canPostSportsProvider);
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPostAsync: canPostAsync,
+      canPost: canPost,
       groupType: GroupType.sports,
       emptyTitle: 'No Sports Notices',
       emptySubtitle: 'Trials, selections and inter-college events will appear here.',
@@ -82,11 +82,11 @@ class _IntramuralTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(intramuralPostsProvider);
-    final canPostAsync = ref.watch(canPostIntramuralProvider);
+    final canPost = ref.watch(canPostIntramuralProvider);
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPostAsync: canPostAsync,
+      canPost: canPost,
       groupType: GroupType.intramural,
       emptyTitle: 'No Intramural Events',
       emptySubtitle: 'First-year intra-batch tournaments will appear here.',

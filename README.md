@@ -1,118 +1,322 @@
-# College Buddy – Phase 1: Core Platform
+# College Buddy — VNIT Nagpur Campus App
 
-Official VNIT Nagpur campus mobile application built to replace WhatsApp announcements for clubs, academics, sports, and official council notices.
+Official campus communication platform for VNIT Nagpur. Replaces ad-hoc WhatsApp group chains with a structured, role-governed app covering campus announcements, academics, clubs, sports, placements, and lost & found.
 
-Collaboratively designed and delivered by **Student Council VNIT** & **ACM VNIT**.
-
----
-
-## 📱 Tech Stack
-
-- **Framework:** Flutter (3.47+ stable), Dart (3.13+)
-- **Architecture:** Feature-first layered architecture with Riverpod & GoRouter
-- **State Management:** `flutter_riverpod` (v2.6)
-- **Navigation:** `go_router` (v14.6) with authentication & onboarding redirects
-- **Backend / Database:** Supabase (PostgreSQL with Row Level Security, Auth OTP, Functions & Triggers)
-- **Target Platform:** Android first (Mobile only)
+Built and maintained by **Student Council VNIT** in collaboration with **ACM VNIT**.
 
 ---
 
-## 🏗️ Architecture & Folder Conventions
+## Table of Contents
 
-```text
+1. [What it does](#what-it-does)
+2. [Tech stack](#tech-stack)
+3. [Project structure](#project-structure)
+4. [Role & permission system](#role--permission-system)
+5. [Getting started (development)](#getting-started-development)
+6. [Database migrations](#database-migrations)
+7. [Running the app](#running-the-app)
+8. [Testing](#testing)
+9. [Building a release APK](#building-a-release-apk)
+10. [Environment variables](#environment-variables)
+11. [Docs](#docs)
+
+---
+
+## What it does
+
+| Screen | What it is |
+|---|---|
+| **Home / Campus Feed** | Institute-wide notices, events, and recruitment drives. All posts go through a Student Council approval queue. |
+| **Academics** | Class announcements (CR-only), department news, TNP placement notices — each channel governed by its own role holders. |
+| **Clubs** | Per-club post feeds. Club heads and core members post directly; members follow and read. |
+| **Sports** | Sports Secretary posts trials, selections, results. First-year students also see an Intramural tab. |
+| **Lost & Found** | Any student can report or search for lost/found items. The DB automatically matches and notifies owners. |
+| **Notifications** | In-app bell for post approvals, rejections, event updates, L&F matches. |
+| **Adoption Dashboard** | CRs and DRs track how many students in their class have joined the app and generate WhatsApp nudge messages. |
+| **Council Approvals** | Student Council review queue for pending campus feed posts — approve or reject with a mandatory reason. |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Flutter 3.27+, Dart 3.6+ |
+| State management | `flutter_riverpod` 2.6 |
+| Navigation | `go_router` 14.6 — auth + onboarding + role guards |
+| Backend | Supabase (PostgreSQL, Auth, Realtime, Storage, RLS) |
+| Image picking | `image_picker` 1.2 |
+| URL launching | `url_launcher` 6.3 |
+| Config | `flutter_dotenv` 5.2 — `.env` file or `--dart-define` |
+| Target platform | Android (primary), iOS ready |
+
+---
+
+## Project structure
+
+```
 lib/
-├── core/                         # Shared foundation reused across features
-│   ├── constants/                # Design tokens: app_colors, app_spacing, app_text_styles
-│   ├── env/                      # AppEnv reader (.env / --dart-define)
-│   ├── router/                   # GoRouter config with auth & onboarding redirects
-│   ├── supabase/                 # Supabase client provider & auth streams
-│   ├── theme/                    # Material 3 light & dark themes, ThemeProvider
-│   ├── utils/                    # Validators (email domain, roll number, OTP)
-│   └── widgets/                  # Shared UI widgets (AppButton, AppTextField, LoadingView, etc.)
+├── core/
+│   ├── constants/        # Design tokens: AppColors, AppSpacing, AppTextStyles
+│   ├── env/              # AppEnv — reads .env / --dart-define
+│   ├── models/           # Shared models: PostAttachment, PostLink
+│   ├── router/           # GoRouter config, AppRoutes constants
+│   ├── supabase/         # Supabase client provider
+│   ├── theme/            # Material 3 light + dark themes, ThemeProvider
+│   ├── utils/            # Validators (email domain, roll number, OTP)
+│   └── widgets/          # Reusable UI: AppButton, AppTextField, EmptyView, etc.
 │
-├── features/                     # Domain modules
-│   ├── auth/                     # Official email OTP login, verification, and logout
-│   ├── profile/                  # Mandatory onboarding & profile view/edit
-│   ├── roles/                    # AppRole enum, user_roles state, and RoleGate widget
-│   ├── shell/                    # AppShell (3 bottom nav tabs + top bar) & Settings
-│   ├── main_page/                # [Phase 2 placeholder] Official notices & approval queue
-│   ├── communities/              # [Phase 3 placeholder] Clubs, Academics, Sports
-│   └── lost_found/               # [Phase 4 placeholder] Lost & Found item reports
+├── features/
+│   ├── adoption/         # Class adoption dashboard (CR / DR / Council)
+│   ├── auth/             # OTP login, password creation, sign-out
+│   ├── communities/      # Clubs, Academics (Class / Dept / TNP), Sports, Intramural
+│   ├── main_page/        # Campus feed, Council approvals, My Posts, Event detail
+│   ├── notifications/    # Notification centre
+│   ├── profile/          # Onboarding, profile view/edit
+│   ├── roles/            # AppRole enum, DeptCouncilMemberModel, UserRolesState,
+│   │                     # RoleGate widget, role_provider (combined Realtime stream)
+│   └── shell/            # AppShell (5-tab bottom nav), Settings
 │
-└── main.dart                     # App bootstrap
+├── screens/lf/           # Lost & Found feed + create post screens
+└── main.dart             # App bootstrap (env → supabase → runApp)
+
+supabase/
+├── migrations/           # 12 ordered SQL migration files
+└── seed.sql              # Dev seed data (departments, classes, clubs, test users)
 ```
 
 ---
 
-## 🚀 Getting Started
+## Role & permission system
 
-### 1. Prerequisites
-- **Flutter SDK**: `>= 3.27.0` (Verify with `flutter --version`)
-- **Android SDK / Emulator**: Android Studio installed with Android SDK 34+
-- **Supabase**: A free Supabase cloud project or local Supabase CLI
+The app uses a **two-tier governance model**.
 
-### 2. Configure Environment Variables
-Copy the example environment file:
+### Tier 1 — Institute level (`user_roles` table)
+
+| Role | Description |
+|---|---|
+| `admin` | ACM VNIT system admin. Super-user. Bypasses all permission checks. |
+| `council_member` | Student Council (14 members). Governs the common campus feed and clubs. |
+| `student` | Every registered user. Auto-assigned on signup. |
+| `club_member` | Belongs to a club. Scoped to a club UUID. Clubs report directly to SC. |
+
+### Tier 2 — Department level (`department_council_members` table)
+
+Each department has its own council. The `post` field is a free-text string — DR/ADR can create any sub-post without a schema change.
+
+| `post` value | Role | Managed by |
+|---|---|---|
+| `dr` | Department Representative | Student Council / Admin |
+| `adr` | Additional Department Representative | Student Council / Admin |
+| `cr` | Class Representative | DR or ADR of that department |
+| `tnp_rep` | TNP / Placement Representative | DR or ADR |
+| `sports_secretary` | Sports Secretary | DR or ADR |
+| *(any string)* | Custom dept council sub-post | DR or ADR |
+
+First-year CRs (who have no department council above them yet) are stored in `user_roles` with `role = 'class_rep'` instead.
+
+### Tier 3 — Club level (`club_members` table)
+
+Clubs are **institute-wide** bodies reporting directly to the Student Council — not to any individual department.
+
+| `role` | `can_post` | `can_manage_members` |
+|---|---|---|
+| `head` | ✓ | ✓ |
+| `core_member` | ✓ | ✗ (upgradeable by head) |
+| `member` | ✗ | ✗ |
+
+A club head can delegate `can_post` or `can_manage_members` to any member without changing their `role` label.
+
+### Who governs what
+
+| Channel | Governed by | SC involved? |
+|---|---|---|
+| Campus feed (`posts`) | Student Council approves/rejects all submissions | ✓ SC only |
+| Class group feed | CR of that class posts directly | ✗ |
+| Department group feed | Any dept council member with `can_post = true` | ✗ |
+| TNP feed | TNP Rep of any dept | ✗ |
+| Sports / Intramural feed | Sports Secretary of any dept | ✗ |
+| Club feed | Club head or core_member | ✗ |
+
+### How roles are assigned on launch day
+
+```
+Step 1 (manual, Supabase Studio)
+  → Insert one row into user_roles: (admin_uuid, 'admin', NULL)
+  → This is the only manual DB step ever needed.
+
+Step 2 (Admin in-app)
+  → Assign 'council_member' to the 14 SC members.
+
+Step 3 (SC in-app)
+  → Assign DR and ADR for each department via department_council_members.
+  → Assign club heads to club_members (clubs report directly to SC).
+
+Step 4 (DR / ADR in-app)
+  → Assign TNP Rep, Sports Secretary, CR for their own department.
+  → Each gets can_post = true; DR/ADR also get can_manage_members = true.
+
+Step 5 (Club Heads in-app)
+  → Add core members; optionally grant can_post / can_manage_members.
+
+Step 6 (All students)
+  → Sign up with @students.vnit.ac.in email → auto-assigned 'student' role.
+```
+
+---
+
+## Getting started (development)
+
+### Prerequisites
+
+- Flutter SDK `>= 3.27.0` — verify with `flutter --version`
+- Android Studio with Android SDK 34+ (for emulator)
+- A Supabase project (free tier works) or local Supabase CLI
+
+### 1. Clone and install
+
+```bash
+git clone <repo-url>
+cd Target15
+flutter pub get
+```
+
+### 2. Configure environment
+
 ```bash
 cp .env.example .env
 ```
-Open `.env` and fill in your Supabase credentials:
+
+Edit `.env`:
+
 ```env
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-public-key
-ALLOWED_EMAIL_DOMAIN=vnit.ac.in
 ```
-> **Security Notice**: Never put the `service_role` key in `.env` or anywhere in the Flutter client code!
 
-You can also pass environment variables at build/run time via `--dart-define`:
+> **Never** put the `service_role` key here. Only the public anon key belongs in the Flutter client.
+
+### 3. Apply migrations
+
+Run the following files in order in your Supabase SQL Editor (or `supabase db push` via CLI):
+
+```
+supabase/migrations/20261011000001_core_schema.sql
+supabase/migrations/20261011000002_auth_trigger_and_domain_enforcement.sql
+supabase/migrations/20261011000003_role_helpers_and_rls.sql
+supabase/migrations/20261015000001_lost_found.sql
+supabase/migrations/20261015000002_lost_found_contact_detail.sql
+supabase/migrations/20261016000001_communities.sql
+supabase/migrations/20261017000001_campus_posts_and_approvals.sql
+supabase/migrations/20261018000001_campus_notifications.sql
+supabase/migrations/20261019000001_class_dr_and_adoption.sql
+supabase/migrations/20261201000001_media_attachments_links.sql
+supabase/migrations/20261206000001_department_council_members.sql
+supabase/migrations/20261206000002_dept_council_helpers.sql
+supabase/migrations/20261206000003_group_posts_rls_update.sql
+```
+
+### 4. Seed dev data
+
+Run `supabase/seed.sql` to populate:
+- 9 VNIT departments (CSE, ECE, EEE, MECH, CIVIL, CHEM, MME, MINING, ARCH)
+- Sample class sections (year 1–4)
+- 5 active clubs (ACM VNIT, IEEE, E-Cell, Octaves, Halla Bol)
+- Test users with admin, council, CR, sports_secretary, and student roles
+
+### 5. Dev mode login
+
+The app has a built-in dev bypass. Use these credentials on the login screen:
+
+```
+Email:    testuser@students.vnit.ac.in
+Password: TestUser@123
+```
+
+This skips Supabase auth entirely and loads a hardcoded dev profile. The `isCouncilMemberProvider` forces `true` in dev mode so the full council UI is testable.
+
+---
+
+## Running the app
+
+```bash
+flutter devices          # List connected devices / emulators
+flutter run              # Run on the first available device
+flutter run -d emulator  # Run on a specific emulator
+```
+
+---
+
+## Testing
+
+```bash
+flutter test             # Run all unit + widget tests
+flutter analyze          # Static analysis
+```
+
+Tests cover:
+- `UserRolesState` permission helpers
+- Route redirect logic (unauthenticated → login, pre-onboarding → onboarding)
+- Role-gated widget rendering via `RoleGate`
+
+---
+
+## Building a release APK
+
+### 1. Generate a keystore (one-time)
+
+```bash
+keytool -genkey -v \
+  -keystore ~/vnit-college-buddy.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -alias vnitkey
+```
+
+Store the `.jks` file and passwords in a secure vault — never commit them.
+
+### 2. Create `android/key.properties`
+
+```properties
+storePassword=your_keystore_password
+keyPassword=your_key_password
+keyAlias=vnitkey
+storeFile=/path/to/vnit-college-buddy.jks
+```
+
+### 3. Build
+
+```bash
+flutter pub get
+flutter build apk --release
+# Output: build/app/outputs/flutter-apk/app-release.apk
+
+# Or split by ABI for smaller per-device downloads (~18 MB each)
+flutter build apk --split-per-abi
+```
+
+---
+
+## Environment variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `SUPABASE_URL` | ✓ | Your Supabase project URL |
+| `SUPABASE_ANON_KEY` | ✓ | Supabase public anon key (safe for client) |
+
+Can also be passed at build/run time:
+
 ```bash
 flutter run \
   --dart-define=SUPABASE_URL=https://your-project.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=your-anon-key \
-  --dart-define=ALLOWED_EMAIL_DOMAIN=vnit.ac.in
-```
-
-### 3. Apply Supabase Database Migrations
-Execute the migrations in order in your Supabase SQL Editor or via Supabase CLI (`supabase db push`):
-
-1. `supabase/migrations/20261011000001_core_schema.sql`:
-   - Creates `departments`, `classes`, `profiles`, `clubs`, `club_members`, and `user_roles`.
-2. `supabase/migrations/20261011000002_auth_trigger_and_domain_enforcement.sql`:
-   - Enforces the allowed college email domain (`@vnit.ac.in`) before signup.
-   - Automatically provisions `profiles` and assigns default `'student'` role upon successful signup.
-3. `supabase/migrations/20261011000003_role_helpers_and_rls.sql`:
-   - Role functions: `has_role()`, `is_council_member()`, `is_class_rep_of()`, `is_admin()`.
-   - Enables Row Level Security (RLS) on all tables.
-
-### 4. Seed Development Data
-Run `supabase/seed.sql` in your SQL Editor to populate:
-- VNIT Departments (CSE, ECE, EEE, MECH, CIVIL, CHEM, MME, MINING, ARCH)
-- Sample year 1–4 class sections
-- Active campus clubs (ACM VNIT, IEEE, E-Cell, Octaves, Halla Bol)
-- Sample test roles
-
----
-
-## 🧪 Testing & Code Quality
-
-Run tests:
-```bash
-flutter test
-```
-- Includes unit tests for `UserRolesState` helper methods (`hasRole`, `isCouncilMember`, `isClassRepOf`, `isAdmin`).
-- Includes widget tests verifying unauthenticated route redirection to `LoginScreen`.
-
-Run static analysis:
-```bash
-flutter analyze
+  --dart-define=SUPABASE_ANON_KEY=your-anon-key
 ```
 
 ---
 
-## 🏃 Run on Device / Emulator
+## Docs
 
-Ensure an Android emulator or USB-connected Android device is running:
-```bash
-flutter devices
-flutter run
-```
+| Document | Description |
+|---|---|
+| [`ROLES_AND_FEATURES.md`](./ROLES_AND_FEATURES.md) | Complete per-role feature guide — what every position can see and do |
+| [`LAUNCH_GUIDE_AND_USER_MANUAL.md`](./LAUNCH_GUIDE_AND_USER_MANUAL.md) | Pre-launch checklist, APK build & signing, Supabase production setup |
+| [`College_Buddy_PRD.md`](./College_Buddy_PRD.md) | Original product requirements document |

@@ -13,7 +13,7 @@ class GroupFeed extends ConsumerWidget {
   const GroupFeed({
     super.key,
     required this.postsAsync,
-    required this.canPostAsync,
+    required this.canPost,
     required this.groupType,
     required this.emptyTitle,
     required this.emptySubtitle,
@@ -24,7 +24,11 @@ class GroupFeed extends ConsumerWidget {
   });
 
   final AsyncValue<List<GroupPostModel>> postsAsync;
-  final AsyncValue<bool> canPostAsync;
+
+  /// Whether the current user can create a post in this feed.
+  /// Synchronous — resolved from local role state (no async loading).
+  final bool canPost;
+
   final GroupType groupType;
   final String emptyTitle;
   final String emptySubtitle;
@@ -39,7 +43,7 @@ class GroupFeed extends ConsumerWidget {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(message: e.toString()),
       data: (posts) {
-        final canPost = !readOnly && (canPostAsync.value ?? false);
+        final showPost = !readOnly && canPost;
         return Stack(
           children: [
             posts.isEmpty
@@ -68,7 +72,7 @@ class GroupFeed extends ConsumerWidget {
                       return GroupPostCard(post: post);
                     },
                   ),
-            if (canPost)
+            if (showPost)
               Positioned(
                 right: 16,
                 bottom: 24,

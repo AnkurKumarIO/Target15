@@ -22,6 +22,7 @@ import '../../features/notifications/presentation/screens/notifications_screen.d
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/profile/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/roles/presentation/role_provider.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../supabase/supabase_client.dart';
@@ -32,6 +33,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final profileAsync = ref.watch(currentProfileProvider);
   final authRepo = ref.watch(authRepositoryProvider);
   final devAuthListenable = ref.watch(devAuthListenableProvider);
+  // Watch roles so the router refreshes when role assignments change.
+  final rolesState = ref.watch(currentUserRolesProvider).value;
 
   return GoRouter(
     initialLocation: AppRoutes.mainPage,
@@ -82,6 +85,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           profile.isOnboarded &&
           currentLoc == AppRoutes.onboarding) {
         return AppRoutes.mainPage;
+      }
+
+      // 6. Route-level role guards
+      //    Roles may still be loading (null) right after login — allow
+      //    navigation to proceed in that case; each screen handles its own
+      //    empty state. We only redirect when we have confirmed role data
+      //    and the user definitively lacks permission.
+      if (rolesState != null) {
+        // /council/approvals — Student Council and admin only.
+        // DR/ADR govern their own dept channels; they do NOT review campus feed posts.
+        if (currentLoc == AppRoutes.councilApprovals &&
+            !rolesState.isCouncilMember) {
+          return AppRoutes.mainPage;
+        }
+
+        // /adoption — anyone with adoption tracking permission:
+        // SC, admin, DR/ADR, CR.
+        if (currentLoc == AppRoutes.adoptionDashboard &&
+            !rolesState.canTrackAdoption) {
+          return AppRoutes.mainPage;
+        }
       }
 
       return null;

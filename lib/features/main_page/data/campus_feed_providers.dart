@@ -181,10 +181,21 @@ final List<PostChangeModel> _devPostChanges = [
 
 // --- Feed Providers -----------------------------------------------------------
 
+/// True if the current user can see the campus feed approvals panel.
+/// Includes SC members AND dept DR/ADR (all trusted campus posters).
 final isCouncilMemberProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true; // dev user can test council flow
   final rolesState = ref.watch(currentUserRolesProvider).value;
   return rolesState?.isCouncilMember ?? false;
+});
+
+/// True if the current user is a trusted poster on the campus feed
+/// (SC and admin only — posts auto-approved, can access approvals panel).
+/// DR/ADR are NOT trusted campus posters; they govern their own dept channels.
+final isTrustedCampusPosterProvider = Provider<bool>((ref) {
+  if (ref.watch(devModeProvider)) return true;
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  return rolesState?.isTrustedCampusPoster ?? false;
 });
 
 List<CampusPostModel> _mergedDevPosts(Ref ref) {

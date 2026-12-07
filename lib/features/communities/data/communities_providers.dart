@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../domain/club_model.dart';
 import '../domain/group_post_model.dart';
 import 'communities_repository.dart';
@@ -254,38 +255,78 @@ final clubPostsProvider = FutureProvider.family<List<GroupPostModel>, String>((r
 });
 
 // --- Can-post providers -------------------------------------------------------
+// All checks are resolved from local UserRolesState (live Realtime stream) —
+// no async RPC call needed. This is faster and consistent with the DB state.
+//
+// Governance rule (matches DB RLS / can_post_to_group function):
+//   club        → club member with can_post = true (checked via RPC, club_members table)
+//   class       → CR of that class (dept_council_members post='cr' OR user_roles year-1)
+//   department  → any dept council member with can_post = true for that dept
+//   tnp         → TNP Rep of any dept (post='tnp_rep', can_post = true)
+//   sports      → Sports Sec of any dept (post='sports_secretary', can_post = true)
+//   intramural  → Sports Sec of any dept (same as sports)
+//
+// SC is intentionally excluded from all group-channel checks.
+// SC governs the common campus feed (posts table) only.
 
-final canPostClassProvider = FutureProvider<bool>((ref) async {
-  if (ref.watch(devModeProvider)) return true; // dev user is CR
+/// Can the current user post to their own class's group feed?
+/// True for: admin, CR of that class (year 2–5 via dept council, year 1 via user_roles).
+final canPostClassProvider = Provider<bool>((ref) {
+  if (ref.watch(devModeProvider)) return true;
+  final rolesState = ref.watch(currentUserRolesProvider).value;
   final profile = ref.watch(currentProfileProvider).value;
-  if (profile == null) return false;
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(
-    GroupType.classGroup,
-    scopeId: profile.classId,
-  );
+  if (rolesState == null || profile == null) return false;
+  return rolesState.isCrOf(profile.classId);
 });
 
-final canPostDeptProvider = FutureProvider<bool>((ref) async {
+/// Can the current user post to their department's group feed?
+/// True for: admin, or any dept council member with can_post = true for that dept.
+final canPostDeptProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(GroupType.department);
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final profile = ref.watch(currentProfileProvider).value;
+  if (rolesState == null || profile == null) return false;
+  return rolesState.canPostToDept(profile.departmentId);
 });
 
-final canPostTnpProvider = FutureProvider<bool>((ref) async {
+/// Can the current user post to the TNP channel?
+/// True for: admin, or TNP Rep of any dept.
+final canPostTnpProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(GroupType.tnp);
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  if (rolesState == null) return false;
+  return rolesState.isTnpRep;
 });
 
-final canPostSportsProvider = FutureProvider<bool>((ref) async {
+/// Can the current user post to the sports channel?
+/// True for: admin, or Sports Secretary of any dept.
+final canPostSportsProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(GroupType.sports);
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  if (rolesState == null) return false;
+  return rolesState.isSportsSec;
 });
 
-final canPostIntramuralProvider = FutureProvider<bool>((ref) async {
+/// Can the current user post to the intramural channel?
+/// Same rule as sports.
+final canPostIntramuralProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(GroupType.intramural);
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  if (rolesState == null) return false;
+  return rolesState.isSportsSec;
 });
 
+/// Can the current user post to a specific club's feed?
+/// Club posting rights (can_post flag) live in the club_members table, not in
+/// UserRolesState — we still need an RPC for this one because UserRolesState
+/// does not cache per-club can_post flags.
 final canPostClubProvider = FutureProvider.family<bool, String>((ref, clubId) async {
   if (ref.watch(devModeProvider)) return true;
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(GroupType.club, scopeId: clubId);
+  // Fast-path: admin always can
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  if (rolesState?.isAdmin ?? false) return true;
+  return ref.watch(communitiesRepositoryProvider).canPostToGroup(
+    GroupType.club,
+    scopeId: clubId,
+  );
 });

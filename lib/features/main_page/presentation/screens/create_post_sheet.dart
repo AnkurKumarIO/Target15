@@ -12,6 +12,7 @@ import 'package:college_buddy/features/communities/data/communities_providers.da
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 
 class CreatePostSheet extends ConsumerStatefulWidget {
   const CreatePostSheet({super.key, this.existingPost});
@@ -188,7 +189,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       final repo = ref.read(campusFeedRepositoryProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
-      final isCouncil = ref.read(isCouncilMemberProvider);
+      // SC and admin auto-approve; everyone else (including DR/ADR) lands pending.
+      final isTrusted = ref.read(currentUserRolesProvider).value?.isTrustedCampusPoster ?? false;
 
       if (widget.existingPost != null) {
         // Edit existing post
@@ -217,7 +219,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
         ref.invalidate(postChangesProvider(updated.id));
       } else {
         // Create new post
-        final initialStatus = isCouncil ? PostStatus.approved : PostStatus.pending;
+        final initialStatus = isTrusted ? PostStatus.approved : PostStatus.pending;
         final newPost = CampusPostModel(
           id: isDev ? 'dev-post-${DateTime.now().microsecondsSinceEpoch}' : '',
           authorId: userId,
@@ -233,7 +235,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           attachments: attachments,
           links: List<PostLink>.from(_links),
           status: initialStatus,
-          approvedBy: isCouncil ? userId : null,
+          approvedBy: isTrusted ? userId : null,
           createdAt: DateTime.now(),
         );
 
@@ -257,8 +259,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
             content: Text(
               widget.existingPost != null
                   ? 'Post updated successfully'
-                  : (isCouncil
-                      ? 'Post published directly (Council approved)!'
+                  : (isTrusted
+                      ? 'Post published directly!'
                       : 'Post submitted! Awaiting Council approval.'),
             ),
             backgroundColor: AppColors.success,

@@ -80,7 +80,7 @@ class _ClassTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(classPostsProvider(classId));
-    final canPostAsync = ref.watch(canPostClassProvider);
+    final canPost = ref.watch(canPostClassProvider);
     final rolesState = ref.watch(currentUserRolesProvider).value;
     final canTrack = rolesState?.canTrackClassAdoption(classId) ?? true;
 
@@ -101,7 +101,7 @@ class _ClassTab extends ConsumerWidget {
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPostAsync: canPostAsync,
+      canPost: canPost,
       groupType: GroupType.classGroup,
       scopeId: classId,
       emptyTitle: 'No Announcements',
@@ -170,7 +170,7 @@ class _DepartmentTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(departmentPostsProvider(departmentId));
-    final canPostAsync = ref.watch(canPostDeptProvider);
+    final canPost = ref.watch(canPostDeptProvider);
 
     if (departmentId == null) {
       return Center(
@@ -189,7 +189,7 @@ class _DepartmentTab extends ConsumerWidget {
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPostAsync: canPostAsync,
+      canPost: canPost,
       groupType: GroupType.department,
       scopeId: departmentId,
       emptyTitle: 'No Department News',
@@ -211,11 +211,11 @@ class _TnpTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(tnpPostsProvider);
-    final canPostAsync = ref.watch(canPostTnpProvider);
+    final canPost = ref.watch(canPostTnpProvider);
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPostAsync: canPostAsync,
+      canPost: canPost,
       groupType: GroupType.tnp,
       emptyTitle: 'No TNP Notices',
       emptySubtitle: 'Campus recruitment and placement notices will appear here.',
