@@ -184,12 +184,17 @@ class UserRolesState {
   bool canTrackClassAdoption(String? classId) {
     if (isAdmin || isCouncilMember) return true;
     if (classId == null) return false;
-    return isCrOf(classId) ||
-        // DR/ADR of any class in this class's department — resolved by
-        // checking if user is lead of the dept that this class belongs to.
-        // We can't resolve dept from classId here without a DB call, so we
-        // fall back to: does the user have ANY dept lead role?
-        isDeptCouncilLead;
+    // CR of that class (new + legacy paths)
+    if (isCrOf(classId)) return true;
+    // Legacy: old class_dr row scoped to this class
+    if (roles.any((r) =>
+        r.role == AppRole.classDr &&
+        (r.scopeId == classId || r.scopeId == null))) {
+      return true;
+    }
+    // New: dept lead of the department that owns this class
+    // (can't resolve dept from classId without a DB call, so approximate)
+    return isDeptCouncilLead;
   }
 
   /// Does the user have any adoption tracking permission at all?
@@ -197,7 +202,9 @@ class UserRolesState {
       isAdmin ||
       isCouncilMember ||
       isDeptCouncilLead ||
-      isCr;
+      isCr ||
+      // Legacy: old class_dr rows still in user_roles
+      roles.any((r) => r.role == AppRole.classDr || r.role == AppRole.classRep);
 
   // ── Backwards-compat shims (deprecated callers) ─────────────────────────────
 
@@ -205,17 +212,28 @@ class UserRolesState {
   bool isClassRepOf(String? classId) => isCrOf(classId);
 
   /// @deprecated Use [isDeptCouncilLeadOf] instead.
+  /// Kept for backwards compatibility — checks both old user_roles rows
+  /// (classDr with scope_id) and new dept_council_members rows (post='dr'/'adr').
   bool isClassDrOf(String? classId) {
-    // classId ≠ deptId, but we keep the old signature working by checking
-    // if the user is a lead of the department that owns this class.
-    // Because we don't have the department lookup here, we return true if
-    // the user is a lead of ANY department (safe approximation for UI gates).
     if (isAdmin) return true;
+    if (classId == null) return false;
+    // Legacy path: old class_dr rows in user_roles scoped to a class UUID
+    if (roles.any((r) =>
+        r.role == AppRole.classDr &&
+        (r.scopeId == classId || r.scopeId == null))) {
+      return true;
+    }
+    // New path: DR/ADR in dept_council_members (dept-scoped, not class-scoped)
     return isDeptCouncilLead;
   }
 
   /// @deprecated Use [isSportsSec] instead.
-  bool get isSportsSecretary => isSportsSec;
+  /// Kept for backwards compatibility — checks both old user_roles rows
+  /// (sportsSecretary enum value) and new dept_council_members rows.
+  bool get isSportsSecretary =>
+      isAdmin ||
+      roles.any((r) => r.role == AppRole.sportsSecretary) ||
+      deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
 
   // ── Display ─────────────────────────────────────────────────────────────────
 
