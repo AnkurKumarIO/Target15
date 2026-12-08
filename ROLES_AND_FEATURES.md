@@ -406,10 +406,18 @@ VALUES ('<acm-club-uuid>', '<core-user-uuid>', 'core_member', true, false, '<hea
 
 ---
 
-## Role data flow in the app
+## Role login & data flow in the app
 
-1. User signs in → Supabase `auth.users` row created
-2. DB trigger fires → creates `profiles` row + inserts `student` into `user_roles`
+### Login modes (`LoginScreen`)
+- **Student** (default): signs in or registers with `@students.vnit.ac.in` or `@vnit.ac.in` via OTP + password.
+- **Role**: official position holders sign in with a short ID (`a-z`, `0-9`, `-`, `_`) and password via `RoleLoginForm`. `RoleIdMapper` (`lib/features/auth/data/role_id_mapper.dart`) converts `<id>` to `<id>@roles.collegebuddy.vnit` and authenticates through `AuthController.signInWithRoleId` → `AuthRepository.signInWithPassword(..., validateStudentDomain: false)`.
+  - Database trigger `validate_user_email_domain()` (`20261208000001_allow_role_account_domain.sql`) permits `@roles.collegebuddy.vnit` alongside `@students.vnit.ac.in` and `@vnit.ac.in`.
+  - No IDs, passwords, or role lists are hardcoded in Flutter; all permissions still come from the DB tables below.
+
+### Role data flow in the app
+
+1. User signs in → Supabase `authStateChangesProvider` updates `currentUserProvider`
+2. DB trigger fires on signup → creates `profiles` row + inserts `student` into `user_roles` (for provisioned accounts without a row yet, `CurrentProfileNotifier` auto-ensures a `profiles` row on load)
 3. Flutter app starts two Supabase Realtime streams:
    - `user_roles` filtered by `user_id`
    - `department_council_members` filtered by `user_id`

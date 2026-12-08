@@ -55,17 +55,28 @@ final currentProfileProvider =
   final repo = ref.watch(profileRepositoryProvider);
   final user = ref.watch(currentUserProvider);
   final isDev = ref.watch(devModeProvider);
-  return CurrentProfileNotifier(repo, user?.id, isDev: isDev);
+  return CurrentProfileNotifier(
+    repo,
+    user?.id,
+    userEmail: user?.email,
+    isDev: isDev,
+  );
 });
 
 class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
-  CurrentProfileNotifier(this._repository, this._userId, {this.isDev = false})
-      : super(const AsyncValue.loading()) {
+  CurrentProfileNotifier(
+    this._repository,
+    this._userId, {
+    String? userEmail,
+    this.isDev = false,
+  })  : _userEmail = userEmail,
+        super(const AsyncValue.loading()) {
     loadProfile();
   }
 
   final ProfileRepository _repository;
   final String? _userId;
+  final String? _userEmail;
   final bool isDev;
 
   Future<void> loadProfile() async {
@@ -81,9 +92,18 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
 
     state = const AsyncValue.loading();
     try {
-      final profile = await _repository.getProfile(_userId);
+      var profile = await _repository.getProfile(_userId);
+      if (!mounted) return;
+      if (profile == null && _userEmail != null && _userEmail.isNotEmpty) {
+        profile = await _repository.ensureProfile(
+          userId: _userId,
+          email: _userEmail,
+        );
+        if (!mounted) return;
+      }
       state = AsyncValue.data(profile);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -97,15 +117,18 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     DepartmentModel? department,
     ClassModel? classModel,
   }) async {
-    final current = state.value;
-    if (current == null) return false;
+    final baseProfile = state.value ??
+        (_userId != null
+            ? ProfileModel(id: _userId, email: _userEmail ?? '')
+            : null);
+    if (baseProfile == null) return false;
 
     if (isDev) {
       final resolvedDepartment = department ??
           devDepartments.where((d) => d.id == departmentId).firstOrNull;
       final resolvedClass = classModel ??
           devClasses.where((c) => c.id == classId).firstOrNull;
-      final updated = current.copyWith(
+      final updated = baseProfile.copyWith(
         fullName: fullName,
         rollNo: rollNo,
         departmentId: departmentId,
@@ -115,13 +138,14 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
         department: resolvedDepartment,
         classModel: resolvedClass,
       );
+      if (!mounted) return false;
       state = AsyncValue.data(updated);
       return true;
     }
 
     try {
       final updated = await _repository.updateProfile(
-        current.copyWith(
+        baseProfile.copyWith(
           fullName: fullName,
           rollNo: rollNo,
           departmentId: departmentId,
@@ -130,6 +154,7 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
           isOnboarded: true,
         ),
       );
+      if (!mounted) return false;
       state = AsyncValue.data(updated);
       return true;
     } catch (_) {

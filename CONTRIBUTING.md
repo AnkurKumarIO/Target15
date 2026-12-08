@@ -11,6 +11,8 @@ Welcome to the **College Buddy** engineering team! This guide explains the repos
 3. **No Secrets in Code:** Never commit `.env` files, Supabase `service_role` keys, or sensitive API keys. Use `AppEnv` and `.env.example`.
 4. **Shared Tokens Only:** Do NOT hardcode colors or arbitrary padding numbers. Always import `package:college_buddy/core/constants/design_tokens.dart`.
 5. **No Ad-Hoc Packages:** Consult the tech lead before adding any dependency outside the approved stack (`flutter_riverpod`, `go_router`, `supabase_flutter`, `flutter_dotenv`).
+6. **Explicit Foreign-Key Hints in PostgREST:** When embedding `profiles(...)` (or any table with multiple FKs or M2M join tables like `posts` or `club_members`), always specify the FK constraint name (e.g., `profiles!posts_author_id_fkey(full_name)` or `profiles!club_members_user_id_fkey!inner(full_name)`) to prevent `PGRST201` ambiguity errors.
+7. **Role Login Separation:** Official role accounts sign in via `RoleLoginForm` → `AuthController.signInWithRoleId` → `RoleIdMapper` (`@roles.collegebuddy.vnit`). Never hardcode role IDs, passwords, or role lists in Dart, and never log or print passwords or mapped role emails.
 
 ---
 
@@ -93,6 +95,7 @@ RoleGate(
 1. Add the path constant to `lib/core/router/app_routes.dart`:
    ```dart
    static const String postDetails = '/post/:id';
+   static const String editProfile = '/profile/edit';
    ```
 2. Add the `GoRoute` in `lib/core/router/app_router.dart`:
    ```dart

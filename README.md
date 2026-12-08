@@ -68,7 +68,7 @@ lib/
 │
 ├── features/
 │   ├── adoption/         # Class adoption dashboard (CR / DR / Council)
-│   ├── auth/             # OTP login, password creation, sign-out
+│   ├── auth/             # Student OTP/password & Role ID login, password creation, sign-out
 │   ├── communities/      # Clubs, Academics (Class / Dept / TNP), Sports, Intramural
 │   ├── main_page/        # Campus feed, Council approvals, My Posts, Event detail
 │   ├── notifications/    # Notification centre
@@ -81,7 +81,7 @@ lib/
 └── main.dart             # App bootstrap (env → supabase → runApp)
 
 supabase/
-├── migrations/           # 12 ordered SQL migration files
+├── migrations/           # 15 ordered SQL migration files
 └── seed.sql              # Dev seed data (departments, classes, clubs, test users)
 ```
 
@@ -214,6 +214,8 @@ supabase/migrations/20261201000001_media_attachments_links.sql
 supabase/migrations/20261206000001_department_council_members.sql
 supabase/migrations/20261206000002_dept_council_helpers.sql
 supabase/migrations/20261206000003_group_posts_rls_update.sql
+supabase/migrations/20261206000004_app_releases.sql
+supabase/migrations/20261208000001_allow_role_account_domain.sql
 ```
 
 ### 4. Seed dev data
@@ -224,7 +226,14 @@ Run `supabase/seed.sql` to populate:
 - 5 active clubs (ACM VNIT, IEEE, E-Cell, Octaves, Halla Bol)
 - Test users with admin, council, CR, sports_secretary, and student roles
 
-### 5. Dev mode login
+### 5. Role Login (Official Position Holders)
+
+The login screen provides a **Student / Role** toggle:
+- **Student** (default): signs in or registers with `@students.vnit.ac.in` / `@vnit.ac.in` via OTP + password.
+- **Role**: allows official position holders (Admin, Student Council, Club Heads, CRs, DRs, ADRs, TNP Reps, Sports Secretaries) to sign in with an assigned ID and password. `RoleIdMapper` normalizes the ID (`a-z`, `0-9`, `-`, `_`) to `<id>@roles.collegebuddy.vnit` and authenticates via Supabase `signInWithPassword`. Roles and permissions are still read dynamically from Supabase (`user_roles`, `department_council_members`, `club_members`) and enforced by RLS—nothing is hardcoded in Flutter.
+- **Profile & Editing**: both Student and Role accounts can view and update their academic details via `/profile` and `/profile/edit` (missing `profiles` rows are auto-created on first load if needed).
+
+### 6. Dev mode login
 
 The app has a built-in dev bypass. Use these credentials on the login screen:
 
@@ -256,6 +265,9 @@ flutter analyze          # Static analysis
 
 Tests cover:
 - `UserRolesState` permission helpers
+- `RoleIdMapper` normalization/validation & Role vs. Student sign-in isolation
+- Role login UI states (loading, generic error, connection error)
+- Profile loading/ensuring on Supabase auth state changes and `/profile/edit` flow
 - Route redirect logic (unauthenticated → login, pre-onboarding → onboarding)
 - Role-gated widget rendering via `RoleGate`
 

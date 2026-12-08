@@ -94,20 +94,26 @@ class AuthRepository {
 
   // ─── Sign In Flow: Email + Password ───
   /// Signs in a returning user with email and password.
+  /// When [validateStudentDomain] is true (default), enforces student/VNIT
+  /// email domain rules and dev-bypass credentials.
   Future<AuthResponse?> signInWithPassword({
     required String email,
     required String password,
+    bool validateStudentDomain = true,
   }) async {
-    // Check if dev credentials were used
-    if (email.trim().toLowerCase() == devUserEmail.toLowerCase() &&
+    // Check if dev credentials were used (Student sign-in only)
+    if (validateStudentDomain &&
+        email.trim().toLowerCase() == devUserEmail.toLowerCase() &&
         password == devUserPassword) {
       devLogin();
       return null;
     }
 
-    final validationError = Validators.validateCollegeEmail(email);
-    if (validationError != null) {
-      throw FormatException(validationError);
+    if (validateStudentDomain) {
+      final validationError = Validators.validateCollegeEmail(email);
+      if (validationError != null) {
+        throw FormatException(validationError);
+      }
     }
 
     return await _supabase.auth.signInWithPassword(

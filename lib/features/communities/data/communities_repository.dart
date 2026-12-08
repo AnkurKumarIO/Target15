@@ -94,7 +94,7 @@ class CommunitiesRepository {
   Future<String?> getClubHeadName(String clubId) async {
     final resp = await _supabase
         .from('club_members')
-        .select('profiles!inner(full_name)')
+        .select('profiles!club_members_user_id_fkey!inner(full_name)')
         .eq('club_id', clubId)
         .eq('role', 'head')
         .maybeSingle();

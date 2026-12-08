@@ -19,6 +19,7 @@ final currentUserProvider = Provider<User?>((ref) {
   if (ref.watch(devModeProvider)) {
     return devUser;
   }
+  ref.watch(authStateChangesProvider);
   final client = ref.watch(supabaseClientProvider);
   return client.auth.currentUser;
 });

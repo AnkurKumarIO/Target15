@@ -27,10 +27,10 @@
 
 Before sharing the APK with the general student body, ensure the following steps are completed:
 
-- [ ] **Apply All Database Migrations:** Run all 9 SQL migrations in your live Supabase project.
+- [ ] **Apply All Database Migrations:** Run all 15 SQL migrations in your live Supabase project.
 - [ ] **Configure Storage Buckets:** Create `lost-found-images`, `posters`, `communities`, and `app-releases` in Supabase Storage with public read access.
 - [ ] **Custom SMTP Setup:** Connect VNIT / Google Workspace SMTP on Supabase to prevent the default 3 emails/hour rate limit.
-- [ ] **Dual Domain Support:** Confirm both `@students.vnit.ac.in` and `@vnit.ac.in` are permitted in auth validators and database triggers.
+- [ ] **Allowed Auth Domains:** Confirm `@students.vnit.ac.in`, `@vnit.ac.in`, and `@roles.collegebuddy.vnit` (for Role-holder accounts) are permitted in the `validate_user_email_domain()` trigger (`20261208000001_allow_role_account_domain.sql`).
 - [ ] **Seed Council & DR Roles:** Assign initial Council (14 members) and CR/DR roles in `public.user_roles`.
 - [ ] **Android App Icons & Permissions:** Ensure camera, internet, and storage permissions are set in `AndroidManifest.xml`.
 - [ ] **Build Release Signed APK:** Compile a release-mode APK signed with a production keystore.
@@ -150,8 +150,20 @@ build/app/outputs/flutter-apk/app-release.apk
 7. `supabase/migrations/20261017000001_campus_posts_and_approvals.sql`
 8. `supabase/migrations/20261018000001_campus_notifications.sql`
 9. `supabase/migrations/20261019000001_class_dr_and_adoption.sql`
+10. `supabase/migrations/20261201000001_media_attachments_links.sql`
+11. `supabase/migrations/20261206000001_department_council_members.sql`
+12. `supabase/migrations/20261206000002_dept_council_helpers.sql`
+13. `supabase/migrations/20261206000003_group_posts_rls_update.sql`
+14. `supabase/migrations/20261206000004_app_releases.sql`
+15. `supabase/migrations/20261208000001_allow_role_account_domain.sql`
 
-### B. Configure Custom SMTP Email Provider
+### B. Provisioning Role-Holder Login Accounts
+Official position holders can log in via the **Role** tab on the login screen using an assigned short ID and password:
+1. Ensure `20261208000001_allow_role_account_domain.sql` has been applied so `auth.users` accepts `@roles.collegebuddy.vnit`.
+2. Create the user in **Supabase Dashboard → Authentication → Users** with email `<id>@roles.collegebuddy.vnit` and a password (or via Admin API). The app maps the typed ID via `RoleIdMapper` (`roles.collegebuddy.vnit`).
+3. Assign their position rows in `public.user_roles`, `public.department_council_members`, and/or `public.club_members`.
+
+### C. Configure Custom SMTP Email Provider
 
 By default, Supabase caps OTP sign-up emails at **3 emails per hour**. For a campus rollout of 5,000+ students, you must configure a custom SMTP server:
 1. Open **Supabase Dashboard** → **Project Settings** → **Authentication**.

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/theme/app_theme.dart';
+import 'package:college_buddy/features/auth/data/role_id_mapper.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:college_buddy/features/auth/presentation/widgets/role_login_form.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +42,7 @@ void main() {
   }
 
   testWidgets(
-      'LoginScreen defaults to Student, toggles to Role form, validates, and shows SnackBar',
+      'LoginScreen defaults to Student, toggles to Role form, validates, and preserves Student text',
       (tester) async {
     await tester.pumpWidget(buildLoginApp());
     await tester.pumpAndSettle();
@@ -75,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(passwordFieldFinder).obscureText, isFalse);
 
-    // Empty submit fails validation and does not show SnackBar
+    // Empty submit fails validation
     final loginBtn = find.widgetWithText(FilledButton, 'Login');
     await tester.ensureVisible(loginBtn);
     await tester.tap(loginBtn);
@@ -83,19 +86,29 @@ void main() {
 
     expect(find.text('ID is required'), findsOneWidget);
     expect(find.text('Password is required'), findsOneWidget);
-    expect(find.text('Role login coming soon'), findsNothing);
 
-    // Non-empty submit shows "Role login coming soon" SnackBar
+    // Invalid ID character fails validation without calling Supabase
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Enter your ID'),
-      'sample-id',
+      'bad@id',
     );
     await tester.enterText(passwordFieldFinder, 'sample-pass');
     await tester.ensureVisible(loginBtn);
     await tester.tap(loginBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Role login coming soon'), findsOneWidget);
+    expect(
+      find.text(
+        'ID can only contain letters, digits, hyphens (-), and underscores (_)',
+      ),
+      findsOneWidget,
+    );
+    verifyNever(
+      () => mockAuth.signInWithPassword(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
+      ),
+    );
 
     // Switch back to Student -> restores Student form and typed email
     await tester.tap(find.text('Student'));
@@ -107,8 +120,85 @@ void main() {
     // Switch back to Role -> nothing sensitive preserved
     await tester.tap(find.text('Role'));
     await tester.pumpAndSettle();
-    expect(find.text('sample-id'), findsNothing);
+    expect(find.text('bad@id'), findsNothing);
     expect(find.text('sample-pass'), findsNothing);
+  });
+
+  testWidgets(
+      'RoleLoginForm shows loading/disabled state during auth and generic error on failure',
+      (tester) async {
+    final completer = Completer<AuthResponse>();
+    when(
+      () => mockAuth.signInWithPassword(
+        email: 'sample_01@${RoleIdMapper.roleDomain}',
+        password: 'wrong-password',
+      ),
+    ).thenAnswer((_) => completer.future);
+
+    await tester.pumpWidget(buildLoginApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Role'));
+    await tester.pumpAndSettle();
+
+    final idFieldFinder = find.widgetWithText(TextField, 'Enter your ID');
+    final passwordFieldFinder =
+        find.widgetWithText(TextField, 'Enter your password');
+    final loginBtn = find.byType(FilledButton);
+
+    await tester.enterText(idFieldFinder, '  Sample_01  ');
+    await tester.enterText(passwordFieldFinder, 'wrong-password');
+    await tester.ensureVisible(loginBtn);
+    await tester.tap(loginBtn);
+    await tester.pump();
+
+    // Loading state: spinner shown, button & fields disabled
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.widget<FilledButton>(loginBtn).onPressed, isNull);
+    expect(tester.widget<TextField>(idFieldFinder).enabled, isFalse);
+    expect(tester.widget<TextField>(passwordFieldFinder).enabled, isFalse);
+
+    // Complete with AuthException -> generic "Invalid ID or password"
+    completer.completeError(const AuthException('User not found'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Invalid ID or password'), findsOneWidget);
+    expect(find.text('User not found'), findsNothing);
+    expect(tester.widget<TextField>(idFieldFinder).enabled, isTrue);
+    expect(tester.widget<TextField>(passwordFieldFinder).enabled, isTrue);
+  });
+
+  testWidgets('RoleLoginForm shows connection message on network error',
+      (tester) async {
+    when(
+      () => mockAuth.signInWithPassword(
+        email: 'sample_02@${RoleIdMapper.roleDomain}',
+        password: 'sample-password',
+      ),
+    ).thenThrow(AuthRetryableFetchException(message: 'Failed to fetch'));
+
+    await tester.pumpWidget(buildLoginApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Role'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Enter your ID'),
+      'sample_02',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Enter your password'),
+      'sample-password',
+    );
+
+    final loginBtn = find.byType(FilledButton);
+    await tester.ensureVisible(loginBtn);
+    await tester.tap(loginBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Check your connection'), findsOneWidget);
+    expect(find.text('Invalid ID or password'), findsNothing);
   });
 
   testWidgets('LoginScreen and RoleLoginForm render cleanly in dark theme',

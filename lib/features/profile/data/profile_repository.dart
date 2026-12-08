@@ -27,12 +27,36 @@ class ProfileRepository {
     return ProfileModel.fromJson(response);
   }
 
-  /// Update current user profile
+  /// Ensures a profile row exists for [userId], creating it if missing.
+  Future<ProfileModel?> ensureProfile({
+    required String userId,
+    required String email,
+  }) async {
+    final existing = await getProfile(userId);
+    if (existing != null) return existing;
+
+    await _supabase.from('profiles').upsert(
+      {
+        'id': userId,
+        'email': email,
+        'is_onboarded': false,
+      },
+      onConflict: 'id',
+      ignoreDuplicates: true,
+    );
+    return getProfile(userId);
+  }
+
+  /// Update current user profile (upserts so accounts without a prior row still save).
   Future<ProfileModel> updateProfile(ProfileModel profile) async {
+    final payload = {
+      ...profile.toUpdateJson(),
+      'id': profile.id,
+      'email': profile.email,
+    };
     final response = await _supabase
         .from('profiles')
-        .update(profile.toUpdateJson())
-        .eq('id', profile.id)
+        .upsert(payload, onConflict: 'id')
         .select('*, departments(*), classes(*)')
         .single();
 

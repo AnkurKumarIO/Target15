@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
+import '../../data/role_id_mapper.dart';
+import '../auth_controller.dart';
 
-/// Login form for official position holders (Step 1 UI placeholder).
-class RoleLoginForm extends StatefulWidget {
+/// Login form for official position holders.
+class RoleLoginForm extends ConsumerStatefulWidget {
   const RoleLoginForm({super.key});
 
   @override
-  State<RoleLoginForm> createState() => _RoleLoginFormState();
+  ConsumerState<RoleLoginForm> createState() => _RoleLoginFormState();
 }
 
-class _RoleLoginFormState extends State<RoleLoginForm> {
+class _RoleLoginFormState extends ConsumerState<RoleLoginForm> {
   final _formKey = GlobalKey<FormState>();
   final _idController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -25,19 +28,28 @@ class _RoleLoginFormState extends State<RoleLoginForm> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (ref.read(authControllerProvider).isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
-    // TODO: Authenticate official position holder using _idController.text.trim() and _passwordController.text in the next step.
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signInWithRoleId(_idController.text, _passwordController.text);
+
+    if (!mounted || success) return;
+
+    final error = ref.read(authControllerProvider).error;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Role login coming soon'),
+      SnackBar(
+        content: Text(AuthController.roleLoginErrorMessage(error)),
+        backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = ref.watch(authControllerProvider).isLoading;
     final theme = Theme.of(context);
     final infoColor = AppColors.adaptiveInfo(theme.brightness);
 
@@ -76,8 +88,9 @@ class _RoleLoginFormState extends State<RoleLoginForm> {
             label: 'Enter ID',
             hint: 'Enter your ID',
             prefixIcon: const Icon(Icons.badge_outlined),
+            enabled: !isLoading,
             textInputAction: TextInputAction.next,
-            validator: (v) => Validators.validateRequired(v, 'ID'),
+            validator: RoleIdMapper.validate,
           ),
           AppSpacing.gapH16,
           AppTextField(
@@ -86,6 +99,7 @@ class _RoleLoginFormState extends State<RoleLoginForm> {
             hint: 'Enter your password',
             prefixIcon: const Icon(Icons.lock_outline),
             obscureText: _obscurePassword,
+            enabled: !isLoading,
             textInputAction: TextInputAction.done,
             suffixIcon: IconButton(
               icon: Icon(
@@ -93,8 +107,9 @@ class _RoleLoginFormState extends State<RoleLoginForm> {
                     ? Icons.visibility_off_outlined
                     : Icons.visibility_outlined,
               ),
-              onPressed: () =>
-                  setState(() => _obscurePassword = !_obscurePassword),
+              onPressed: isLoading
+                  ? null
+                  : () => setState(() => _obscurePassword = !_obscurePassword),
             ),
             validator: (v) => Validators.validateRequired(v, 'Password'),
             onFieldSubmitted: (_) => _handleLogin(),
@@ -102,6 +117,7 @@ class _RoleLoginFormState extends State<RoleLoginForm> {
           AppSpacing.gapH20,
           AppButton(
             label: 'Login',
+            isLoading: isLoading,
             icon: const Icon(Icons.login_rounded),
             onPressed: _handleLogin,
           ),

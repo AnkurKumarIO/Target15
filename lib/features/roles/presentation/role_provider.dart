@@ -274,7 +274,7 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
   }
 
   final supabase = ref.watch(supabaseClientProvider);
-  final user = supabase.auth.currentUser;
+  final user = ref.watch(currentUserProvider);
 
   if (user == null) {
     return Stream.value(const UserRolesState.empty());

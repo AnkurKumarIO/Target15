@@ -22,7 +22,9 @@ class CampusFeedRepository {
   }) async {
     var query = _supabase
         .from('posts')
-        .select('*, clubs(name), profiles(full_name), rsvps(user_id)')
+        .select(
+          '*, clubs(name), profiles!posts_author_id_fkey(full_name), rsvps(user_id)',
+        )
         .eq('status', 'approved');
 
     if (clubId != null && clubId.isNotEmpty) {
@@ -56,7 +58,9 @@ class CampusFeedRepository {
   Future<List<CampusPostModel>> getMyPosts(String userId) async {
     final resp = await _supabase
         .from('posts')
-        .select('*, clubs(name), profiles(full_name), rsvps(user_id)')
+        .select(
+          '*, clubs(name), profiles!posts_author_id_fkey(full_name), rsvps(user_id)',
+        )
         .eq('author_id', userId)
         .order('created_at', ascending: false);
 
@@ -70,7 +74,7 @@ class CampusFeedRepository {
   Future<List<CampusPostModel>> getPendingApprovals() async {
     final resp = await _supabase
         .from('posts')
-        .select('*, clubs(name), profiles(full_name)')
+        .select('*, clubs(name), profiles!posts_author_id_fkey(full_name)')
         .eq('status', 'pending')
         .order('created_at', ascending: false);
 
@@ -84,7 +88,9 @@ class CampusFeedRepository {
   Future<CampusPostModel> getPostDetails(String postId, {String? currentUserId}) async {
     final resp = await _supabase
         .from('posts')
-        .select('*, clubs(name), profiles(full_name), rsvps(user_id)')
+        .select(
+          '*, clubs(name), profiles!posts_author_id_fkey(full_name), rsvps(user_id)',
+        )
         .eq('id', postId)
         .single();
 
@@ -114,7 +120,7 @@ class CampusFeedRepository {
     final resp = await _supabase
         .from('posts')
         .insert(post.toInsertJson())
-        .select('*, clubs(name), profiles(full_name)')
+        .select('*, clubs(name), profiles!posts_author_id_fkey(full_name)')
         .single();
 
     return CampusPostModel.fromJson(resp);
@@ -126,7 +132,7 @@ class CampusFeedRepository {
         .from('posts')
         .update(post.toUpdateJson())
         .eq('id', post.id)
-        .select('*, clubs(name), profiles(full_name)')
+        .select('*, clubs(name), profiles!posts_author_id_fkey(full_name)')
         .single();
 
     return CampusPostModel.fromJson(resp);
