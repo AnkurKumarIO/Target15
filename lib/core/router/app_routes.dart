@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   static const String postDetail = '/post/:id';
   static const String myPosts = '/my-posts';
   static const String councilApprovals = '/council/approvals';
+  static const String councilDashboard  = '/council/dashboard';
   static const String notifications = '/notifications';
   static const String adoptionDashboard = '/adoption';
 }
