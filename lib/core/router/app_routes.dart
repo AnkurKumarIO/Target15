@@ -15,7 +15,9 @@ abstract final class AppRoutes {
   static const String lostFoundCreate = '/lost-found/create';
   static const String postDetail = '/post/:id';
   static const String myPosts = '/my-posts';
-  static const String councilApprovals = '/council/approvals';
-  static const String notifications = '/notifications';
+  static const String councilApprovals  = '/council/approvals';
+  static const String councilDashboard  = '/council/dashboard';
+  static const String adminDashboard    = '/admin';
+  static const String notifications     = '/notifications';
   static const String adoptionDashboard = '/adoption';
 }

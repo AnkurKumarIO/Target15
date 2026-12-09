@@ -26,6 +26,8 @@ import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/roles/presentation/role_provider.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
+import '../../features/council/presentation/screens/council_dashboard_screen.dart';
+import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../supabase/supabase_client.dart';
 import 'app_routes.dart';
 
@@ -69,6 +71,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
+        // Admins go to admin console; SC members to council dashboard; everyone else to campus feed
+        if (rolesState != null && rolesState.isAdmin) {
+          return AppRoutes.adminDashboard;
+        }
+        if (rolesState != null && rolesState.isCouncilMember) {
+          return AppRoutes.councilDashboard;
+        }
         return AppRoutes.mainPage;
       }
 
@@ -100,6 +109,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       //    empty state. We only redirect when we have confirmed role data
       //    and the user definitively lacks permission.
       if (rolesState != null) {
+        // /admin — admin only
+        if (currentLoc == AppRoutes.adminDashboard && !rolesState.isAdmin) {
+          return AppRoutes.mainPage;
+        }
+
+        // /council/dashboard — SC and admin only
+        if (currentLoc == AppRoutes.councilDashboard &&
+            !rolesState.isCouncilMember) {
+          return AppRoutes.mainPage;
+        }
+
         // /council/approvals — Student Council and admin only.
         // DR/ADR govern their own dept channels; they do NOT review campus feed posts.
         if (currentLoc == AppRoutes.councilApprovals &&
@@ -169,6 +189,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.councilApprovals,
         builder: (context, state) => const CouncilApprovalsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.councilDashboard,
+        builder: (context, state) => const CouncilDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminDashboard,
+        builder: (context, state) => const AdminDashboardScreen(),
       ),
       GoRoute(
         path: AppRoutes.notifications,
@@ -246,6 +274,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
           (dynamic _) => notifyListeners(),
         );
     ref.listen<bool>(devModeProvider, (_, __) => notifyListeners());
+    ref.listen<DevPreviewRole>(devRoleProvider, (_, __) => notifyListeners());
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,
       (prev, next) {

@@ -17,9 +17,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -68,14 +70,34 @@ jobs:
           path: college-buddy-latest.apk
           retention-days: 30
 
-      - name: Update Latest GitHub Release
+      - name: Configure git identity
+        run: |
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+
+      - name: Delete old latest tag if exists
+        run: |
+          git tag -d latest 2>/dev/null || true
+          git push origin :refs/tags/latest 2>/dev/null || true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag this commit as latest
+        run: |
+          git tag latest
+          git push origin latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: College Buddy Latest APK
+          name: "College Buddy Latest APK"
           body: |
-            Automatically built from `main` commit `${{ github.sha }}`.
-            Download `college-buddy-latest.apk` below to install the latest version on Android.
+            Built from commit `${{ github.sha }}` on `${{ github.ref_name }}`.
+            Download `college-buddy-latest.apk` to install the latest version on Android.
           files: college-buddy-latest.apk
-          prerelease: false
           make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

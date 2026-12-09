@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/theme/theme_provider.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import '../../../auth/presentation/auth_controller.dart';
@@ -136,6 +137,28 @@ class SettingsScreen extends ConsumerWidget {
                       subtitle: const Text('Track logins & WhatsApp reminders'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/adoption'),
+                    ),
+                  ],
+                  if (rolesAsync.value?.isAdmin ?? false) ...[
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.admin_panel_settings_outlined,
+                        color: AppColors.danger,
+                      ),
+                      title: const Text(
+                        'Admin Console',
+                        style: TextStyle(
+                          color: AppColors.danger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: const Text(
+                          'Users, structure, settings, releases'),
+                      trailing: const Icon(Icons.chevron_right,
+                          color: AppColors.danger),
+                      onTap: () => context.go(AppRoutes.adminDashboard),
                     ),
                   ],
                 ],

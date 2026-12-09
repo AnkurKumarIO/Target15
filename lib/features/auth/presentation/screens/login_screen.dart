@@ -9,8 +9,6 @@ import 'package:college_buddy/core/widgets/app_text_field.dart';
 import '../auth_controller.dart';
 import '../widgets/role_login_form.dart';
 
-enum _LoginMode { student, role }
-
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -21,7 +19,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  _LoginMode _loginMode = _LoginMode.student;
 
   // Sign In fields
   final _signInFormKey = GlobalKey<FormState>();
@@ -32,6 +29,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   // Sign Up fields
   final _signUpFormKey = GlobalKey<FormState>();
   final _signUpEmailController = TextEditingController();
+
+  // Admin panel visibility
+  bool _showAdminLogin = false;
 
   @override
   void initState() {
@@ -48,13 +48,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.dispose();
   }
 
-  // ─── Sign In Handler ───
+  // ─── Sign In ───────────────────────────────────────────────────────────────
   Future<void> _handleSignIn() async {
     if (!_signInFormKey.currentState!.validate()) return;
 
-    final email = _signInEmailController.text.trim().toLowerCase();
+    final email    = _signInEmailController.text.trim().toLowerCase();
     final password = _signInPasswordController.text;
-    final success = await ref
+    final success  = await ref
         .read(authControllerProvider.notifier)
         .signInWithPassword(email, password);
 
@@ -63,13 +63,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  // ─── Sign Up Handler (sends OTP) ───
+  // ─── Sign Up ───────────────────────────────────────────────────────────────
   Future<void> _handleSignUp() async {
     if (!_signUpFormKey.currentState!.validate()) return;
 
-    final email = _signUpEmailController.text.trim().toLowerCase();
-    final success =
-        await ref.read(authControllerProvider.notifier).sendSignUpOtp(email);
+    final email   = _signUpEmailController.text.trim().toLowerCase();
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .sendSignUpOtp(email);
 
     if (mounted) {
       if (success) {
@@ -80,27 +81,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  // ─── Dev Login Shortcut ───
+  // ─── Dev Login ─────────────────────────────────────────────────────────────
   Future<void> _handleDevLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin();
+    final success =
+        await ref.read(authControllerProvider.notifier).devLogin();
 
-    if (mounted) {
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Logged in with Dev Account (testuser@students.vnit.ac.in)'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      } else {
-        _showErrorSnackBar('Failed to log in with dev account.');
-      }
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content:
+              Text('Logged in with Dev Account (testuser@students.vnit.ac.in)'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else if (mounted) {
+      _showErrorSnackBar('Failed to log in with dev account.');
     }
   }
 
-  // ─── Forgot Password Handler ───
+  // ─── Forgot Password ───────────────────────────────────────────────────────
   Future<void> _handleForgotPassword() async {
     final resetEmailController = TextEditingController(
       text: _signInEmailController.text.trim(),
@@ -110,17 +109,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final emailToReset = await showDialog<String>(
       context: context,
       builder: (dialogCtx) {
-        final dialogTheme = Theme.of(dialogCtx);
-        final colorScheme = dialogTheme.colorScheme;
-        final brightness = dialogTheme.brightness;
+        final dialogTheme  = Theme.of(dialogCtx);
+        final colorScheme  = dialogTheme.colorScheme;
+        final brightness   = dialogTheme.brightness;
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            side: BorderSide(color: AppColors.adaptiveBorder(brightness)),
+            side: BorderSide(
+                color: AppColors.adaptiveBorder(brightness)),
           ),
           title: Text(
             'Reset Password',
-            style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
+            style: TextStyle(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.bold),
           ),
           content: Form(
             key: formKey,
@@ -129,7 +131,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Enter your registered VNIT email. We will send a 6-digit verification code to reset your password.',
+                  'Enter your registered VNIT email. We will send a '
+                  '6-digit verification code to reset your password.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.adaptiveTextSecondary(brightness),
@@ -152,7 +155,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               onPressed: () => Navigator.pop(dialogCtx),
               child: Text(
                 'Cancel',
-                style: TextStyle(color: AppColors.adaptiveTextSecondary(brightness)),
+                style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(brightness)),
               ),
             ),
             ElevatedButton(
@@ -162,7 +166,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               ),
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
-                Navigator.pop(dialogCtx, resetEmailController.text.trim().toLowerCase());
+                Navigator.pop(
+                    dialogCtx,
+                    resetEmailController.text
+                        .trim()
+                        .toLowerCase());
               },
               child: const Text('Send Code'),
             ),
@@ -188,7 +196,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       );
       context.push('/otp?email=${Uri.encodeComponent(emailToReset)}');
     } else {
-      _showErrorSnackBar('Failed to send reset code. Please ensure your email is registered.');
+      _showErrorSnackBar(
+          'Failed to send reset code. Please ensure your email is registered.');
     }
   }
 
@@ -205,15 +214,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
+  // ─── Build ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authControllerProvider);
-    final isLoading = authState.isLoading;
-    final theme = Theme.of(context);
+    final authState  = ref.watch(authControllerProvider);
+    final isLoading  = authState.isLoading;
+    final theme      = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final borderColor = AppColors.adaptiveBorder(brightness);
+    final borderColor   = AppColors.adaptiveBorder(brightness);
 
     return Scaffold(
       body: SafeArea(
@@ -225,6 +235,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // ── Logo ────────────────────────────────────────────────
                   Container(
                     width: 80,
                     height: 80,
@@ -233,7 +244,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                          color: colorScheme.primary.withValues(alpha: 0.14),
+                          color: colorScheme.primary
+                              .withValues(alpha: 0.14),
                           blurRadius: 18,
                           offset: const Offset(0, 8),
                         ),
@@ -259,72 +271,79 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   const SizedBox(height: 6),
                   Text(
                     'VNIT Nagpur Official Campus Portal',
-                    style: AppTextStyles.titleSmall.copyWith(
-                      color: textSecondary,
-                    ),
+                    style: AppTextStyles.titleSmall
+                        .copyWith(color: textSecondary),
                     textAlign: TextAlign.center,
                   ),
                   AppSpacing.gapH24,
-                  _buildModeSelector(colorScheme, borderColor, textSecondary),
-                  AppSpacing.gapH24,
-                  if (_loginMode == _LoginMode.student) ...[
-                    _buildDomainNotice(theme),
-                    const SizedBox(height: 24),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        border: Border.all(color: borderColor),
+
+                  // ── Domain notice ────────────────────────────────────────
+                  _buildDomainNotice(theme),
+                  const SizedBox(height: 24),
+
+                  // ── Sign In / Sign Up tab bar ────────────────────────────
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      border: Border.all(color: borderColor),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: Colors.transparent,
+                      indicator: BoxDecoration(
+                        color: colorScheme.primary,
                         borderRadius:
                             BorderRadius.circular(AppSpacing.radiusMd),
                       ),
-                      child: TabBar(
-                        controller: _tabController,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: Colors.transparent,
-                        indicator: BoxDecoration(
-                          color: colorScheme.primary,
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
-                        ),
-                        labelColor: colorScheme.onPrimary,
-                        unselectedLabelColor: textSecondary,
-                        labelStyle: AppTextStyles.labelLarge,
-                        tabs: const [
-                          Tab(text: 'Sign In'),
-                          Tab(text: 'Sign Up'),
-                        ],
+                      labelColor: colorScheme.onPrimary,
+                      unselectedLabelColor: textSecondary,
+                      labelStyle: AppTextStyles.labelLarge,
+                      tabs: const [
+                        Tab(text: 'Sign In'),
+                        Tab(text: 'Sign Up'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // ── Form body ────────────────────────────────────────────
+                  AnimatedBuilder(
+                    animation: _tabController,
+                    builder: (context, _) {
+                      return _tabController.index == 0
+                          ? _buildSignInForm(isLoading, theme)
+                          : _buildSignUpForm(isLoading, theme);
+                    },
+                  ),
+                  const SizedBox(height: 28),
+
+                  // ── Dev login ────────────────────────────────────────────
+                  OutlinedButton.icon(
+                    onPressed: isLoading ? null : _handleDevLogin,
+                    icon: Icon(Icons.developer_mode,
+                        size: 18, color: colorScheme.onSurface),
+                    label: Text(
+                      'Dev Login (Test Account)',
+                      style:
+                          TextStyle(color: colorScheme.onSurface),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.onSurface,
+                      side: BorderSide(color: borderColor),
+                      backgroundColor: colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    AnimatedBuilder(
-                      animation: _tabController,
-                      builder: (context, _) {
-                        return _tabController.index == 0
-                            ? _buildSignInForm(isLoading, theme)
-                            : _buildSignUpForm(isLoading, theme);
-                      },
-                    ),
-                    const SizedBox(height: 28),
-                    OutlinedButton.icon(
-                      onPressed: isLoading ? null : _handleDevLogin,
-                      icon: Icon(Icons.developer_mode,
-                          size: 18, color: colorScheme.onSurface),
-                      label: Text(
-                        'Dev Login (Test Account)',
-                        style: TextStyle(color: colorScheme.onSurface),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colorScheme.onSurface,
-                        side: BorderSide(color: borderColor),
-                        backgroundColor: colorScheme.surface,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                      ),
-                    ),
-                  ] else
-                    const RoleLoginForm(),
+                  ),
+
+                  // ── Admin / System login (hidden by default) ─────────────
+                  const SizedBox(height: 32),
+                  _buildAdminLoginSection(theme, borderColor, textSecondary),
                 ],
               ),
             ),
@@ -334,50 +353,107 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
-  // ─── Student / Role Selector ───
-  Widget _buildModeSelector(
-    ColorScheme colorScheme,
+  // ─── Admin login section ───────────────────────────────────────────────────
+
+  Widget _buildAdminLoginSection(
+    ThemeData theme,
     Color borderColor,
     Color textSecondary,
   ) {
-    return SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<_LoginMode>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment<_LoginMode>(
-            value: _LoginMode.student,
-            label: Text('Student'),
+    return Column(
+      children: [
+        // Subtle toggle link
+        GestureDetector(
+          onTap: () => setState(() => _showAdminLogin = !_showAdminLogin),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                _showAdminLogin
+                    ? 'Hide system login'
+                    : 'Admin / System login',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: textSecondary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                _showAdminLogin
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_down,
+                size: 14,
+                color: textSecondary,
+              ),
+            ],
           ),
-          ButtonSegment<_LoginMode>(
-            value: _LoginMode.role,
-            label: Text('Role'),
-          ),
-        ],
-        selected: {_loginMode},
-        onSelectionChanged: (selection) {
-          setState(() => _loginMode = selection.first);
-        },
-        style: SegmentedButton.styleFrom(
-          backgroundColor: colorScheme.surface,
-          selectedBackgroundColor: colorScheme.primary,
-          selectedForegroundColor: colorScheme.onPrimary,
-          foregroundColor: textSecondary,
-          side: BorderSide(color: borderColor),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          textStyle: AppTextStyles.labelLarge,
         ),
-      ),
+
+        // Collapsible admin panel
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          child: _showAdminLogin
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusMd),
+                      border: Border.all(color: borderColor),
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header label
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.admin_panel_settings_outlined,
+                              size: 16,
+                              color: AppColors.danger,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Admin / System Login',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.danger,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'For ACM VNIT system administrators only. '
+                          'CRs, DRs, Club Heads, and SC members sign in '
+                          'with their regular student email above.',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.adaptiveTextSecondary(
+                                theme.brightness),
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const RoleLoginForm(),
+                      ],
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 
-  // ─── Sign In Form ───
+  // ─── Sign In form ──────────────────────────────────────────────────────────
+
   Widget _buildSignInForm(bool isLoading, ThemeData theme) {
     return Form(
       key: _signInFormKey,
@@ -409,11 +485,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     : Icons.visibility_outlined,
                 size: 20,
               ),
-              onPressed: () => setState(
-                  () => _obscureSignInPassword = !_obscureSignInPassword),
+              onPressed: () => setState(() =>
+                  _obscureSignInPassword = !_obscureSignInPassword),
             ),
-            validator: (v) =>
-                Validators.validateRequired(v, 'Password'),
+            validator: (v) => Validators.validateRequired(v, 'Password'),
             onFieldSubmitted: (_) => _handleSignIn(),
           ),
           Align(
@@ -422,8 +497,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               onPressed: isLoading ? null : _handleForgotPassword,
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                foregroundColor: AppColors.adaptiveTextSecondary(theme.brightness),
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                foregroundColor: AppColors.adaptiveTextSecondary(
+                    theme.brightness),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 4),
               ),
               child: const Text('Forgot password?'),
             ),
@@ -448,7 +525,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
-  // ─── Sign Up Form ───
+  // ─── Sign Up form ──────────────────────────────────────────────────────────
+
   Widget _buildSignUpForm(bool isLoading, ThemeData theme) {
     return Form(
       key: _signUpFormKey,
@@ -475,7 +553,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
           AppSpacing.gapH12,
           Text(
-            'A 6-digit code will be sent to your email. You\'ll create a password after verification.',
+            'A 6-digit code will be sent to your email. '
+            'You\'ll create a password after verification.',
             style: AppTextStyles.bodySmall.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
@@ -486,7 +565,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
-  // ─── Domain Notice Card ───
+  // ─── Domain notice ─────────────────────────────────────────────────────────
+
   Widget _buildDomainNotice(ThemeData theme) {
     final infoColor = theme.brightness == Brightness.dark
         ? AppColors.infoLight
@@ -504,7 +584,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           AppSpacing.gapW12,
           Expanded(
             child: Text(
-              'Access is restricted to official student emails ending in @${AppEnv.allowedEmailDomain}',
+              'Access is restricted to official student emails ending in '
+              '@${AppEnv.allowedEmailDomain}',
               style: AppTextStyles.bodySmall.copyWith(
                 color: theme.colorScheme.onSurface,
               ),
