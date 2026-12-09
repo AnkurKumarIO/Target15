@@ -112,9 +112,10 @@ class _DevBanner extends ConsumerWidget {
   ) {
     ref.read(devRoleProvider.notifier).setRole(role);
 
-    // Navigate to the right dashboard for the selected role
     final rolesState = devRolesStateFor(role);
-    if (rolesState.isCouncilMember) {
+    if (rolesState.isAdmin) {
+      context.go(AppRoutes.adminDashboard);
+    } else if (rolesState.isCouncilMember) {
       context.go(AppRoutes.councilDashboard);
     } else {
       context.go(AppRoutes.mainPage);
