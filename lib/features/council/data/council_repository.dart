@@ -30,6 +30,24 @@ class DeptCouncilAssignment {
   final String email;
 }
 
+class ScMemberAssignment {
+  const ScMemberAssignment({
+    required this.rowId,
+    required this.userId,
+    required this.fullName,
+    required this.rollNo,
+    required this.email,
+    this.year,
+  });
+
+  final String rowId;
+  final String userId;
+  final String fullName;
+  final String rollNo;
+  final String email;
+  final int? year;
+}
+
 class ClubHeadAssignment {
   const ClubHeadAssignment({
     required this.clubMemberId,
@@ -211,6 +229,44 @@ class CouncilRepository {
 
   Future<void> removeClubHead(String clubMemberId) async {
     await _supabase.from('club_members').delete().eq('id', clubMemberId);
+  }
+
+  // ─── SC Member management ─────────────────────────────────────────────────
+
+  /// Returns all current Student Council members with their profile info.
+  Future<List<ScMemberAssignment>> getScMembers() async {
+    final res = await _supabase
+        .from('user_roles')
+        .select('id, user_id, profiles(full_name, roll_no, email, department_id, year)')
+        .eq('role', 'council_member') as List;
+
+    return res.map((r) {
+      final profile = r['profiles'] as Map<String, dynamic>? ?? {};
+      return ScMemberAssignment(
+        rowId:    r['id'] as String,
+        userId:   r['user_id'] as String,
+        fullName: (profile['full_name'] as String?) ?? 'Unknown',
+        rollNo:   (profile['roll_no']   as String?) ?? '—',
+        email:    (profile['email']     as String?) ?? '',
+        year:     profile['year'] as int?,
+      );
+    }).toList();
+  }
+
+  /// Assigns a student as a Student Council member.
+  Future<void> assignScMember(String userId) async {
+    await _supabase.from('user_roles').upsert(
+      {
+        'user_id': userId,
+        'role':    'council_member',
+      },
+      onConflict: 'user_id,role',
+    );
+  }
+
+  /// Removes a Student Council member by their user_roles row id.
+  Future<void> removeScMember(String rowId) async {
+    await _supabase.from('user_roles').delete().eq('id', rowId);
   }
 
   // ─── User search ──────────────────────────────────────────────────────────────

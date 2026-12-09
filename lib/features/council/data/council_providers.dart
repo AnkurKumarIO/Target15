@@ -16,3 +16,7 @@ final deptLeadsProvider = FutureProvider.family<List<DeptCouncilAssignment>, Str
 final clubsWithHeadsProvider = FutureProvider<List<ClubHeadAssignment>>((ref) {
   return ref.watch(councilRepositoryProvider).getClubsWithHeads();
 });
+
+final scMembersProvider = FutureProvider<List<ScMemberAssignment>>((ref) {
+  return ref.watch(councilRepositoryProvider).getScMembers();
+});

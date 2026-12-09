@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
-import 'package:college_buddy/features/main_page/presentation/screens/council_approvals_screen.dart';
+import 'package:college_buddy/features/main_page/presentation/screens/council_approvals_screen.dart'
+    show CouncilApprovalsBody, CouncilApprovalsScreen;
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'council_clubs_tab.dart';
 import 'council_departments_tab.dart';
+import 'council_members_tab.dart';
 import 'council_overview_tab.dart';
 
 class CouncilDashboardScreen extends ConsumerStatefulWidget {
@@ -29,6 +31,7 @@ class _CouncilDashboardScreenState
     'Approvals',
     'Departments',
     'Clubs',
+    'Members',
   ];
 
   static const _tabIcons = [
@@ -36,12 +39,13 @@ class _CouncilDashboardScreenState
     Icons.pending_actions_outlined,
     Icons.business_outlined,
     Icons.groups_outlined,
+    Icons.how_to_reg_outlined,
   ];
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: _tabLabels.length, vsync: this);
+    _tabs = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -153,6 +157,8 @@ class _CouncilDashboardScreenState
             ),
             child: TabBar(
               controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               labelColor: colorScheme.primary,
               unselectedLabelColor: textSecondary,
               indicatorColor: colorScheme.primary,
@@ -201,26 +207,12 @@ class _CouncilDashboardScreenState
         controller: _tabs,
         children: const [
           CouncilOverviewTab(),
-          // Embed the existing CouncilApprovalsScreen directly —
-          // it has its own scaffold-less body content, so we wrap it in a Scaffold
-          // with no AppBar to give it a surface.
-          _ApprovalsTabWrapper(),
+          CouncilApprovalsBody(),
           CouncilDepartmentsTab(),
           CouncilClubsTab(),
+          CouncilMembersTab(),
         ],
       ),
     );
-  }
-}
-
-/// Thin wrapper that embeds CouncilApprovalsScreen body without its AppBar,
-/// since the dashboard already provides the chrome.
-class _ApprovalsTabWrapper extends ConsumerWidget {
-  const _ApprovalsTabWrapper();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Re-use the screen but as a plain widget — just drop in the body.
-    return const CouncilApprovalsScreen();
   }
 }

@@ -10,8 +10,27 @@ import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
 
+/// Full-page screen — keeps its own Scaffold + AppBar.
+/// Used when navigating directly to /council/approvals.
 class CouncilApprovalsScreen extends ConsumerWidget {
   const CouncilApprovalsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
+        title: const Text('Council Approvals', style: AppTextStyles.titleMedium),
+      ),
+      body: const CouncilApprovalsBody(),
+    );
+  }
+}
+
+/// Body-only widget — embed this inside a tab that already has a Scaffold.
+class CouncilApprovalsBody extends ConsumerWidget {
+  const CouncilApprovalsBody({super.key});
 
   Future<void> _approve(BuildContext context, WidgetRef ref, String postId) async {
     try {
@@ -133,84 +152,77 @@ class CouncilApprovalsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        title: const Text('Council Approvals', style: AppTextStyles.titleMedium),
-      ),
-      body: pendingAsync.when(
-        loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString()),
-        data: (posts) {
-          if (posts.isEmpty) {
-            return const EmptyView(
-              icon: Icons.check_circle_outline,
-              title: 'All Clear!',
-              subtitle: 'There are no pending posts awaiting Council approval right now.',
-            );
-          }
-
-          return RefreshIndicator(
-            color: colorScheme.primary,
-            backgroundColor: colorScheme.surface,
-            onRefresh: () async => ref.refresh(pendingApprovalsProvider),
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: posts.length,
-              itemBuilder: (context, i) {
-                final post = posts[i];
-                return Column(
-                  children: [
-                    CampusPostCard(
-                      post: post,
-                      showStatusBadge: true,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.danger,
-                                side: const BorderSide(color: AppColors.danger),
-                                padding: const EdgeInsets.symmetric(vertical: 10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                                ),
-                              ),
-                              icon: const Icon(Icons.close, size: 16),
-                              label: const Text('Reject with Reason'),
-                              onPressed: () => _showRejectDialog(context, ref, post.id),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.success,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                                ),
-                              ),
-                              icon: const Icon(Icons.check, size: 16),
-                              label: const Text('Approve & Publish'),
-                              onPressed: () => _approve(context, ref, post.id),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
+    return pendingAsync.when(
+      loading: () => const LoadingView(),
+      error: (e, _) => ErrorView(message: e.toString()),
+      data: (posts) {
+        if (posts.isEmpty) {
+          return const EmptyView(
+            icon: Icons.check_circle_outline,
+            title: 'All Clear!',
+            subtitle: 'There are no pending posts awaiting Council approval right now.',
           );
-        },
-      ),
+        }
+
+        return RefreshIndicator(
+          color: colorScheme.primary,
+          backgroundColor: colorScheme.surface,
+          onRefresh: () async => ref.refresh(pendingApprovalsProvider),
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: posts.length,
+            itemBuilder: (context, i) {
+              final post = posts[i];
+              return Column(
+                children: [
+                  CampusPostCard(
+                    post: post,
+                    showStatusBadge: true,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.danger,
+                              side: const BorderSide(color: AppColors.danger),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                              ),
+                            ),
+                            icon: const Icon(Icons.close, size: 16),
+                            label: const Text('Reject with Reason'),
+                            onPressed: () => _showRejectDialog(context, ref, post.id),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.success,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                              ),
+                            ),
+                            icon: const Icon(Icons.check, size: 16),
+                            label: const Text('Approve & Publish'),
+                            onPressed: () => _approve(context, ref, post.id),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
