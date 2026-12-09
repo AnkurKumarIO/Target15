@@ -70,16 +70,34 @@ jobs:
           path: college-buddy-latest.apk
           retention-days: 30
 
-      - name: Delete existing latest release and tag
-        run: gh release delete latest --yes --cleanup-tag || true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create new latest release
+      - name: Configure git identity
         run: |
-          gh release create latest college-buddy-latest.apk \
-            --title "College Buddy Latest APK" \
-            --notes "Built from commit ${{ github.sha }} on $(date -u '+%Y-%m-%d %H:%M UTC')" \
-            --latest
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+
+      - name: Delete old latest tag if exists
+        run: |
+          git tag -d latest 2>/dev/null || true
+          git push origin :refs/tags/latest 2>/dev/null || true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag this commit as latest
+        run: |
+          git tag latest
+          git push origin latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "College Buddy Latest APK"
+          body: |
+            Built from commit `${{ github.sha }}` on `${{ github.ref_name }}`.
+            Download `college-buddy-latest.apk` to install the latest version on Android.
+          files: college-buddy-latest.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
