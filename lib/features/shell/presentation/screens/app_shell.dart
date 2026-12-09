@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import '../../../notifications/presentation/notifications_controller.dart';
 import '../../../profile/presentation/profile_controller.dart';
+import '../../../roles/presentation/role_provider.dart';
 import '../../../roles/presentation/widgets/dev_role_switcher.dart';
 import '../../../update/presentation/update_checker.dart';
 
@@ -50,6 +52,8 @@ class AppShell extends ConsumerWidget {
     final titleColor = colorScheme.onSurface;
     final mutedColor = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
+    final rolesState = ref.watch(currentUserRolesProvider).value;
+    final isAdmin = rolesState?.isAdmin ?? false;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -74,6 +78,35 @@ class AppShell extends ConsumerWidget {
           ],
         ),
         actions: [
+          // Admin console shortcut — only visible to admins
+          if (isAdmin)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () => context.go(AppRoutes.adminDashboard),
+                icon: const Icon(Icons.admin_panel_settings,
+                    size: 15, color: AppColors.danger),
+                label: const Text(
+                  'Admin',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.danger,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      AppColors.danger.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: AppColors.danger.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
           IconButton(
             tooltip: 'Notifications',
             icon: Badge(
