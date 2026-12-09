@@ -5,7 +5,8 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/council_approvals_screen.dart'
-    show CouncilApprovalsBody, CouncilApprovalsScreen;
+    show CouncilApprovalsBody;
+import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'council_clubs_tab.dart';
@@ -203,15 +204,17 @@ class _CouncilDashboardScreenState
           ),
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: const [
-          CouncilOverviewTab(),
-          CouncilApprovalsBody(),
-          CouncilDepartmentsTab(),
-          CouncilClubsTab(),
-          CouncilMembersTab(),
-        ],
+      body: DevRoleSwitcher(
+        child: TabBarView(
+          controller: _tabs,
+          children: const [
+            CouncilOverviewTab(),
+            CouncilApprovalsBody(),
+            CouncilDepartmentsTab(),
+            CouncilClubsTab(),
+            CouncilMembersTab(),
+          ],
+        ),
       ),
     );
   }

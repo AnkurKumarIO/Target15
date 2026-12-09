@@ -17,7 +17,6 @@ class CouncilMembersTab extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
 
     return membersAsync.when(

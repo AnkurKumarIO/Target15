@@ -261,6 +261,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
           (dynamic _) => notifyListeners(),
         );
     ref.listen<bool>(devModeProvider, (_, __) => notifyListeners());
+    ref.listen<DevPreviewRole>(devRoleProvider, (_, __) => notifyListeners());
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,
       (prev, next) {
