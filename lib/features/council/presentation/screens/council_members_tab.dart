@@ -137,6 +137,8 @@ class CouncilMembersTab extends ConsumerWidget {
                       brightness: brightness,
                       onRemove: () =>
                           _removeMember(context, ref, members[i]),
+                      onEditPortfolio: () =>
+                          _editPortfolio(context, ref, members[i]),
                     ),
                   ),
                 ),
@@ -275,6 +277,113 @@ class CouncilMembersTab extends ConsumerWidget {
       }
     }
   }
+
+  // ── Edit portfolio ─────────────────────────────────────────────────────────
+
+  Future<void> _editPortfolio(
+    BuildContext context,
+    WidgetRef ref,
+    ScMemberAssignment member,
+  ) async {
+    final ctrl    = TextEditingController(text: member.portfolio ?? '');
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) {
+        final brightness = Theme.of(dialogCtx).brightness;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          ),
+          title: Text(
+            'Set Portfolio',
+            style: TextStyle(
+              color: AppColors.adaptiveTextPrimary(brightness),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Enter ${member.fullName}\'s role in the Student Council.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.adaptiveTextSecondary(brightness),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: ctrl,
+                  decoration: InputDecoration(
+                    labelText: 'Portfolio',
+                    hintText: 'e.g. President, Secretary, Joint Secretary…',
+                    border: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusSm),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(brightness)),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor:
+                    Theme.of(dialogCtx).colorScheme.primary,
+                foregroundColor:
+                    Theme.of(dialogCtx).colorScheme.onPrimary,
+              ),
+              onPressed: () =>
+                  Navigator.pop(dialogCtx, ctrl.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result == null || !context.mounted) return;
+
+    try {
+      await ref
+          .read(councilRepositoryProvider)
+          .updateScMemberPortfolio(member.rowId, result);
+      ref.invalidate(scMembersProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.isEmpty
+                ? 'Portfolio cleared.'
+                : 'Portfolio set to "$result".'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update portfolio: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
+  }
 }
 
 // ── Member card ───────────────────────────────────────────────────────────────
@@ -285,12 +394,14 @@ class _MemberCard extends StatelessWidget {
     required this.borderColor,
     required this.brightness,
     required this.onRemove,
+    required this.onEditPortfolio,
   });
 
   final ScMemberAssignment member;
   final Color borderColor;
   final Brightness brightness;
   final VoidCallback onRemove;
+  final VoidCallback onEditPortfolio;
 
   @override
   Widget build(BuildContext context) {
@@ -377,8 +488,40 @@ class _MemberCard extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: textSecondary),
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (member.portfolio != null && member.portfolio!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: colorScheme.secondary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      member.portfolio!,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.secondary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
+          ),
+
+          // Edit portfolio button
+          IconButton(
+            icon: Icon(Icons.edit_outlined,
+                size: 16,
+                color: AppColors.adaptiveTextSecondary(brightness)),
+            tooltip: 'Set portfolio',
+            visualDensity: VisualDensity.compact,
+            onPressed: onEditPortfolio,
           ),
 
           // Remove button

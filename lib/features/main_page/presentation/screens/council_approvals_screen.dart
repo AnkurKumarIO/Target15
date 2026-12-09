@@ -8,6 +8,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
+import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
 
 /// Full-page screen — keeps its own Scaffold + AppBar.
@@ -29,8 +30,16 @@ class CouncilApprovalsScreen extends ConsumerWidget {
 }
 
 /// Body-only widget — embed this inside a tab that already has a Scaffold.
-class CouncilApprovalsBody extends ConsumerWidget {
+class CouncilApprovalsBody extends ConsumerStatefulWidget {
   const CouncilApprovalsBody({super.key});
+
+  @override
+  ConsumerState<CouncilApprovalsBody> createState() =>
+      _CouncilApprovalsBodyState();
+}
+
+class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
+  PostKind? _filterKind;
 
   Future<void> _approve(BuildContext context, WidgetRef ref, String postId) async {
     try {
@@ -147,82 +156,216 @@ class CouncilApprovalsBody extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pendingAsync = ref.watch(pendingApprovalsProvider);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+  Widget build(BuildContext context) {
+    final pendingAsync  = ref.watch(pendingApprovalsProvider);
+    final theme        = Theme.of(context);
+    final colorScheme  = theme.colorScheme;
+    final brightness   = theme.brightness;
+    final borderColor  = AppColors.adaptiveBorder(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
-    return pendingAsync.when(
-      loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
-      data: (posts) {
-        if (posts.isEmpty) {
-          return const EmptyView(
-            icon: Icons.check_circle_outline,
-            title: 'All Clear!',
-            subtitle: 'There are no pending posts awaiting Council approval right now.',
-          );
-        }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── Filter bar ────────────────────────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _FilterChip(
+                  label: 'All',
+                  selected: _filterKind == null,
+                  onTap: () => setState(() => _filterKind = null),
+                  brightness: brightness,
+                  colorScheme: colorScheme,
+                ),
+                const SizedBox(width: 8),
+                _FilterChip(
+                  label: 'Events',
+                  selected: _filterKind == PostKind.event,
+                  onTap: () => setState(() => _filterKind = PostKind.event),
+                  brightness: brightness,
+                  colorScheme: colorScheme,
+                ),
+                const SizedBox(width: 8),
+                _FilterChip(
+                  label: 'Notices',
+                  selected: _filterKind == PostKind.notice,
+                  onTap: () => setState(() => _filterKind = PostKind.notice),
+                  brightness: brightness,
+                  colorScheme: colorScheme,
+                ),
+                const SizedBox(width: 8),
+                _FilterChip(
+                  label: 'Recruitment',
+                  selected: _filterKind == PostKind.recruitment,
+                  onTap: () =>
+                      setState(() => _filterKind = PostKind.recruitment),
+                  brightness: brightness,
+                  colorScheme: colorScheme,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
 
-        return RefreshIndicator(
-          color: colorScheme.primary,
-          backgroundColor: colorScheme.surface,
-          onRefresh: () async => ref.refresh(pendingApprovalsProvider),
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: posts.length,
-            itemBuilder: (context, i) {
-              final post = posts[i];
-              return Column(
-                children: [
-                  CampusPostCard(
-                    post: post,
-                    showStatusBadge: true,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.danger,
-                              side: const BorderSide(color: AppColors.danger),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                              ),
-                            ),
-                            icon: const Icon(Icons.close, size: 16),
-                            label: const Text('Reject with Reason'),
-                            onPressed: () => _showRejectDialog(context, ref, post.id),
+        // ── List ──────────────────────────────────────────────────────────
+        Expanded(
+          child: pendingAsync.when(
+            loading: () => const LoadingView(),
+            error:   (e, _) => ErrorView(message: e.toString()),
+            data:    (allPosts) {
+              final posts = _filterKind == null
+                  ? allPosts
+                  : allPosts.where((p) => p.kind == _filterKind).toList();
+
+              if (allPosts.isEmpty) {
+                return const EmptyView(
+                  icon: Icons.check_circle_outline,
+                  title: 'All Clear!',
+                  subtitle:
+                      'There are no pending posts awaiting Council approval right now.',
+                );
+              }
+
+              if (posts.isEmpty) {
+                return EmptyView(
+                  icon: Icons.filter_list,
+                  title: 'No ${_filterKind?.displayName ?? ''} Posts',
+                  subtitle: 'No pending posts match this filter.',
+                );
+              }
+
+              return RefreshIndicator(
+                color: colorScheme.primary,
+                backgroundColor: colorScheme.surface,
+                onRefresh: () async => ref.refresh(pendingApprovalsProvider),
+                child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  itemCount: posts.length + 1, // +1 for count header
+                  itemBuilder: (context, i) {
+                    if (i == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Text(
+                          '${posts.length} post${posts.length == 1 ? '' : 's'} waiting',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: textSecondary,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.success,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                      );
+                    }
+                    final post = posts[i - 1];
+                    return Column(
+                      children: [
+                        CampusPostCard(post: post, showStatusBadge: true),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.danger,
+                                    side: const BorderSide(
+                                        color: AppColors.danger),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                          AppSpacing.radiusMd),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.close, size: 16),
+                                  label: const Text('Reject'),
+                                  onPressed: () => _showRejectDialog(
+                                      context, ref, post.id),
+                                ),
                               ),
-                            ),
-                            icon: const Icon(Icons.check, size: 16),
-                            label: const Text('Approve & Publish'),
-                            onPressed: () => _approve(context, ref, post.id),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.success,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                          AppSpacing.radiusMd),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.check, size: 16),
+                                  label: const Text('Approve'),
+                                  onPressed: () =>
+                                      _approve(context, ref, post.id),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ],
+                    );
+                  },
+                ),
               );
             },
           ),
-        );
-      },
+        ),
+      ],
+    );
+  }
+}
+
+// ── Filter chip ───────────────────────────────────────────────────────────────
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.brightness,
+    required this.colorScheme,
+  });
+
+  final String       label;
+  final bool         selected;
+  final VoidCallback onTap;
+  final Brightness   brightness;
+  final ColorScheme  colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? colorScheme.primary : colorScheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? colorScheme.primary
+                : AppColors.adaptiveBorder(brightness),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+            color: selected
+                ? colorScheme.onPrimary
+                : AppColors.adaptiveTextSecondary(brightness),
+          ),
+        ),
+      ),
     );
   }
 }

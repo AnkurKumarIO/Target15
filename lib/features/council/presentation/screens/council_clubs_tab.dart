@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/app_text_field.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/council_providers.dart';
@@ -13,24 +14,13 @@ class CouncilClubsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clubsAsync = ref.watch(clubsWithHeadsProvider);
-    final theme = Theme.of(context);
+    final theme      = Theme.of(context);
     final brightness = theme.brightness;
 
     return clubsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
-      data: (clubs) {
-        if (clubs.isEmpty) {
-          return Center(
-            child: Text(
-              'No clubs found.',
-              style: TextStyle(
-                  color: AppColors.adaptiveTextSecondary(brightness)),
-            ),
-          );
-        }
-
-        // Separate unassigned from assigned for visual priority
+      error:   (e, _) => ErrorView(message: e.toString()),
+      data:    (clubs) {
         final unassigned = clubs.where((c) => !c.hasHead).toList();
         final assigned   = clubs.where((c) =>  c.hasHead).toList();
         final sorted     = [...unassigned, ...assigned];
@@ -38,18 +28,185 @@ class CouncilClubsTab extends ConsumerWidget {
         return RefreshIndicator(
           color: theme.colorScheme.primary,
           onRefresh: () async => ref.invalidate(clubsWithHeadsProvider),
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            itemCount: sorted.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, i) =>
-                _ClubHeadCard(club: sorted[i]),
+          child: CustomScrollView(
+            slivers: [
+              // ── Header: count + create button ────────────────────────────
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Clubs  ',
+                                style: AppTextStyles.titleMedium.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.adaptiveTextPrimary(
+                                      brightness),
+                                ),
+                              ),
+                              TextSpan(
+                                text: '${clubs.length}',
+                                style: AppTextStyles.titleMedium.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              if (unassigned.isNotEmpty)
+                                TextSpan(
+                                  text: '  •  ${unassigned.length} need head',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.danger,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () => _showCreateDialog(context, ref),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('New Club'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          textStyle: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ── Club list ─────────────────────────────────────────────────
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList.separated(
+                  itemCount: sorted.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) =>
+                      _ClubHeadCard(club: sorted[i]),
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
+
+  // ── Create club dialog ──────────────────────────────────────────────────────
+
+  void _showCreateDialog(BuildContext context, WidgetRef ref) {
+    final nameCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final formKey  = GlobalKey<FormState>();
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) {
+        final brightness = Theme.of(dialogCtx).brightness;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          ),
+          title: Text(
+            'Create New Club',
+            style: TextStyle(
+              color: AppColors.adaptiveTextPrimary(brightness),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppTextField(
+                  controller: nameCtrl,
+                  label: 'Club Name *',
+                  hint: 'e.g. ACM Student Chapter',
+                  prefixIcon: const Icon(Icons.groups_outlined),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Club name is required';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                AppTextField(
+                  controller: descCtrl,
+                  label: 'Description (optional)',
+                  hint: 'What does this club do?',
+                  prefixIcon: const Icon(Icons.description_outlined),
+                  maxLines: 2,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(brightness)),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
+                foregroundColor: Theme.of(dialogCtx).colorScheme.onPrimary,
+              ),
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                Navigator.pop(dialogCtx);
+                try {
+                  await ref.read(councilRepositoryProvider).createClub(
+                        name:        nameCtrl.text.trim(),
+                        description: descCtrl.text.trim().isEmpty
+                            ? null
+                            : descCtrl.text.trim(),
+                      );
+                  ref.invalidate(clubsWithHeadsProvider);
+                  ref.invalidate(overviewStatsProvider);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                            '${nameCtrl.text.trim()} created successfully.'),
+                        backgroundColor: AppColors.success,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to create club: $e'),
+                        backgroundColor: AppColors.danger,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
+
+// ── Club card ─────────────────────────────────────────────────────────────────
 
 class _ClubHeadCard extends ConsumerWidget {
   const _ClubHeadCard({required this.club});
@@ -57,13 +214,13 @@ class _ClubHeadCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
+    final theme       = Theme.of(context);
+    final brightness  = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final colorScheme = theme.colorScheme;
-    final hasHead = club.hasHead;
+    final hasHead     = club.hasHead;
     final successColor = AppColors.adaptiveSuccess(brightness);
 
     return Container(
@@ -80,7 +237,7 @@ class _ClubHeadCard extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          // Club avatar / logo
+          // Club avatar
           Container(
             width: 44,
             height: 44,
@@ -156,7 +313,9 @@ class _ClubHeadCard extends ConsumerWidget {
             ),
           ),
 
-          // Remove button (if head exists)
+          // ── Action buttons ───────────────────────────────────────────────
+
+          // Remove head
           if (hasHead)
             IconButton(
               icon: Icon(Icons.person_remove_outlined,
@@ -180,7 +339,7 @@ class _ClubHeadCard extends ConsumerWidget {
               },
             ),
 
-          // Assign / swap button
+          // Assign / swap head
           IconButton(
             icon: Icon(
               hasHead ? Icons.swap_horiz : Icons.person_add_outlined,
@@ -195,9 +354,10 @@ class _ClubHeadCard extends ConsumerWidget {
                 delegate: UserSearchDelegate(ref),
               );
               if (profile == null) return;
-              await ref
-                  .read(councilRepositoryProvider)
-                  .assignClubHead(clubId: club.clubId, userId: profile.id);
+              await ref.read(councilRepositoryProvider).assignClubHead(
+                    clubId: club.clubId,
+                    userId: profile.id,
+                  );
               ref.invalidate(clubsWithHeadsProvider);
               ref.invalidate(overviewStatsProvider);
               if (context.mounted) {
@@ -212,8 +372,91 @@ class _ClubHeadCard extends ConsumerWidget {
               }
             },
           ),
+
+          // Deactivate club
+          IconButton(
+            icon: Icon(Icons.block_outlined,
+                size: 18, color: AppColors.adaptiveTextSecondary(brightness)),
+            tooltip: 'Deactivate club',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _confirmDeactivate(context, ref),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDeactivate(
+      BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) {
+        final brightness = Theme.of(dialogCtx).brightness;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          ),
+          title: Text(
+            'Deactivate ${club.clubName}?',
+            style: TextStyle(
+              color: AppColors.adaptiveTextPrimary(brightness),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'The club will be hidden from students. This can be reversed in Supabase.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.adaptiveTextSecondary(brightness),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(brightness)),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              child: const Text('Deactivate'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(councilRepositoryProvider)
+          .deactivateClub(club.clubId);
+      ref.invalidate(clubsWithHeadsProvider);
+      ref.invalidate(overviewStatsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${club.clubName} deactivated.'),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to deactivate: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
   }
 }
