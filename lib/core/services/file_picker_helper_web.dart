@@ -28,7 +28,7 @@ Future<List<PickedBinaryFile>> pickAttachmentFilesImpl({
     input.remove();
   }
 
-  onChange = ((web.Event _) async {
+  Future<void> handleChange() async {
     try {
       final fileList = input.files;
       if (fileList == null || fileList.length == 0) {
@@ -59,6 +59,9 @@ Future<List<PickedBinaryFile>> pickAttachmentFilesImpl({
     } finally {
       cleanup();
     }
+  }
+  onChange = ((web.Event _) {
+    unawaited(handleChange());
   }).toJS;
 
   onCancel = ((web.Event _) {
