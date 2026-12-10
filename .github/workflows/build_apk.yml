@@ -57,6 +57,14 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Read version from pubspec.yaml
+        id: version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //' | tr -d '[:space:]')
+          # e.g. "1.0.2+5" → tag "v1.0.2+5"
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
+
       - name: Build Release APK
         run: flutter build apk --release
 
@@ -70,34 +78,23 @@ jobs:
           path: college-buddy-latest.apk
           retention-days: 30
 
-      - name: Configure git identity
+      - name: Publish versioned GitHub Release
         run: |
-          git config user.email "actions@github.com"
-          git config user.name "GitHub Actions"
+          TAG="${{ steps.version.outputs.TAG }}"
+          VERSION="${{ steps.version.outputs.VERSION }}"
 
-      - name: Delete old latest tag if exists
-        run: |
-          git tag -d latest 2>/dev/null || true
-          git push origin :refs/tags/latest 2>/dev/null || true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Delete existing release + tag with the same name (re-push of same version)
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
 
-      - name: Tag this commit as latest
-        run: |
-          git tag latest
-          git push origin latest
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          gh release create "$TAG" college-buddy-latest.apk \
+            --title "College Buddy $VERSION" \
+            --notes "Built from commit \`${{ github.sha }}\`.
+          Download \`college-buddy-latest.apk\` to install on Android.
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: "College Buddy Latest APK"
-          body: |
-            Built from commit `${{ github.sha }}` on `${{ github.ref_name }}`.
-            Download `college-buddy-latest.apk` to install the latest version on Android.
-          files: college-buddy-latest.apk
-          make_latest: true
+          **Install steps:**
+          1. Download the APK below.
+          2. Open it on your Android device.
+          3. Tap Install (allow unknown sources if prompted)." \
+            --latest
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

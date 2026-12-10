@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import '../../auth/data/dev_auth_provider.dart';
 import '../domain/app_role.dart';
@@ -157,10 +159,9 @@ class UserRolesState {
   bool get isAdmin => roles.any((r) => r.role == AppRole.admin);
 
   bool get isCouncilMember =>
-      isAdmin || roles.any((r) => r.role == AppRole.councilMember);
+      roles.any((r) => r.role == AppRole.councilMember);
 
   bool hasRole(AppRole role) {
-    if (isAdmin) return true;
     return roles.any((r) => r.role == role);
   }
 
@@ -187,8 +188,8 @@ class UserRolesState {
     return deptCouncilRoles.any((r) => r.departmentId == deptId);
   }
 
+  // Admin cannot post to department channels — only actual dept council members with can_post=true.
   bool canPostToDept(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any((r) => r.departmentId == deptId && r.canPost);
   }
@@ -203,8 +204,8 @@ class UserRolesState {
 
   // ── CR helpers ──────────────────────────────────────────────────────────────
 
+  // Admin cannot post to class channels — only the actual CR of that class.
   bool isCrOf(String? classId) {
-    if (isAdmin) return true;
     if (classId == null) return false;
     if (deptCouncilRoles.any((r) => r.isCr && r.classId == classId)) return true;
     return roles.any(
@@ -213,14 +214,13 @@ class UserRolesState {
   }
 
   bool get isCr =>
-      isAdmin ||
       deptCouncilRoles.any((r) => r.isCr) ||
       roles.any((r) => r.role == AppRole.classRep);
 
   // ── TNP Rep helpers ─────────────────────────────────────────────────────────
 
+  // Admin cannot post to TNP channel — only actual TNP reps.
   bool isTnpRepOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any(
       (r) => r.departmentId == deptId && r.isTnpRep && r.canPost,
@@ -228,12 +228,12 @@ class UserRolesState {
   }
 
   bool get isTnpRep =>
-      isAdmin || deptCouncilRoles.any((r) => r.isTnpRep && r.canPost);
+      deptCouncilRoles.any((r) => r.isTnpRep && r.canPost);
 
   // ── Sports Secretary helpers ────────────────────────────────────────────────
 
+  // Admin cannot post to sports/intramural channels — only actual sports secretaries.
   bool isSportsSecOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any(
       (r) => r.departmentId == deptId && r.isSportsSec && r.canPost,
@@ -241,12 +241,12 @@ class UserRolesState {
   }
 
   bool get isSportsSec =>
-      isAdmin || deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
+      deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
 
   // ── Club helpers ────────────────────────────────────────────────────────────
 
+  // Admin is not automatically a club member — club membership requires an actual row.
   bool isClubMemberOf(String? clubId) {
-    if (isAdmin) return true;
     if (clubId == null) return false;
     return roles.any(
       (r) => r.role == AppRole.clubMember &&
@@ -256,12 +256,13 @@ class UserRolesState {
 
   // ── Campus feed helpers ─────────────────────────────────────────────────────
 
-  bool get isTrustedCampusPoster => isAdmin || isCouncilMember;
+  // Admin is not a trusted campus poster — only SC members are.
+  bool get isTrustedCampusPoster => isCouncilMember;
 
   // ── Adoption tracking helpers ───────────────────────────────────────────────
 
   bool canTrackClassAdoption(String? classId) {
-    if (isAdmin || isCouncilMember) return true;
+    if (isAdmin) return true;
     if (classId == null) return false;
     if (isCrOf(classId)) return true;
     if (roles.any((r) =>
@@ -272,7 +273,6 @@ class UserRolesState {
 
   bool get canTrackAdoption =>
       isAdmin ||
-      isCouncilMember ||
       isDeptCouncilLead ||
       isCr ||
       roles.any((r) => r.role == AppRole.classDr || r.role == AppRole.classRep);
@@ -291,11 +291,27 @@ class UserRolesState {
   }
 
   bool get isSportsSecretary =>
-      isAdmin ||
       roles.any((r) => r.role == AppRole.sportsSecretary) ||
       deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
 
   // ── Display ─────────────────────────────────────────────────────────────────
+
+  /// True if the user holds any official/elevated position beyond plain student.
+  bool get hasAnyElevatedRole =>
+      roles.any((r) => r.role != AppRole.student) ||
+      deptCouncilRoles.isNotEmpty;
+
+  /// Friendly label for the user's primary role mode toggle.
+  String get primaryRoleModeLabel {
+    if (isAdmin) return 'Admin Mode';
+    if (isCouncilMember) return 'Council Mode';
+    if (isDeptCouncilLead) return 'DR Mode';
+    if (isCr) return 'CR Mode';
+    if (isTnpRep) return 'TnP Mode';
+    if (isSportsSec) return 'Sports Mode';
+    if (roles.any((r) => r.role == AppRole.clubMember)) return 'Club Mode';
+    return 'Role Mode';
+  }
 
   List<String> get roleNames {
     final names = <String>{};
@@ -313,9 +329,39 @@ class UserRolesState {
 // Providers
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Fetches the current user's roles directly from the DB (one-shot query).
+/// Used by the polling fallback inside [currentUserRolesProvider].
+Future<UserRolesState> _fetchRolesOnce(
+    SupabaseClient supabase, String userId) async {
+  final results = await Future.wait([
+    supabase
+        .from('user_roles')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+    supabase
+        .from('department_council_members')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+  ]);
+  final roles = results[0]
+      .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  final deptRoles = results[1]
+      .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  return UserRolesState(roles: roles, deptCouncilRoles: deptRoles);
+}
+
 /// Streams the current user's complete role state.
-/// In dev mode, returns a fake state driven by [devRoleProvider] so teammates
-/// can preview any dashboard without touching auth or the database.
+///
+/// Combines two sources so a revoked role is reflected quickly regardless of
+/// Realtime availability:
+///   1. Supabase Realtime `.stream()` — fires instantly when Realtime is
+///      enabled on user_roles / department_council_members.
+///   2. A 30-second polling fallback — catches revocations even when Realtime
+///      is down or the subscription missed an event.
+///
+/// In dev mode, returns a fake state driven by [devRoleProvider].
 final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
   if (ref.watch(devModeProvider)) {
     final devRole = ref.watch(devRoleProvider);
@@ -329,6 +375,7 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
     return Stream.value(const UserRolesState.empty());
   }
 
+  // ── Realtime streams (fire instantly when Realtime is enabled) ────────────
   final rolesStream = supabase
       .from('user_roles')
       .stream(primaryKey: ['id'])
@@ -341,10 +388,77 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
       .eq('user_id', user.id)
       .map((data) => data.map(DeptCouncilMemberModel.fromJson).toList());
 
-  return _combineLatest2(rolesStream, deptStream, (roles, deptRoles) {
-    return UserRolesState(roles: roles, deptCouncilRoles: deptRoles);
-  });
+  final realtimeStream = _combineLatest2(
+    rolesStream,
+    deptStream,
+    (roles, deptRoles) => UserRolesState(roles: roles, deptCouncilRoles: deptRoles),
+  );
+
+  // ── Polling stream (30-second fallback, catches missed Realtime events) ───
+  final pollStream = Stream<int>.periodic(
+    const Duration(seconds: 30),
+    (i) => i,
+  ).asyncMap((_) => _fetchRolesOnce(supabase, user.id));
+
+  // ── Merge: whichever fires first wins each emission ───────────────────────
+  return _mergeStreams([realtimeStream, pollStream]);
 });
+
+/// Local UI toggle allowing a role holder (CR, DR, SC, etc.) to temporarily
+/// view the app as a normal student without modifying any DB permissions.
+final studentViewModeProvider = StateProvider<bool>((ref) => false);
+
+/// Active roles used by UI, navigation guards, and permission providers.
+/// When [studentViewModeProvider] is true, masks elevated roles down to a
+/// plain `AppRole.student` state while keeping [currentUserRolesProvider] intact.
+final effectiveUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
+  final isStudentView = ref.watch(studentViewModeProvider);
+  if (ref.watch(devModeProvider)) {
+    return AsyncValue.data(
+      devRolesStateFor(
+        isStudentView ? DevPreviewRole.student : ref.watch(devRoleProvider),
+      ),
+    );
+  }
+  final rawAsync = ref.watch(currentUserRolesProvider);
+  if (!isStudentView) return rawAsync;
+
+  final userId = ref.watch(currentUserProvider)?.id ?? 'student-view';
+  return rawAsync.whenData(
+    (_) => UserRolesState(
+      roles: [
+        UserRoleModel(
+          id: 'student-view-mode',
+          userId: userId,
+          role: AppRole.student,
+        ),
+      ],
+      deptCouncilRoles: const [],
+    ),
+  );
+});
+
+/// Merges multiple streams, emitting whenever any of them emits.
+Stream<T> _mergeStreams<T>(List<Stream<T>> streams) async* {
+  final controller = StreamController<T>();
+  final subscriptions = <StreamSubscription<T>>[];
+
+  for (final s in streams) {
+    subscriptions.add(s.listen(
+      controller.add,
+      onError: controller.addError,
+    ));
+  }
+
+  try {
+    yield* controller.stream;
+  } finally {
+    for (final sub in subscriptions) {
+      await sub.cancel();
+    }
+    await controller.close();
+  }
+}
 
 Stream<R> _combineLatest2<A, B, R>(
   Stream<A> streamA,

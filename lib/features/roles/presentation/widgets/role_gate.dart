@@ -99,7 +99,7 @@ class RoleGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rolesAsync = ref.watch(currentUserRolesProvider);
+    final rolesAsync = ref.watch(effectiveUserRolesProvider);
 
     return rolesAsync.maybeWhen(
       data: (rolesState) {

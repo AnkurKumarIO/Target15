@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/roles/domain/app_role.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../domain/campus_post_model.dart';
 import '../domain/post_change_model.dart';
@@ -182,20 +183,52 @@ final List<PostChangeModel> _devPostChanges = [
 // --- Feed Providers -----------------------------------------------------------
 
 /// True if the current user can see the campus feed approvals panel.
-/// Includes SC members AND dept DR/ADR (all trusted campus posters).
 final isCouncilMemberProvider = Provider<bool>((ref) {
-  if (ref.watch(devModeProvider)) return true; // dev user can test council flow
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   return rolesState?.isCouncilMember ?? false;
 });
 
 /// True if the current user is a trusted poster on the campus feed
-/// (SC and admin only — posts auto-approved, can access approvals panel).
+/// (SC only — posts auto-approved, can access approvals panel).
 /// DR/ADR are NOT trusted campus posters; they govern their own dept channels.
 final isTrustedCampusPosterProvider = Provider<bool>((ref) {
-  if (ref.watch(devModeProvider)) return true;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   return rolesState?.isTrustedCampusPoster ?? false;
+});
+
+/// True if the current user holds an elevated club role (`head` or `can_post`)
+/// in `club_members`, which may exist without a `user_roles` row.
+final hasClubPostingRoleProvider = StreamProvider<bool>((ref) {
+  if (ref.watch(devModeProvider)) {
+    return Stream.value(ref.watch(devRoleProvider) == DevPreviewRole.clubHead);
+  }
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value(false);
+
+  final supabase = ref.watch(supabaseClientProvider);
+  return supabase
+      .from('club_members')
+      .stream(primaryKey: ['id'])
+      .eq('user_id', user.id)
+      .map(
+        (rows) => rows.any(
+          (r) => r['can_post'] == true || r['role'] == 'head',
+        ),
+      );
+});
+
+/// True if the current user holds any non-student role and may submit campus
+/// notices/events; hidden for plain students.
+final canCreateCampusPostProvider = Provider<bool>((ref) {
+  if (ref.watch(studentViewModeProvider)) return false;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  if (rolesState != null) {
+    final hasElevatedRole =
+        rolesState.roles.any((r) => r.role != AppRole.student) ||
+        rolesState.deptCouncilRoles.isNotEmpty;
+    if (hasElevatedRole) return true;
+  }
+  return ref.watch(hasClubPostingRoleProvider).value ?? false;
 });
 
 List<CampusPostModel> _mergedDevPosts(Ref ref) {

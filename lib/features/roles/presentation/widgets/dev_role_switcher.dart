@@ -39,7 +39,9 @@ class DevRoleSwitcher extends ConsumerWidget {
 class _DevBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentRole = ref.watch(devRoleProvider);
+    final currentRole = ref.watch(studentViewModeProvider)
+        ? DevPreviewRole.student
+        : ref.watch(devRoleProvider);
 
     return Material(
       color: Colors.transparent,
@@ -110,6 +112,7 @@ class _DevBanner extends ConsumerWidget {
     WidgetRef ref,
     DevPreviewRole role,
   ) {
+    ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(devRoleProvider.notifier).setRole(role);
 
     final rolesState = devRolesStateFor(role);
@@ -117,6 +120,8 @@ class _DevBanner extends ConsumerWidget {
       context.go(AppRoutes.adminDashboard);
     } else if (rolesState.isCouncilMember) {
       context.go(AppRoutes.councilDashboard);
+    } else if (rolesState.isCr) {
+      context.go(AppRoutes.crDashboard);
     } else {
       context.go(AppRoutes.mainPage);
     }

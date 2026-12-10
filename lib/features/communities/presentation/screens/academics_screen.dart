@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/features/cr/data/cr_providers.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
@@ -34,6 +36,9 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider).value;
+    final cohort = ref.watch(crCohortProvider).value;
+    final effectiveClassId = profile?.classId ?? cohort?.classId;
+    final effectiveDeptId = profile?.departmentId ?? cohort?.departmentId;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
@@ -60,9 +65,9 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
             controller: _tabs,
             children: [
               // Class announcements
-              _ClassTab(classId: profile?.classId),
+              _ClassTab(classId: effectiveClassId),
               // Department news
-              _DepartmentTab(departmentId: profile?.departmentId),
+              _DepartmentTab(departmentId: effectiveDeptId),
               // TNP notices
               const _TnpTab(),
             ],
@@ -81,23 +86,43 @@ class _ClassTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(classPostsProvider(classId));
     final canPost = ref.watch(canPostClassProvider);
-    final rolesState = ref.watch(currentUserRolesProvider).value;
-    final canTrack = rolesState?.canTrackClassAdoption(classId) ?? true;
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final canTrack = rolesState?.canTrackClassAdoption(classId) ?? false;
+    final isCr = rolesState?.isCr ?? false;
 
     if (classId == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            'Complete your profile to see class announcements.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+      return Column(
+        children: [
+          if (isCr) const _CrDeptStudentsBanner(),
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: AppSpacing.paddingXl,
+                child: Text(
+                  'Complete your profile to see class announcements.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(
+                      Theme.of(context).brightness,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       );
     }
+
+    final Widget? header = (isCr || canTrack)
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isCr) const _CrDeptStudentsBanner(),
+              if (canTrack) _ClassAdoptionBanner(classId: classId!),
+            ],
+          )
+        : null;
 
     return GroupFeed(
       postsAsync: postsAsync,
@@ -107,7 +132,7 @@ class _ClassTab extends ConsumerWidget {
       emptyTitle: 'No Announcements',
       emptySubtitle: 'Your CR / ACR hasn\'t posted anything yet.',
       emptyIcon: Icons.announcement_outlined,
-      headerWidget: canTrack ? _ClassAdoptionBanner(classId: classId!) : null,
+      headerWidget: header,
     );
   }
 }
@@ -157,6 +182,108 @@ class _ClassAdoptionBanner extends StatelessWidget {
             ),
             Icon(Icons.arrow_forward_ios, size: 12, color: textSecondary),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CrDeptStudentsBanner extends ConsumerWidget {
+  const _CrDeptStudentsBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cohort = ref.watch(crCohortProvider).value;
+    final studentsAsync = ref.watch(crYearStudentsProvider);
+    final brightness = Theme.of(context).brightness;
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
+    final countText = studentsAsync.when(
+      data: (list) => cohort?.hasDeptAndYear == true ? '${list.length}' : '—',
+      loading: () => '...',
+      error: (_, __) => '—',
+    );
+    final scopeText = cohort?.hasDeptAndYear == true
+        ? '${cohort!.displayLabel} • Total students'
+        : 'Department & same-year roster';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xxs,
+      ),
+      child: Material(
+        color: infoColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        child: InkWell(
+          onTap: () => context.push(AppRoutes.crStudents),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              border: Border.all(color: infoColor.withValues(alpha: 0.30)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.groups_rounded, color: infoColor, size: 22),
+                AppSpacing.gapW12,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        cohort?.hasDeptAndYear == true
+                            ? '$countText Students in ${cohort!.displayLabel}'
+                            : 'Department Students Directory',
+                        style: AppTextStyles.titleSmall.copyWith(
+                          color: textPrimary,
+                        ),
+                      ),
+                      AppSpacing.gapH4,
+                      Text(
+                        '$scopeText • Tap for roll-sorted names & emails',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: infoColor.withValues(alpha: 0.16),
+                    borderRadius:
+                        BorderRadius.circular(AppSpacing.radiusFull),
+                  ),
+                  child: Text(
+                    countText,
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: infoColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                AppSpacing.gapW8,
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 13,
+                  color: textSecondary,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -131,7 +131,7 @@ class CouncilRepository {
   Future<List<DeptCouncilAssignment>> getDeptLeads(String departmentId) async {
     final res = await _supabase
         .from('department_council_members')
-        .select('id, department_id, user_id, post, profiles(full_name, roll_no, email)')
+        .select('id, department_id, user_id, post, profiles!department_council_members_user_id_fkey(full_name, roll_no, email)')
         .eq('department_id', departmentId)
         .inFilter('post', ['dr', 'adr']);
 
@@ -175,7 +175,7 @@ class CouncilRepository {
   Future<List<DeptCouncilAssignment>> getAllDeptMembers(String departmentId) async {
     final res = await _supabase
         .from('department_council_members')
-        .select('id, department_id, user_id, post, profiles(full_name, roll_no, email)')
+        .select('id, department_id, user_id, post, profiles!department_council_members_user_id_fkey(full_name, roll_no, email)')
         .eq('department_id', departmentId)
         .order('post');
 
@@ -281,15 +281,19 @@ class CouncilRepository {
     }).toList();
   }
 
-  /// Assigns a student as a Student Council member.
+  /// Assigns a student as a Student Council member (no-op if already assigned).
   Future<void> assignScMember(String userId) async {
-    await _supabase.from('user_roles').upsert(
-      {
-        'user_id': userId,
-        'role':    'council_member',
-      },
-      onConflict: 'user_id,role',
-    );
+    final existing = await _supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('role', 'council_member')
+        .maybeSingle();
+    if (existing != null) return;
+    await _supabase.from('user_roles').insert({
+      'user_id': userId,
+      'role':    'council_member',
+    });
   }
 
   /// Removes a Student Council member by their user_roles row id.

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/utils/validators.dart';
+import '../../roles/presentation/role_provider.dart';
 import 'dev_auth_provider.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -24,13 +25,17 @@ class AuthRepository {
 
   Stream<AuthState> get authStateChanges => _supabase.auth.onAuthStateChange;
 
-  void devLogin() {
+  void devLogin({DevPreviewRole role = DevPreviewRole.student}) {
+    _ref.read(studentViewModeProvider.notifier).state = false;
+    _ref.read(devRoleProvider.notifier).setRole(role);
     _ref.read(devModeProvider.notifier).loginAsDev();
   }
 
-  // ─── Sign Up Flow (Step 1): Send OTP to verify email ───
-  /// Sends an OTP to the user's college email for first-time registration.
-  Future<void> sendSignUpOtp({required String email}) async {
+  // ─── Sign Up / Sign In: Send magic link ───
+  /// Sends a magic link to the user's college email.
+  /// For new users (shouldCreateUser: true) this registers them;
+  /// for existing users it signs them in. Supabase handles both via the same link.
+  Future<void> sendMagicLink({required String email, bool createUser = true}) async {
     final validationError = Validators.validateCollegeEmail(email);
     if (validationError != null) {
       throw FormatException(validationError);
@@ -38,43 +43,11 @@ class AuthRepository {
 
     await _supabase.auth.signInWithOtp(
       email: email.trim().toLowerCase(),
-      shouldCreateUser: true,
+      shouldCreateUser: createUser,
     );
   }
 
-  // ─── Password Reset Flow: Send OTP to reset password ───
-  /// Sends an OTP to the user's registered college email for password reset.
-  Future<void> sendPasswordResetOtp({required String email}) async {
-    final validationError = Validators.validateCollegeEmail(email);
-    if (validationError != null) {
-      throw FormatException(validationError);
-    }
-
-    await _supabase.auth.signInWithOtp(
-      email: email.trim().toLowerCase(),
-      shouldCreateUser: false,
-    );
-  }
-
-  // ─── Sign Up Flow (Step 2): Verify OTP ───
-  /// Verifies the 6-digit OTP. After this, user is authenticated.
-  Future<AuthResponse> verifyOtp({
-    required String email,
-    required String token,
-  }) async {
-    final validationError = Validators.validateOtp(token);
-    if (validationError != null) {
-      throw FormatException(validationError);
-    }
-
-    return await _supabase.auth.verifyOTP(
-      email: email.trim().toLowerCase(),
-      token: token.trim(),
-      type: OtpType.email,
-    );
-  }
-
-  // ─── Sign Up Flow (Step 3): Set password after OTP verification ───
+  // ─── Set password after magic link sign-in ───
   /// Sets a password for the currently authenticated user.
   /// Call this after OTP verification to enable password-based login.
   Future<void> setPassword({required String password}) async {
@@ -102,11 +75,18 @@ class AuthRepository {
     bool validateStudentDomain = true,
   }) async {
     // Check if dev credentials were used (Student sign-in only)
-    if (validateStudentDomain &&
-        email.trim().toLowerCase() == devUserEmail.toLowerCase() &&
-        password == devUserPassword) {
-      devLogin();
-      return null;
+    if (validateStudentDomain) {
+      final cleanEmail = email.trim().toLowerCase();
+      if (cleanEmail == devUserEmail.toLowerCase() &&
+          password == devUserPassword) {
+        devLogin(role: DevPreviewRole.student);
+        return null;
+      }
+      if (cleanEmail == devCrEmail.toLowerCase() &&
+          password == devCrPassword) {
+        devLogin(role: DevPreviewRole.cr);
+        return null;
+      }
     }
 
     if (validateStudentDomain) {
@@ -146,6 +126,7 @@ class AuthRepository {
   // ─── Sign Out ───
   Future<void> signOut() async {
     if (_ref.read(devModeProvider)) {
+      _ref.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
       _ref.read(devModeProvider.notifier).logout();
     }
     await _supabase.auth.signOut();

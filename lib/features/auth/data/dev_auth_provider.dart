@@ -8,6 +8,9 @@ import '../../profile/domain/profile_model.dart';
 const String devUserEmail = 'testuser@students.vnit.ac.in';
 const String devUserPassword = 'TestUser@123';
 
+const String devCrEmail = 'crtest@students.vnit.ac.in';
+const String devCrPassword = 'CrUser@123';
+
 const devUser = User(
   id: 'dev-user-001',
   appMetadata: <String, dynamic>{},

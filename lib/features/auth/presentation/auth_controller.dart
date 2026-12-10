@@ -2,25 +2,28 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../roles/presentation/role_provider.dart';
 import '../data/auth_repository.dart';
 import '../data/role_id_mapper.dart';
 
 final authControllerProvider =
     StateNotifierProvider<AuthController, AsyncValue<void>>((ref) {
   final repo = ref.watch(authRepositoryProvider);
-  return AuthController(repo);
+  return AuthController(repo, ref);
 });
 
 class AuthController extends StateNotifier<AsyncValue<void>> {
-  AuthController(this._repository) : super(const AsyncValue.data(null));
+  AuthController(this._repository, this._ref)
+      : super(const AsyncValue.data(null));
 
   final AuthRepository _repository;
+  final Ref _ref;
 
   // ─── Dev Login ───
-  Future<bool> devLogin() async {
+  Future<bool> devLogin({DevPreviewRole role = DevPreviewRole.student}) async {
     state = const AsyncValue.loading();
     try {
-      _repository.devLogin();
+      _repository.devLogin(role: role);
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {
@@ -29,37 +32,11 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  // ─── Sign Up: Send OTP ───
-  Future<bool> sendSignUpOtp(String email) async {
+  // ─── Send magic link (sign up or sign in) ───
+  Future<bool> sendMagicLink(String email, {bool createUser = true}) async {
     state = const AsyncValue.loading();
     try {
-      await _repository.sendSignUpOtp(email: email);
-      state = const AsyncValue.data(null);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
-  // ─── Forgot Password: Send Reset OTP ───
-  Future<bool> sendPasswordResetOtp(String email) async {
-    state = const AsyncValue.loading();
-    try {
-      await _repository.sendPasswordResetOtp(email: email);
-      state = const AsyncValue.data(null);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
-  // ─── Sign Up: Verify OTP ───
-  Future<bool> verifyOtp(String email, String token) async {
-    state = const AsyncValue.loading();
-    try {
-      await _repository.verifyOtp(email: email, token: token);
+      await _repository.sendMagicLink(email: email, createUser: createUser);
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {
@@ -144,6 +121,7 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     state = const AsyncValue.loading();
     try {
       await _repository.signOut();
+      _ref.read(studentViewModeProvider.notifier).state = false;
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);

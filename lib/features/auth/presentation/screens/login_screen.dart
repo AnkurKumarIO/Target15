@@ -6,6 +6,8 @@ import 'package:college_buddy/core/env/app_env.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
+import '../../../roles/presentation/role_provider.dart';
+import '../../data/dev_auth_provider.dart';
 import '../auth_controller.dart';
 import '../widgets/role_login_form.dart';
 
@@ -70,13 +72,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final email   = _signUpEmailController.text.trim().toLowerCase();
     final success = await ref
         .read(authControllerProvider.notifier)
-        .sendSignUpOtp(email);
+        .sendMagicLink(email);
 
     if (mounted) {
       if (success) {
         context.push('/otp?email=${Uri.encodeComponent(email)}');
       } else {
-        _showErrorSnackBar('Failed to send verification code.');
+        _showErrorSnackBar('Failed to send sign-in link.');
       }
     }
   }
@@ -96,6 +98,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       );
     } else if (mounted) {
       _showErrorSnackBar('Failed to log in with dev account.');
+    }
+  }
+
+  Future<void> _handleDevCrLogin() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .devLogin(role: DevPreviewRole.cr);
+
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Logged in with Dev CR Account ($devCrEmail)'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else if (mounted) {
+      _showErrorSnackBar('Failed to log in with dev CR account.');
     }
   }
 
@@ -132,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               children: [
                 Text(
                   'Enter your registered VNIT email. We will send a '
-                  '6-digit verification code to reset your password.',
+                  'magic link — tap it to reset your password.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.adaptiveTextSecondary(brightness),
@@ -172,7 +191,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         .trim()
                         .toLowerCase());
               },
-              child: const Text('Send Code'),
+              child: const Text('Send Link'),
             ),
           ],
         );
@@ -183,21 +202,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     final success = await ref
         .read(authControllerProvider.notifier)
-        .sendPasswordResetOtp(emailToReset);
+        .sendMagicLink(emailToReset, createUser: false);
 
     if (!mounted) return;
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Verification code sent to $emailToReset'),
+          content: Text('Sign-in link sent to $emailToReset'),
           backgroundColor: AppColors.success,
         ),
       );
       context.push('/otp?email=${Uri.encodeComponent(emailToReset)}');
     } else {
       _showErrorSnackBar(
-          'Failed to send reset code. Please ensure your email is registered.');
+          'Failed to send link. Please ensure your email is registered.');
     }
   }
 
@@ -340,6 +359,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       ),
                     ),
                   ),
+                  AppSpacing.gapH8,
+                  OutlinedButton.icon(
+                    onPressed: isLoading ? null : _handleDevCrLogin,
+                    icon: Icon(Icons.assignment_ind_outlined,
+                        size: 18, color: colorScheme.onSurface),
+                    label: Text(
+                      'Dev CR Login ($devCrEmail)',
+                      style: TextStyle(color: colorScheme.onSurface),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.onSurface,
+                      side: BorderSide(color: borderColor),
+                      backgroundColor: colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                    ),
+                  ),
 
                   // ── Admin / System login (hidden by default) ─────────────
                   const SizedBox(height: 32),
@@ -364,6 +402,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       children: [
         // Subtle toggle link
         GestureDetector(
+          key: const Key('adminLoginToggle'),
           onTap: () => setState(() => _showAdminLogin = !_showAdminLogin),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -546,15 +585,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
           AppSpacing.gapH20,
           AppButton(
-            label: 'Send Verification Code',
+            label: 'Send Sign-In Link',
             isLoading: isLoading,
             icon: const Icon(Icons.mark_email_read_outlined),
             onPressed: _handleSignUp,
           ),
           AppSpacing.gapH12,
           Text(
-            'A 6-digit code will be sent to your email. '
-            'You\'ll create a password after verification.',
+            'A magic link will be sent to your email. '
+            'Tap it to verify your address and create a password.',
             style: AppTextStyles.bodySmall.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
