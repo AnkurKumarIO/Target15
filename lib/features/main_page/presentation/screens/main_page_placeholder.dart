@@ -18,6 +18,7 @@ class MainPagePlaceholder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider).value;
     final isCouncil = ref.watch(isCouncilMemberProvider);
+    final canCreatePost = ref.watch(canCreateCampusPostProvider);
     final pendingApprovalsAsync = ref.watch(pendingApprovalsProvider);
     final feedAsync = ref.watch(campusFeedProvider);
 
@@ -64,7 +65,8 @@ class MainPagePlaceholder extends ConsumerWidget {
                           children: [
                             Text(
                               userSubtitle,
-                              style: AppTextStyles.labelSmall.copyWith(color: muted),
+                              style: AppTextStyles.labelSmall
+                                  .copyWith(color: muted),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -77,23 +79,24 @@ class MainPagePlaceholder extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      // New Post Shortcut
-                      IconButton(
-                        tooltip: 'Post Notice or Event',
-                        style: IconButton.styleFrom(
-                          backgroundColor: surface,
-                          side: BorderSide(color: border),
+                      // New Post Shortcut (roles only — hidden for normal students)
+                      if (canCreatePost)
+                        IconButton(
+                          tooltip: 'Post Notice or Event',
+                          style: IconButton.styleFrom(
+                            backgroundColor: surface,
+                            side: BorderSide(color: border),
+                          ),
+                          icon: Icon(Icons.add, color: text),
+                          onPressed: () {
+                            showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (_) => const CreatePostSheet(),
+                            );
+                          },
                         ),
-                        icon: Icon(Icons.add, color: text),
-                        onPressed: () {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => const CreatePostSheet(),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
@@ -105,15 +108,19 @@ class MainPagePlaceholder extends ConsumerWidget {
                     child: GestureDetector(
                       onTap: () => context.push('/council/approvals'),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 11),
                         decoration: BoxDecoration(
                           color: warningColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                          border: Border.all(color: warningColor.withValues(alpha: 0.3)),
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusMd),
+                          border: Border.all(
+                              color: warningColor.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.admin_panel_settings_outlined, color: warningColor, size: 20),
+                            Icon(Icons.admin_panel_settings_outlined,
+                                color: warningColor, size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -127,7 +134,8 @@ class MainPagePlaceholder extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            Icon(Icons.arrow_forward_ios, size: 12, color: warningColor),
+                            Icon(Icons.arrow_forward_ios,
+                                size: 12, color: warningColor),
                           ],
                         ),
                       ),
@@ -151,16 +159,20 @@ class MainPagePlaceholder extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      // My Submissions button
-                      TextButton.icon(
-                        icon: const Icon(Icons.inventory_2_outlined, size: 14),
-                        label: const Text('My Posts', style: TextStyle(fontSize: 12)),
-                        style: TextButton.styleFrom(
-                          foregroundColor: muted,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      // My Submissions button (roles only)
+                      if (canCreatePost)
+                        TextButton.icon(
+                          icon:
+                              const Icon(Icons.inventory_2_outlined, size: 14),
+                          label: const Text('My Posts',
+                              style: TextStyle(fontSize: 12)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: muted,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                          ),
+                          onPressed: () => context.push('/my-posts'),
                         ),
-                        onPressed: () => context.push('/my-posts'),
-                      ),
                     ],
                   ),
                 ),
@@ -180,7 +192,8 @@ class MainPagePlaceholder extends ConsumerWidget {
                       return const EmptyView(
                         icon: Icons.event_note_outlined,
                         title: 'No Announcements Found',
-                        subtitle: 'No approved posts match your selected filters.',
+                        subtitle:
+                            'No approved posts match your selected filters.',
                       );
                     }
 
@@ -188,7 +201,8 @@ class MainPagePlaceholder extends ConsumerWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       shrinkWrap: true,
                       itemCount: posts.length,
-                      itemBuilder: (context, i) => CampusPostCard(post: posts[i]),
+                      itemBuilder: (context, i) =>
+                          CampusPostCard(post: posts[i]),
                     );
                   },
                 ),
