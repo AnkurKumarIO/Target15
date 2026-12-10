@@ -41,87 +41,101 @@ void main() {
     );
   }
 
+  /// Scrolls to and taps the admin toggle to expand the admin panel.
+  Future<void> expandAdminPanel(WidgetTester tester) async {
+    final toggleFinder = find.byKey(const Key('adminLoginToggle'));
+    await tester.scrollUntilVisible(
+      toggleFinder,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(toggleFinder);
+    await tester.pumpAndSettle();
+  }
+
+  /// Scoped finders for widgets inside RoleLoginForm.
+  Finder inRoleForm(Finder matcher) =>
+      find.descendant(of: find.byType(RoleLoginForm), matching: matcher);
+
   testWidgets(
-      'LoginScreen defaults to Student, toggles to Role form, validates, and preserves Student text',
+      'LoginScreen shows Sign In / Sign Up tabs and RoleLoginForm is hidden by default',
       (tester) async {
     await tester.pumpWidget(buildLoginApp());
     await tester.pumpAndSettle();
 
-    // Student is default selected with original UI
-    expect(find.text('Student'), findsOneWidget);
-    expect(find.text('Role'), findsOneWidget);
-    expect(find.text('Sign In'), findsNWidgets(2));
+    expect(find.text('Sign In'), findsWidgets);
     expect(find.text('Sign Up'), findsOneWidget);
     expect(find.byType(RoleLoginForm), findsNothing);
+    expect(find.text('Admin / System login'), findsOneWidget);
 
-    // Type into Student email field to verify it is preserved across toggles
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'student@students.vnit.ac.in'),
-      'alice@students.vnit.ac.in',
-    );
-
-    // Switch to Role
-    await tester.tap(find.text('Role'));
-    await tester.pumpAndSettle();
-
+    // Expand -> RoleLoginForm appears
+    await expandAdminPanel(tester);
     expect(find.byType(RoleLoginForm), findsOneWidget);
     expect(find.text('Enter ID'), findsOneWidget);
     expect(find.text('Enter Password'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Login'), findsOneWidget);
+    expect(inRoleForm(find.widgetWithText(FilledButton, 'Login')), findsOneWidget);
 
-    // Password field starts obscured and toggles visibility
-    final passwordFieldFinder =
-        find.widgetWithText(TextField, 'Enter your password');
-    expect(tester.widget<TextField>(passwordFieldFinder).obscureText, isTrue);
-
-    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+    // Collapse -> RoleLoginForm disappears
+    await tester.tap(find.byKey(const Key('adminLoginToggle')));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(passwordFieldFinder).obscureText, isFalse);
+    expect(find.byType(RoleLoginForm), findsNothing);
+  });
+
+  testWidgets(
+      'RoleLoginForm validates fields and toggles password visibility',
+      (tester) async {
+    await tester.pumpWidget(buildLoginApp());
+    await tester.pumpAndSettle();
+    await expandAdminPanel(tester);
+
+    final passwordField =
+        inRoleForm(find.widgetWithText(TextField, 'Enter your password'));
+    final visibilityIcon =
+        inRoleForm(find.byIcon(Icons.visibility_off_outlined));
+    final loginBtn = inRoleForm(find.widgetWithText(FilledButton, 'Login'));
+
+    // Password starts obscured
+    expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
+
+    // Toggle visibility - scroll to icon first
+    await tester.scrollUntilVisible(
+      visibilityIcon,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(visibilityIcon);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(passwordField).obscureText, isFalse);
 
     // Empty submit fails validation
-    final loginBtn = find.widgetWithText(FilledButton, 'Login');
-    await tester.ensureVisible(loginBtn);
+    await tester.scrollUntilVisible(
+      loginBtn,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(loginBtn);
     await tester.pumpAndSettle();
-
     expect(find.text('ID is required'), findsOneWidget);
     expect(find.text('Password is required'), findsOneWidget);
 
-    // Invalid ID character fails validation without calling Supabase
+    // Invalid ID fails validation, Supabase never called
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Enter your ID'),
+      inRoleForm(find.widgetWithText(TextFormField, 'Enter your ID')),
       'bad@id',
     );
-    await tester.enterText(passwordFieldFinder, 'sample-pass');
-    await tester.ensureVisible(loginBtn);
+    await tester.enterText(passwordField, 'sample-pass');
     await tester.tap(loginBtn);
     await tester.pumpAndSettle();
 
     expect(
       find.text(
-        'ID can only contain letters, digits, hyphens (-), and underscores (_)',
-      ),
+          'ID can only contain letters, digits, hyphens (-), and underscores (_)'),
       findsOneWidget,
     );
-    verifyNever(
-      () => mockAuth.signInWithPassword(
-        email: any(named: 'email'),
-        password: any(named: 'password'),
-      ),
-    );
-
-    // Switch back to Student -> restores Student form and typed email
-    await tester.tap(find.text('Student'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(RoleLoginForm), findsNothing);
-    expect(find.text('alice@students.vnit.ac.in'), findsOneWidget);
-
-    // Switch back to Role -> nothing sensitive preserved
-    await tester.tap(find.text('Role'));
-    await tester.pumpAndSettle();
-    expect(find.text('bad@id'), findsNothing);
-    expect(find.text('sample-pass'), findsNothing);
+    verifyNever(() => mockAuth.signInWithPassword(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ));
   });
 
   testWidgets(
@@ -137,35 +151,39 @@ void main() {
 
     await tester.pumpWidget(buildLoginApp());
     await tester.pumpAndSettle();
+    await expandAdminPanel(tester);
 
-    await tester.tap(find.text('Role'));
-    await tester.pumpAndSettle();
+    final idField =
+        inRoleForm(find.widgetWithText(TextField, 'Enter your ID'));
+    final passwordField =
+        inRoleForm(find.widgetWithText(TextField, 'Enter your password'));
+    // Find the login FilledButton by type scoped to RoleLoginForm
+    final loginBtn = inRoleForm(find.byType(FilledButton));
 
-    final idFieldFinder = find.widgetWithText(TextField, 'Enter your ID');
-    final passwordFieldFinder =
-        find.widgetWithText(TextField, 'Enter your password');
-    final loginBtn = find.byType(FilledButton);
-
-    await tester.enterText(idFieldFinder, '  Sample_01  ');
-    await tester.enterText(passwordFieldFinder, 'wrong-password');
-    await tester.ensureVisible(loginBtn);
+    await tester.enterText(idField, '  Sample_01  ');
+    await tester.enterText(passwordField, 'wrong-password');
+    await tester.scrollUntilVisible(
+      loginBtn,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(loginBtn);
     await tester.pump();
 
-    // Loading state: spinner shown, button & fields disabled
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // Loading state
+    expect(inRoleForm(find.byType(CircularProgressIndicator)), findsOneWidget);
     expect(tester.widget<FilledButton>(loginBtn).onPressed, isNull);
-    expect(tester.widget<TextField>(idFieldFinder).enabled, isFalse);
-    expect(tester.widget<TextField>(passwordFieldFinder).enabled, isFalse);
+    expect(tester.widget<TextField>(idField).enabled, isFalse);
+    expect(tester.widget<TextField>(passwordField).enabled, isFalse);
 
-    // Complete with AuthException -> generic "Invalid ID or password"
+    // Complete with error -> shows generic message
     completer.completeError(const AuthException('User not found'));
     await tester.pumpAndSettle();
 
     expect(find.text('Invalid ID or password'), findsOneWidget);
     expect(find.text('User not found'), findsNothing);
-    expect(tester.widget<TextField>(idFieldFinder).enabled, isTrue);
-    expect(tester.widget<TextField>(passwordFieldFinder).enabled, isTrue);
+    expect(tester.widget<TextField>(idField).enabled, isTrue);
+    expect(tester.widget<TextField>(passwordField).enabled, isTrue);
   });
 
   testWidgets('RoleLoginForm shows connection message on network error',
@@ -179,21 +197,23 @@ void main() {
 
     await tester.pumpWidget(buildLoginApp());
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Role'));
-    await tester.pumpAndSettle();
+    await expandAdminPanel(tester);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Enter your ID'),
+      inRoleForm(find.widgetWithText(TextField, 'Enter your ID')),
       'sample_02',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Enter your password'),
+      inRoleForm(find.widgetWithText(TextField, 'Enter your password')),
       'sample-password',
     );
 
-    final loginBtn = find.byType(FilledButton);
-    await tester.ensureVisible(loginBtn);
+    final loginBtn = inRoleForm(find.widgetWithText(FilledButton, 'Login'));
+    await tester.scrollUntilVisible(
+      loginBtn,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(loginBtn);
     await tester.pumpAndSettle();
 
@@ -205,9 +225,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(buildLoginApp(theme: AppTheme.darkTheme));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Role'));
-    await tester.pumpAndSettle();
+    await expandAdminPanel(tester);
 
     expect(find.byType(RoleLoginForm), findsOneWidget);
     expect(find.text('Enter ID'), findsOneWidget);

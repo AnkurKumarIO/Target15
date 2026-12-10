@@ -364,6 +364,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       children: [
         // Subtle toggle link
         GestureDetector(
+          key: const Key('adminLoginToggle'),
           onTap: () => setState(() => _showAdminLogin = !_showAdminLogin),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
