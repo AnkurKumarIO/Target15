@@ -1,17 +1,18 @@
+import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:college_buddy/core/supabase/supabase_client.dart';
+
 import '../domain/app_release_model.dart';
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 
 final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
-  return AppUpdateService(ref.watch(supabaseClientProvider));
+  return const AppUpdateService();
 });
 
 /// Holds the latest release if an update is available; null otherwise.
@@ -19,38 +20,51 @@ final pendingUpdateProvider = FutureProvider<AppReleaseModel?>((ref) async {
   return ref.watch(appUpdateServiceProvider).checkForUpdate();
 });
 
-// ── Download progress state ───────────────────────────────────────────────────
-
 /// 0.0–1.0 while downloading; null when idle.
 final downloadProgressProvider = StateProvider<double?>((ref) => null);
 
 // ── Service ───────────────────────────────────────────────────────────────────
 
+/// GitHub repository that owns the releases.
+/// Update this if the repo is ever renamed or transferred.
+const _githubRepo = 'AnkurKumarIO/Target15';
+
 class AppUpdateService {
-  AppUpdateService(this._supabase);
+  const AppUpdateService();
 
-  final SupabaseClient _supabase;
+  static const _apiUrl =
+      'https://api.github.com/repos/$_githubRepo/releases/latest';
 
-  /// Fetches the latest release from Supabase and compares with the installed
-  /// versionCode. Returns the release if an update is available, null if not.
+  /// Fetches the latest GitHub Release and compares with the installed build
+  /// number. Returns the release model if an update is available, null if not.
   Future<AppReleaseModel?> checkForUpdate() async {
-    // Get the app's current compiled versionCode (from pubspec.yaml build number)
-    final info = await PackageInfo.fromPlatform();
-    final currentCode = int.tryParse(info.buildNumber) ?? 1;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final currentCode = int.tryParse(info.buildNumber) ?? 1;
 
-    final response = await _supabase
-        .from('app_releases')
-        .select()
-        .order('version_code', ascending: false)
-        .limit(1)
-        .maybeSingle();
+      final response = await http
+          .get(
+            Uri.parse(_apiUrl),
+            headers: {'Accept': 'application/vnd.github+json'},
+          )
+          .timeout(const Duration(seconds: 10));
 
-    if (response == null) return null;
+      if (response.statusCode != 200) return null;
 
-    final latest = AppReleaseModel.fromJson(response);
-    if (latest.versionCode <= currentCode) return null;
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final release = AppReleaseModel.fromGitHub(json);
 
-    return latest;
+      // No APK asset attached — nothing to install
+      if (release.apkUrl.isEmpty) return null;
+
+      // Up to date
+      if (release.versionCode <= currentCode) return null;
+
+      return release;
+    } catch (_) {
+      // Network unavailable or parse error — silently skip the check
+      return null;
+    }
   }
 
   /// Downloads the APK to the external cache directory and triggers the
@@ -61,10 +75,10 @@ class AppUpdateService {
     AppReleaseModel release, {
     required void Function(double progress) onProgress,
   }) async {
-    // Save to external cache so FileProvider can expose it to the installer
     final dir = await getExternalCacheDirectories();
     final saveDir = dir?.first ?? await getTemporaryDirectory();
-    final filePath = '${saveDir.path}/college_buddy_${release.versionName}.apk';
+    final filePath =
+        '${saveDir.path}/college_buddy_${release.versionName}.apk';
     final file = File(filePath);
 
     // Stream the download with progress
@@ -72,9 +86,7 @@ class AppUpdateService {
     final streamedResponse = await request.send();
 
     if (streamedResponse.statusCode != 200) {
-      throw Exception(
-        'Download failed: HTTP ${streamedResponse.statusCode}',
-      );
+      throw Exception('Download failed: HTTP ${streamedResponse.statusCode}');
     }
 
     final totalBytes = streamedResponse.contentLength ?? 0;
