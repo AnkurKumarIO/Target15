@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import '../../auth/data/dev_auth_provider.dart';
 import '../domain/app_role.dart';
@@ -310,9 +312,39 @@ class UserRolesState {
 // Providers
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Fetches the current user's roles directly from the DB (one-shot query).
+/// Used by the polling fallback inside [currentUserRolesProvider].
+Future<UserRolesState> _fetchRolesOnce(
+    SupabaseClient supabase, String userId) async {
+  final results = await Future.wait([
+    supabase
+        .from('user_roles')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+    supabase
+        .from('department_council_members')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+  ]);
+  final roles = (results[0] as List)
+      .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  final deptRoles = (results[1] as List)
+      .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  return UserRolesState(roles: roles, deptCouncilRoles: deptRoles);
+}
+
 /// Streams the current user's complete role state.
-/// In dev mode, returns a fake state driven by [devRoleProvider] so teammates
-/// can preview any dashboard without touching auth or the database.
+///
+/// Combines two sources so a revoked role is reflected quickly regardless of
+/// Realtime availability:
+///   1. Supabase Realtime `.stream()` — fires instantly when Realtime is
+///      enabled on user_roles / department_council_members.
+///   2. A 30-second polling fallback — catches revocations even when Realtime
+///      is down or the subscription missed an event.
+///
+/// In dev mode, returns a fake state driven by [devRoleProvider].
 final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
   if (ref.watch(devModeProvider)) {
     final devRole = ref.watch(devRoleProvider);
@@ -326,6 +358,7 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
     return Stream.value(const UserRolesState.empty());
   }
 
+  // ── Realtime streams (fire instantly when Realtime is enabled) ────────────
   final rolesStream = supabase
       .from('user_roles')
       .stream(primaryKey: ['id'])
@@ -338,10 +371,43 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
       .eq('user_id', user.id)
       .map((data) => data.map(DeptCouncilMemberModel.fromJson).toList());
 
-  return _combineLatest2(rolesStream, deptStream, (roles, deptRoles) {
-    return UserRolesState(roles: roles, deptCouncilRoles: deptRoles);
-  });
+  final realtimeStream = _combineLatest2(
+    rolesStream,
+    deptStream,
+    (roles, deptRoles) => UserRolesState(roles: roles, deptCouncilRoles: deptRoles),
+  );
+
+  // ── Polling stream (30-second fallback, catches missed Realtime events) ───
+  final pollStream = Stream<int>.periodic(
+    const Duration(seconds: 30),
+    (i) => i,
+  ).asyncMap((_) => _fetchRolesOnce(supabase, user.id));
+
+  // ── Merge: whichever fires first wins each emission ───────────────────────
+  return _mergeStreams([realtimeStream, pollStream]);
 });
+
+/// Merges multiple streams, emitting whenever any of them emits.
+Stream<T> _mergeStreams<T>(List<Stream<T>> streams) async* {
+  final controller = StreamController<T>();
+  final subscriptions = <StreamSubscription<T>>[];
+
+  for (final s in streams) {
+    subscriptions.add(s.listen(
+      controller.add,
+      onError: controller.addError,
+    ));
+  }
+
+  try {
+    yield* controller.stream;
+  } finally {
+    for (final sub in subscriptions) {
+      await sub.cancel();
+    }
+    await controller.close();
+  }
+}
 
 Stream<R> _combineLatest2<A, B, R>(
   Stream<A> streamA,
