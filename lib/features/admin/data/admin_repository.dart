@@ -222,12 +222,21 @@ class AdminRepository {
         .eq('role', role);
   }
 
-  /// Grant a role to a user.
+  /// Grant a role to a user (no-op if already assigned).
   Future<void> grantUserRole(String userId, String role) async {
-    await _supabase.from('user_roles').upsert(
-      {'user_id': userId, 'role': role},
-      onConflict: 'user_id,role',
-    );
+    // Check first to avoid a constraint error — user_roles has no unique
+    // constraint on (user_id, role), so upsert onConflict won't work.
+    final existing = await _supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('role', role)
+        .maybeSingle();
+    if (existing != null) return; // already has this role
+    await _supabase.from('user_roles').insert({
+      'user_id': userId,
+      'role': role,
+    });
   }
 
   // ─── Structure: Departments ───────────────────────────────────────────────
