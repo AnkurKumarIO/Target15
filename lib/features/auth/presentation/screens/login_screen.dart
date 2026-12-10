@@ -6,6 +6,8 @@ import 'package:college_buddy/core/env/app_env.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
+import '../../../roles/presentation/role_provider.dart';
+import '../../data/dev_auth_provider.dart';
 import '../auth_controller.dart';
 import '../widgets/role_login_form.dart';
 
@@ -96,6 +98,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       );
     } else if (mounted) {
       _showErrorSnackBar('Failed to log in with dev account.');
+    }
+  }
+
+  Future<void> _handleDevCrLogin() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .devLogin(role: DevPreviewRole.cr);
+
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Logged in with Dev CR Account ($devCrEmail)'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else if (mounted) {
+      _showErrorSnackBar('Failed to log in with dev CR account.');
     }
   }
 
@@ -329,6 +348,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       'Dev Login (Test Account)',
                       style:
                           TextStyle(color: colorScheme.onSurface),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.onSurface,
+                      side: BorderSide(color: borderColor),
+                      backgroundColor: colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                    ),
+                  ),
+                  AppSpacing.gapH8,
+                  OutlinedButton.icon(
+                    onPressed: isLoading ? null : _handleDevCrLogin,
+                    icon: Icon(Icons.assignment_ind_outlined,
+                        size: 18, color: colorScheme.onSurface),
+                    label: Text(
+                      'Dev CR Login ($devCrEmail)',
+                      style: TextStyle(color: colorScheme.onSurface),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: colorScheme.onSurface,

@@ -184,7 +184,7 @@ final List<PostChangeModel> _devPostChanges = [
 
 /// True if the current user can see the campus feed approvals panel.
 final isCouncilMemberProvider = Provider<bool>((ref) {
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   return rolesState?.isCouncilMember ?? false;
 });
 
@@ -192,7 +192,7 @@ final isCouncilMemberProvider = Provider<bool>((ref) {
 /// (SC only — posts auto-approved, can access approvals panel).
 /// DR/ADR are NOT trusted campus posters; they govern their own dept channels.
 final isTrustedCampusPosterProvider = Provider<bool>((ref) {
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   return rolesState?.isTrustedCampusPoster ?? false;
 });
 
@@ -220,7 +220,8 @@ final hasClubPostingRoleProvider = StreamProvider<bool>((ref) {
 /// True if the current user holds any non-student role and may submit campus
 /// notices/events; hidden for plain students.
 final canCreateCampusPostProvider = Provider<bool>((ref) {
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  if (ref.watch(studentViewModeProvider)) return false;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState != null) {
     final hasElevatedRole =
         rolesState.roles.any((r) => r.role != AppRole.student) ||

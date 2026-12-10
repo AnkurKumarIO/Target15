@@ -296,6 +296,23 @@ class UserRolesState {
 
   // ── Display ─────────────────────────────────────────────────────────────────
 
+  /// True if the user holds any official/elevated position beyond plain student.
+  bool get hasAnyElevatedRole =>
+      roles.any((r) => r.role != AppRole.student) ||
+      deptCouncilRoles.isNotEmpty;
+
+  /// Friendly label for the user's primary role mode toggle.
+  String get primaryRoleModeLabel {
+    if (isAdmin) return 'Admin Mode';
+    if (isCouncilMember) return 'Council Mode';
+    if (isDeptCouncilLead) return 'DR Mode';
+    if (isCr) return 'CR Mode';
+    if (isTnpRep) return 'TnP Mode';
+    if (isSportsSec) return 'Sports Mode';
+    if (roles.any((r) => r.role == AppRole.clubMember)) return 'Club Mode';
+    return 'Role Mode';
+  }
+
   List<String> get roleNames {
     final names = <String>{};
     for (final r in roles) {
@@ -326,10 +343,10 @@ Future<UserRolesState> _fetchRolesOnce(
         .select()
         .eq('user_id', userId) as Future<List<dynamic>>,
   ]);
-  final roles = (results[0] as List)
+  final roles = results[0]
       .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
       .toList();
-  final deptRoles = (results[1] as List)
+  final deptRoles = results[1]
       .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
       .toList();
   return UserRolesState(roles: roles, deptCouncilRoles: deptRoles);
@@ -385,6 +402,40 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
 
   // ── Merge: whichever fires first wins each emission ───────────────────────
   return _mergeStreams([realtimeStream, pollStream]);
+});
+
+/// Local UI toggle allowing a role holder (CR, DR, SC, etc.) to temporarily
+/// view the app as a normal student without modifying any DB permissions.
+final studentViewModeProvider = StateProvider<bool>((ref) => false);
+
+/// Active roles used by UI, navigation guards, and permission providers.
+/// When [studentViewModeProvider] is true, masks elevated roles down to a
+/// plain `AppRole.student` state while keeping [currentUserRolesProvider] intact.
+final effectiveUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
+  final isStudentView = ref.watch(studentViewModeProvider);
+  if (ref.watch(devModeProvider)) {
+    return AsyncValue.data(
+      devRolesStateFor(
+        isStudentView ? DevPreviewRole.student : ref.watch(devRoleProvider),
+      ),
+    );
+  }
+  final rawAsync = ref.watch(currentUserRolesProvider);
+  if (!isStudentView) return rawAsync;
+
+  final userId = ref.watch(currentUserProvider)?.id ?? 'student-view';
+  return rawAsync.whenData(
+    (_) => UserRolesState(
+      roles: [
+        UserRoleModel(
+          id: 'student-view-mode',
+          userId: userId,
+          role: AppRole.student,
+        ),
+      ],
+      deptCouncilRoles: const [],
+    ),
+  );
 });
 
 /// Merges multiple streams, emitting whenever any of them emits.

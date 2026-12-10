@@ -40,7 +40,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
-    final rolesAsync = ref.watch(currentUserRolesProvider);
+    final rolesAsync = ref.watch(effectiveUserRolesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -173,6 +173,20 @@ class SettingsScreen extends ConsumerWidget {
                       subtitle: const Text('Approvals, departments, clubs'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.go(AppRoutes.councilDashboard),
+                    ),
+                  ],
+                  if (rolesAsync.value?.isCr ?? false) ...[
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.assignment_ind_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: const Text('CR Dashboard'),
+                      subtitle: const Text('Class notices, schedules & student roster'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go(AppRoutes.crDashboard),
                     ),
                   ],
                 ],

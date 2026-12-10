@@ -11,6 +11,7 @@ import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
+import '../../domain/post_schedule_formatter.dart';
 
 class ComposePostSheet extends ConsumerStatefulWidget {
   const ComposePostSheet({
@@ -30,10 +31,70 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _bodyCtrl = TextEditingController();
+  final _venueCtrl = TextEditingController();
+  final _slotTimeCtrl = TextEditingController();
+  final _slotActivityCtrl = TextEditingController();
   final List<PendingImageItem> _images = [];
   final List<PendingAttachmentItem> _attachments = [];
   final List<PostLink> _links = [];
+  final List<ScheduleSlotItem> _scheduleSlots = [];
+  String _category = PostScheduleFormatter.categories.first;
+  bool _showScheduleSection = false;
+  DateTime? _selectedDate;
+  TimeOfDay? _startTime;
+  TimeOfDay? _endTime;
   bool _submitting = false;
+
+  String? _formattedTimeRange(BuildContext context) {
+    if (_startTime == null) return null;
+    final loc = MaterialLocalizations.of(context);
+    final start = loc.formatTimeOfDay(_startTime!);
+    if (_endTime == null) return start;
+    return '$start - ${loc.formatTimeOfDay(_endTime!)}';
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _pickTime({required bool isStart}) async {
+    final initial = isStart
+        ? (_startTime ?? const TimeOfDay(hour: 9, minute: 0))
+        : (_endTime ?? _startTime ?? const TimeOfDay(hour: 10, minute: 0));
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        if (isStart) {
+          _startTime = picked;
+        } else {
+          _endTime = picked;
+        }
+      });
+    }
+  }
+
+  void _addScheduleSlot() {
+    final t = _slotTimeCtrl.text.trim();
+    final a = _slotActivityCtrl.text.trim();
+    if (t.isEmpty || a.isEmpty) return;
+    setState(() {
+      _scheduleSlots.add(ScheduleSlotItem(time: t, activity: a));
+      _slotTimeCtrl.clear();
+      _slotActivityCtrl.clear();
+    });
+  }
 
   String _groupLabel() {
     switch (widget.groupType) {
@@ -88,6 +149,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final timeLabel = _formattedTimeRange(context);
     setState(() => _submitting = true);
 
     try {
@@ -126,6 +188,17 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
 
+      final composedBody = PostScheduleFormatter.composeBody(
+        bodyText: _bodyCtrl.text,
+        category: _category,
+        dateLabel: _selectedDate != null
+            ? PostScheduleFormatter.formatDate(_selectedDate!)
+            : null,
+        timeLabel: timeLabel,
+        venueLabel: _venueCtrl.text,
+        slots: _scheduleSlots,
+      );
+
       final post = GroupPostModel(
         id: isDev ? 'dev-gp-${DateTime.now().microsecondsSinceEpoch}' : '',
         authorId: userId,
@@ -134,7 +207,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         classId: widget.groupType == GroupType.classGroup ? widget.scopeId : null,
         departmentId: widget.groupType == GroupType.department ? widget.scopeId : null,
         title: _titleCtrl.text.trim().isEmpty ? null : _titleCtrl.text.trim(),
-        body: _bodyCtrl.text.trim(),
+        body: composedBody,
         imageUrls: imageUrls,
         attachments: attachments,
         links: List<PostLink>.from(_links),
@@ -193,6 +266,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   void dispose() {
     _titleCtrl.dispose();
     _bodyCtrl.dispose();
+    _venueCtrl.dispose();
+    _slotTimeCtrl.dispose();
+    _slotActivityCtrl.dispose();
     super.dispose();
   }
 
@@ -235,7 +311,33 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                   color: AppColors.adaptiveTextPrimary(brightness),
                 ),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gapH12,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: PostScheduleFormatter.categories.map((cat) {
+                    final selected = _category == cat;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.xs),
+                      child: ChoiceChip(
+                        label: Text(cat),
+                        selected: selected,
+                        onSelected: _submitting
+                            ? null
+                            : (_) {
+                                setState(() {
+                                  _category = cat;
+                                  if (cat != 'Announcement') {
+                                    _showScheduleSection = true;
+                                  }
+                                });
+                              },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
               AppTextField(
                 controller: _titleCtrl,
                 label: 'Title (optional)',
@@ -252,6 +354,33 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                   if (v.trim().length > 2000) return 'Maximum 2000 characters';
                   return null;
                 },
+              ),
+              const SizedBox(height: 12),
+              _ScheduleMetadataSection(
+                isExpanded: _showScheduleSection,
+                selectedDate: _selectedDate,
+                startTime: _startTime,
+                endTime: _endTime,
+                venueCtrl: _venueCtrl,
+                slotTimeCtrl: _slotTimeCtrl,
+                slotActivityCtrl: _slotActivityCtrl,
+                slots: _scheduleSlots,
+                enabled: !_submitting,
+                onToggleExpanded: () => setState(
+                  () => _showScheduleSection = !_showScheduleSection,
+                ),
+                onPickDate: _pickDate,
+                onClearDate: () => setState(() => _selectedDate = null),
+                onPickStartTime: () => _pickTime(isStart: true),
+                onClearStartTime: () => setState(() {
+                  _startTime = null;
+                  _endTime = null;
+                }),
+                onPickEndTime: () => _pickTime(isStart: false),
+                onClearEndTime: () => setState(() => _endTime = null),
+                onAddSlot: _addScheduleSlot,
+                onRemoveSlot: (i) =>
+                    setState(() => _scheduleSlots.removeAt(i)),
               ),
               const SizedBox(height: 14),
               MediaAttachmentEditor(
@@ -275,6 +404,236 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ScheduleMetadataSection extends StatelessWidget {
+  const _ScheduleMetadataSection({
+    required this.isExpanded,
+    required this.selectedDate,
+    required this.startTime,
+    required this.endTime,
+    required this.venueCtrl,
+    required this.slotTimeCtrl,
+    required this.slotActivityCtrl,
+    required this.slots,
+    required this.enabled,
+    required this.onToggleExpanded,
+    required this.onPickDate,
+    required this.onClearDate,
+    required this.onPickStartTime,
+    required this.onClearStartTime,
+    required this.onPickEndTime,
+    required this.onClearEndTime,
+    required this.onAddSlot,
+    required this.onRemoveSlot,
+  });
+
+  final bool isExpanded;
+  final DateTime? selectedDate;
+  final TimeOfDay? startTime;
+  final TimeOfDay? endTime;
+  final TextEditingController venueCtrl;
+  final TextEditingController slotTimeCtrl;
+  final TextEditingController slotActivityCtrl;
+  final List<ScheduleSlotItem> slots;
+  final bool enabled;
+  final VoidCallback onToggleExpanded;
+  final VoidCallback onPickDate;
+  final VoidCallback onClearDate;
+  final VoidCallback onPickStartTime;
+  final VoidCallback onClearStartTime;
+  final VoidCallback onPickEndTime;
+  final VoidCallback onClearEndTime;
+  final VoidCallback onAddSlot;
+  final ValueChanged<int> onRemoveSlot;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    final loc = MaterialLocalizations.of(context);
+    final hasAny =
+        selectedDate != null || startTime != null || slots.isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurfaceVariant(brightness),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: enabled ? onToggleExpanded : null,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            child: Padding(
+              padding: AppSpacing.paddingSm,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.event_note_rounded,
+                    size: 18,
+                    color: infoColor,
+                  ),
+                  AppSpacing.gapW8,
+                  Expanded(
+                    child: Text(
+                      hasAny
+                          ? 'Date, Time & Schedule Added'
+                          : 'Add Date, Time, Venue & Schedule (optional)',
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: AppColors.adaptiveTextPrimary(brightness),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    isExpanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: AppColors.adaptiveTextMuted(brightness),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (isExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                0,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Divider(height: 12),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      InputChip(
+                        avatar: const Icon(Icons.calendar_today_rounded, size: 15),
+                        label: Text(
+                          selectedDate != null
+                              ? PostScheduleFormatter.formatDate(selectedDate!)
+                              : 'Pick Date',
+                        ),
+                        onPressed: enabled ? onPickDate : null,
+                        onDeleted: selectedDate != null && enabled
+                            ? onClearDate
+                            : null,
+                      ),
+                      InputChip(
+                        avatar: const Icon(Icons.access_time_rounded, size: 15),
+                        label: Text(
+                          startTime != null
+                              ? 'Start: ${loc.formatTimeOfDay(startTime!)}'
+                              : 'Start Time',
+                        ),
+                        onPressed: enabled ? onPickStartTime : null,
+                        onDeleted: startTime != null && enabled
+                            ? onClearStartTime
+                            : null,
+                      ),
+                      if (startTime != null)
+                        InputChip(
+                          avatar: const Icon(Icons.timelapse_rounded, size: 15),
+                          label: Text(
+                            endTime != null
+                                ? 'End: ${loc.formatTimeOfDay(endTime!)}'
+                                : 'End Time',
+                          ),
+                          onPressed: enabled ? onPickEndTime : null,
+                          onDeleted: endTime != null && enabled
+                              ? onClearEndTime
+                              : null,
+                        ),
+                    ],
+                  ),
+                  AppSpacing.gapH8,
+                  AppTextField(
+                    controller: venueCtrl,
+                    label: 'Venue / Room (optional)',
+                    hint: 'e.g. LH-3, CSE Lab 2, or Online',
+                    enabled: enabled,
+                  ),
+                  AppSpacing.gapH12,
+                  Text(
+                    'Schedule Slots (optional)',
+                    style: AppTextStyles.labelMedium.copyWith(
+                      color: AppColors.adaptiveTextSecondary(brightness),
+                    ),
+                  ),
+                  AppSpacing.gapH8,
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: AppTextField(
+                          controller: slotTimeCtrl,
+                          hint: '10:00 AM',
+                          enabled: enabled,
+                        ),
+                      ),
+                      AppSpacing.gapW8,
+                      Expanded(
+                        flex: 3,
+                        child: AppTextField(
+                          controller: slotActivityCtrl,
+                          hint: 'Session / Subject',
+                          enabled: enabled,
+                        ),
+                      ),
+                      AppSpacing.gapW4,
+                      IconButton(
+                        tooltip: 'Add schedule slot',
+                        icon: Icon(Icons.add_circle_rounded, color: infoColor),
+                        onPressed: enabled ? onAddSlot : null,
+                      ),
+                    ],
+                  ),
+                  if (slots.isNotEmpty) ...[
+                    AppSpacing.gapH8,
+                    ...List.generate(slots.length, (i) {
+                      final slot = slots[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '• ${slot.time} — ${slot.activity}',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.adaptiveTextPrimary(
+                                    brightness,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: AppColors.adaptiveTextMuted(brightness),
+                              ),
+                              onPressed:
+                                  enabled ? () => onRemoveSlot(i) : null,
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

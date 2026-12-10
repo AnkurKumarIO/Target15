@@ -272,8 +272,9 @@ final clubPostsProvider = FutureProvider.family<List<GroupPostModel>, String>((r
 /// Can the current user post to their own class's group feed?
 /// True for: CR of that class (year 2–5 via dept council, year 1 via user_roles).
 final canPostClassProvider = Provider<bool>((ref) {
+  if (ref.watch(studentViewModeProvider)) return false;
   if (ref.watch(devModeProvider)) return true;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   final profile = ref.watch(currentProfileProvider).value;
   if (rolesState == null || profile == null) return false;
   return rolesState.isCrOf(profile.classId);
@@ -282,8 +283,9 @@ final canPostClassProvider = Provider<bool>((ref) {
 /// Can the current user post to their department's group feed?
 /// True for: any dept council member with can_post = true for that dept.
 final canPostDeptProvider = Provider<bool>((ref) {
+  if (ref.watch(studentViewModeProvider)) return false;
   if (ref.watch(devModeProvider)) return true;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   final profile = ref.watch(currentProfileProvider).value;
   if (rolesState == null || profile == null) return false;
   return rolesState.canPostToDept(profile.departmentId);
@@ -292,8 +294,9 @@ final canPostDeptProvider = Provider<bool>((ref) {
 /// Can the current user post to the TNP channel?
 /// True for: TNP Rep of any dept.
 final canPostTnpProvider = Provider<bool>((ref) {
+  if (ref.watch(studentViewModeProvider)) return false;
   if (ref.watch(devModeProvider)) return true;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState == null) return false;
   return rolesState.isTnpRep;
 });
@@ -301,8 +304,9 @@ final canPostTnpProvider = Provider<bool>((ref) {
 /// Can the current user post to the sports channel?
 /// True for: admin, or Sports Secretary of any dept.
 final canPostSportsProvider = Provider<bool>((ref) {
+  if (ref.watch(studentViewModeProvider)) return false;
   if (ref.watch(devModeProvider)) return true;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState == null) return false;
   return rolesState.isSportsSec;
 });
@@ -310,8 +314,9 @@ final canPostSportsProvider = Provider<bool>((ref) {
 /// Can the current user post to the intramural channel?
 /// Same rule as sports.
 final canPostIntramuralProvider = Provider<bool>((ref) {
+  if (ref.watch(studentViewModeProvider)) return false;
   if (ref.watch(devModeProvider)) return true;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState == null) return false;
   return rolesState.isSportsSec;
 });
@@ -321,6 +326,7 @@ final canPostIntramuralProvider = Provider<bool>((ref) {
 /// UserRolesState — we still need an RPC for this one because UserRolesState
 /// does not cache per-club can_post flags.
 final canPostClubProvider = FutureProvider.family<bool, String>((ref, clubId) async {
+  if (ref.watch(studentViewModeProvider)) return false;
   if (ref.watch(devModeProvider)) return true;
   // Club posting rights come solely from the club_members table (can_post flag).
   // Admin has no implicit club membership — the RPC enforces this at the DB level.

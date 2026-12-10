@@ -48,8 +48,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
     final summaryAsync = ref.watch(classAdoptionSummaryProvider(selectedClassId));
     final rosterAsync = ref.watch(classRosterProvider(selectedClassId));
     final allClassesAsync = ref.watch(allClassesSummaryProvider);
-    final rolesState = ref.watch(currentUserRolesProvider).value;
-    final isCouncilOrAdmin = rolesState?.isCouncilMember ?? true;
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final isCouncilOrAdmin = rolesState?.isAdmin ?? false;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import '../../domain/group_post_model.dart';
+import '../../domain/post_schedule_formatter.dart';
 
 class GroupPostCard extends StatelessWidget {
   const GroupPostCard({
@@ -51,6 +52,8 @@ class GroupPostCard extends StatelessWidget {
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final textMuted = AppColors.adaptiveTextMuted(brightness);
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    final parsed = PostScheduleFormatter.parseBody(post.body);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -83,6 +86,28 @@ class GroupPostCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (parsed.category != null) ...[
+                  AppSpacing.gapW8,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: infoColor.withValues(alpha: 0.12),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusXs),
+                    ),
+                    child: Text(
+                      parsed.category!.toUpperCase(),
+                      style: AppTextStyles.labelSmall.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: infoColor,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 if (showAuthor && post.authorName != null) ...[
                   Expanded(
@@ -118,15 +143,21 @@ class GroupPostCard extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 8),
-            LinkifiedText(
-              post.body,
-              style: TextStyle(
-                fontSize: 14,
-                color: textSecondary,
-                height: 1.5,
+            if (parsed.hasScheduleMetadata) ...[
+              AppSpacing.gapH8,
+              _ScheduleMetadataCard(parsed: parsed),
+            ],
+            if (parsed.bodyText.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              LinkifiedText(
+                parsed.bodyText,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: textSecondary,
+                  height: 1.5,
+                ),
               ),
-            ),
+            ],
             if (post.imageUrls.isNotEmpty) ...[
               const SizedBox(height: 12),
               PostMediaGallery(imageUrls: post.imageUrls),
@@ -142,6 +173,129 @@ class GroupPostCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ScheduleMetadataCard extends StatelessWidget {
+  const _ScheduleMetadataCard({required this.parsed});
+
+  final ParsedPostBody parsed;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
+    return Container(
+      width: double.infinity,
+      padding: AppSpacing.paddingSm,
+      decoration: BoxDecoration(
+        color: infoColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        border: Border.all(color: infoColor.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (parsed.dateLabel != null)
+            _metaRow(
+              Icons.calendar_today_rounded,
+              parsed.dateLabel!,
+              infoColor,
+              textPrimary,
+            ),
+          if (parsed.timeLabel != null) ...[
+            if (parsed.dateLabel != null) AppSpacing.gapH4,
+            _metaRow(
+              Icons.access_time_rounded,
+              parsed.timeLabel!,
+              infoColor,
+              textPrimary,
+            ),
+          ],
+          if (parsed.venueLabel != null) ...[
+            if (parsed.dateLabel != null || parsed.timeLabel != null)
+              AppSpacing.gapH4,
+            _metaRow(
+              Icons.location_on_outlined,
+              parsed.venueLabel!,
+              infoColor,
+              textPrimary,
+            ),
+          ],
+          if (parsed.slots.isNotEmpty) ...[
+            if (parsed.dateLabel != null ||
+                parsed.timeLabel != null ||
+                parsed.venueLabel != null) ...[
+              AppSpacing.gapH8,
+              const Divider(height: 1),
+              AppSpacing.gapH8,
+            ],
+            Text(
+              'Schedule',
+              style: AppTextStyles.labelSmall.copyWith(
+                color: infoColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            AppSpacing.gapH4,
+            ...parsed.slots.map(
+              (slot) => Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (slot.time.isNotEmpty) ...[
+                      Text(
+                        slot.time,
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      AppSpacing.gapW8,
+                    ],
+                    Expanded(
+                      child: Text(
+                        slot.activity,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _metaRow(
+    IconData icon,
+    String text,
+    Color iconColor,
+    Color textColor,
+  ) {
+    return Row(
+      children: [
+        Icon(icon, size: 15, color: iconColor),
+        AppSpacing.gapW8,
+        Expanded(
+          child: Text(
+            text,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: textColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

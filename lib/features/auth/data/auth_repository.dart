@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/utils/validators.dart';
+import '../../roles/presentation/role_provider.dart';
 import 'dev_auth_provider.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -24,7 +25,9 @@ class AuthRepository {
 
   Stream<AuthState> get authStateChanges => _supabase.auth.onAuthStateChange;
 
-  void devLogin() {
+  void devLogin({DevPreviewRole role = DevPreviewRole.student}) {
+    _ref.read(studentViewModeProvider.notifier).state = false;
+    _ref.read(devRoleProvider.notifier).setRole(role);
     _ref.read(devModeProvider.notifier).loginAsDev();
   }
 
@@ -72,11 +75,18 @@ class AuthRepository {
     bool validateStudentDomain = true,
   }) async {
     // Check if dev credentials were used (Student sign-in only)
-    if (validateStudentDomain &&
-        email.trim().toLowerCase() == devUserEmail.toLowerCase() &&
-        password == devUserPassword) {
-      devLogin();
-      return null;
+    if (validateStudentDomain) {
+      final cleanEmail = email.trim().toLowerCase();
+      if (cleanEmail == devUserEmail.toLowerCase() &&
+          password == devUserPassword) {
+        devLogin(role: DevPreviewRole.student);
+        return null;
+      }
+      if (cleanEmail == devCrEmail.toLowerCase() &&
+          password == devCrPassword) {
+        devLogin(role: DevPreviewRole.cr);
+        return null;
+      }
     }
 
     if (validateStudentDomain) {
@@ -116,6 +126,7 @@ class AuthRepository {
   // ─── Sign Out ───
   Future<void> signOut() async {
     if (_ref.read(devModeProvider)) {
+      _ref.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
       _ref.read(devModeProvider.notifier).logout();
     }
     await _supabase.auth.signOut();

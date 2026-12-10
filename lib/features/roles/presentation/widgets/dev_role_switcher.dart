@@ -110,6 +110,7 @@ class _DevBanner extends ConsumerWidget {
     WidgetRef ref,
     DevPreviewRole role,
   ) {
+    ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(devRoleProvider.notifier).setRole(role);
 
     final rolesState = devRolesStateFor(role);
@@ -117,6 +118,8 @@ class _DevBanner extends ConsumerWidget {
       context.go(AppRoutes.adminDashboard);
     } else if (rolesState.isCouncilMember) {
       context.go(AppRoutes.councilDashboard);
+    } else if (rolesState.isCr) {
+      context.go(AppRoutes.crDashboard);
     } else {
       context.go(AppRoutes.mainPage);
     }

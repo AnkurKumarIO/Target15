@@ -52,7 +52,7 @@ class AppShell extends ConsumerWidget {
     final titleColor = colorScheme.onSurface;
     final mutedColor = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
-    final rolesState = ref.watch(currentUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
     final isAdmin = rolesState?.isAdmin ?? false;
 
     return Scaffold(
@@ -117,6 +117,35 @@ class AppShell extends ConsumerWidget {
                     size: 15, color: colorScheme.primary),
                 label: Text(
                   'Council',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      colorScheme.primary.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
+          // CR dashboard shortcut — visible to Class Representatives when not in Student Mode
+          if (!isAdmin && !(rolesState?.isCouncilMember ?? false) && (rolesState?.isCr ?? false))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () => context.go(AppRoutes.crDashboard),
+                icon: Icon(Icons.assignment_ind_rounded,
+                    size: 15, color: colorScheme.primary),
+                label: Text(
+                  'CR',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,

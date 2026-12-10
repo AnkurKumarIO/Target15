@@ -27,6 +27,8 @@ import '../../features/roles/presentation/role_provider.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
+import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
+import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../supabase/supabase_client.dart';
 import 'app_routes.dart';
@@ -46,7 +48,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authRepo = ref.read(authRepositoryProvider);
       final profileAsync = ref.read(currentProfileProvider);
-      final rolesState = ref.read(currentUserRolesProvider).value;
+      final rolesState = ref.read(effectiveUserRolesProvider).value;
       final user = authRepo.currentUser;
       final isLoggedIn = user != null;
       final currentLoc = state.uri.path;
@@ -69,12 +71,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
-        // Admins go to admin console; SC members to council dashboard; everyone else to campus feed
+        // Admins go to admin console; SC members to council dashboard; CRs to CR dashboard
         if (rolesState != null && rolesState.isAdmin) {
           return AppRoutes.adminDashboard;
         }
         if (rolesState != null && rolesState.isCouncilMember) {
           return AppRoutes.councilDashboard;
+        }
+        if (rolesState != null && rolesState.isCr) {
+          return AppRoutes.crDashboard;
         }
         return AppRoutes.mainPage;
       }
@@ -128,6 +133,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // /adoption — DR/ADR, CR, and admin only. SC does not track adoption.
         if (currentLoc == AppRoutes.adoptionDashboard &&
             !rolesState.canTrackAdoption) {
+          return AppRoutes.mainPage;
+        }
+
+        // /cr/dashboard and /cr/students — Class Representatives only.
+        if ((currentLoc == AppRoutes.crDashboard ||
+                currentLoc == AppRoutes.crStudents) &&
+            !rolesState.isCr) {
           return AppRoutes.mainPage;
         }
       }
@@ -190,6 +202,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.councilDashboard,
         builder: (context, state) => const CouncilDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.crDashboard,
+        builder: (context, state) => const CrDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.crStudents,
+        builder: (context, state) => const DeptYearStudentsScreen(),
       ),
       GoRoute(
         path: AppRoutes.adminDashboard,
@@ -281,9 +301,10 @@ class _RouterRefreshNotifier extends ChangeNotifier {
       },
     );
     ref.listen<AsyncValue<UserRolesState>>(
-      currentUserRolesProvider,
+      effectiveUserRolesProvider,
       (_, __) => notifyListeners(),
     );
+    ref.listen<bool>(studentViewModeProvider, (_, __) => notifyListeners());
   }
 
   late final StreamSubscription<dynamic> _authSubscription;
