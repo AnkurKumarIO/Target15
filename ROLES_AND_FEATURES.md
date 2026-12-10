@@ -336,6 +336,8 @@ Stored in: `user_roles` with `role = 'admin'`. Always passes every permission ch
 
 ## How to assign roles in production
 
+> **Prefer the in-app flow.** The normal path is the Council Dashboard (Admin/SC assign DRs, ADRs, and Club Heads; DR/ADRs assign CRs, TNP Reps, Sports Secretaries). The SQL below is the manual fallback / bootstrap path only. Whoever is assigned must already have signed up as a student (one account per person — see `AUTH_AND_ROLES_GUIDE.md`).
+
 ### Admin bootstrap (once only — Supabase Studio)
 
 ```sql
@@ -409,21 +411,25 @@ VALUES ('<acm-club-uuid>', '<core-user-uuid>', 'core_member', true, false, '<hea
 ## Role login & data flow in the app
 
 ### Login modes (`LoginScreen`)
-- **Student** (default): signs in or registers with `@students.vnit.ac.in` or `@vnit.ac.in` via OTP + password.
-- **Role**: official position holders sign in with a short ID (`a-z`, `0-9`, `-`, `_`) and password via `RoleLoginForm`. `RoleIdMapper` (`lib/features/auth/data/role_id_mapper.dart`) converts `<id>` to `<id>@roles.collegebuddy.vnit` and authenticates through `AuthController.signInWithRoleId` → `AuthRepository.signInWithPassword(..., validateStudentDomain: false)`.
-  - Database trigger `validate_user_email_domain()` (`20261208000001_allow_role_account_domain.sql`) permits `@roles.collegebuddy.vnit` alongside `@students.vnit.ac.in` and `@vnit.ac.in`.
-  - No IDs, passwords, or role lists are hardcoded in Flutter; all permissions still come from the DB tables below.
+
+Every person has **one account** (see `AUTH_AND_ROLES_GUIDE.md` — the single source of truth for auth):
+
+- **Student** (the only tab for humans): everyone — students, CRs, DRs, TNP Reps, Sports Secretaries, Club Heads, SC members — signs in or registers with their `@students.vnit.ac.in` / `@vnit.ac.in` email via OTP + password. Position powers are attached to this same identity after onboarding by an admin/SC/DR via the Council Dashboard; they appear instantly via Realtime and vanish when the role row is removed.
+- **Admin / System login** (hidden link on the login screen): only for the ACM VNIT admin system account (`<id>@roles.collegebuddy.vnit`, via `RoleIdMapper` + `AuthController.signInWithRoleId`) and the rare SC member who is not an enrolled student. If a teammate asks "should I use the Role tab?" — the answer is almost always **no**.
+
+No IDs, passwords, or role lists are hardcoded in Flutter; all permissions come from the DB tables below.
 
 ### Role data flow in the app
 
 1. User signs in → Supabase `authStateChangesProvider` updates `currentUserProvider`
 2. DB trigger fires on signup → creates `profiles` row + inserts `student` into `user_roles` (for provisioned accounts without a row yet, `CurrentProfileNotifier` auto-ensures a `profiles` row on load)
-3. Flutter app starts two Supabase Realtime streams:
-   - `user_roles` filtered by `user_id`
-   - `department_council_members` filtered by `user_id`
-4. Both streams are combined into a single `UserRolesState` object
-5. All permission helpers (`isCrOf`, `canPostToDept`, `isTnpRep`, etc.) run synchronously on this object
-6. When an admin/DR updates roles in the DB, the stream emits a new value and the UI re-renders instantly — no app restart needed
+3. Flutter app starts three Supabase Realtime streams, all filtered by `user_id`:
+   - `user_roles` (institute level)
+   - `department_council_members` (dept council level)
+   - `club_members` (club level — head / core member / posting & management flags)
+4. All three streams are combined into a single `UserRolesState` object
+5. All permission helpers (`isCrOf`, `canPostToDept`, `isTnpRep`, `canPostToClub`, `isClubHeadOf`, etc.) run synchronously on this object
+6. When an admin/DR/SC updates roles in the DB, the stream emits a new value and the UI re-renders instantly — no app restart needed
 
 ---
 

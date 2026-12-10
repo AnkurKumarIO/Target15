@@ -7,7 +7,12 @@ import 'package:college_buddy/core/widgets/app_text_field.dart';
 import '../../data/role_id_mapper.dart';
 import '../auth_controller.dart';
 
-/// Login form for official position holders.
+/// Login form for the Admin / System account (and non-student SC accounts).
+///
+/// Per AUTH_AND_ROLES_GUIDE.md, position holders (CRs, DRs, TNP Reps, Club
+/// Heads, Sports Secretaries) do NOT use this form — they sign in with their
+/// regular student email on the Student tab. Their powers come from role
+/// rows assigned after signup, not from a separate account.
 class RoleLoginForm extends ConsumerStatefulWidget {
   const RoleLoginForm({super.key});
 
@@ -73,7 +78,9 @@ class _RoleLoginFormState extends ConsumerState<RoleLoginForm> {
                 AppSpacing.gapW12,
                 Expanded(
                   child: Text(
-                    'Sign in with the ID and password assigned to your official campus position.',
+                    'System login for the ACM VNIT admin team (and '
+                    'non-student SC accounts). Everyone else — students, '
+                    'CRs, DRs, club heads — uses the Student tab above.',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),

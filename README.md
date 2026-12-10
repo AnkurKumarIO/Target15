@@ -68,7 +68,7 @@ lib/
 │
 ├── features/
 │   ├── adoption/         # Class adoption dashboard (CR / DR / Council)
-│   ├── auth/             # Student OTP/password & Role ID login, password creation, sign-out
+│   ├── auth/             # Student OTP/password & hidden Admin system login, password creation, sign-out
 │   ├── communities/      # Clubs, Academics (Class / Dept / TNP), Sports, Intramural
 │   ├── main_page/        # Campus feed, Council approvals, My Posts, Event detail
 │   ├── notifications/    # Notification centre
@@ -227,12 +227,19 @@ Run `supabase/seed.sql` to populate:
 - 5 active clubs (ACM VNIT, IEEE, E-Cell, Octaves, Halla Bol)
 - Test users with admin, council, CR, sports_secretary, and student roles
 
-### 5. Role Login (Official Position Holders)
+### 5. Login & Role Assignment (per AUTH_AND_ROLES_GUIDE.md)
 
-The login screen provides a **Student / Role** toggle:
-- **Student** (default): signs in or registers with `@students.vnit.ac.in` / `@vnit.ac.in` via OTP + password.
-- **Role**: allows official position holders (Admin, Student Council, Club Heads, CRs, DRs, ADRs, TNP Reps, Sports Secretaries) to sign in with an assigned ID and password. `RoleIdMapper` normalizes the ID (`a-z`, `0-9`, `-`, `_`) to `<id>@roles.collegebuddy.vnit` and authenticates via Supabase `signInWithPassword`. Roles and permissions are still read dynamically from Supabase (`user_roles`, `department_council_members`, `club_members`) and enforced by RLS—nothing is hardcoded in Flutter.
-- **Profile & Editing**: both Student and Role accounts can view and update their academic details via `/profile` and `/profile/edit` (missing `profiles` rows are auto-created on first load if needed).
+Every person — student, CR, DR, Club Head, SC member — has **one account** and signs in on the **Student tab** with their college email (`@students.vnit.ac.in` / `@vnit.ac.in`) via OTP + password. Nothing special happens at signup: everyone starts as a plain student.
+
+**Position powers are added to the same identity after onboarding:**
+
+1. Admin/SC opens the Council Dashboard, finds the person, and assigns their post (DR, ADR, CR, TNP Rep, Sports Sec) or Club Head.
+2. That inserts one row in `department_council_members` / `club_members` / `user_roles`.
+3. The app's Realtime streams pick it up instantly — the Compose button, dashboards, and role badges appear without re-login. Removing the row removes the powers just as instantly.
+
+**Role tab (hidden "Admin / System login"):** used only by the ACM VNIT admin system account (`@roles.collegebuddy.vnit`) and the rare SC member who is not an enrolled student. If a teammate asks "should I use the Role tab?" the answer is almost always no.
+
+A View Mode toggle on the profile screen lets position holders browse the app as a plain student (local UI only, no server change).
 
 ### 6. Dev mode login
 
