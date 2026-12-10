@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/env/app_env.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
@@ -115,6 +116,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       );
     } else if (mounted) {
       _showErrorSnackBar('Failed to log in with dev CR account.');
+    }
+  }
+
+  Future<void> _handleDevClubHeadLogin() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .devLogin(role: DevPreviewRole.clubHead);
+
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content:
+              Text('Logged in with Dev Club Head Account ($devClubHeadEmail)'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      if (mounted) context.go(AppRoutes.clubs);
+    } else if (mounted) {
+      _showErrorSnackBar('Failed to log in with dev Club Head account.');
     }
   }
 
@@ -366,6 +386,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         size: 18, color: colorScheme.onSurface),
                     label: Text(
                       'Dev CR Login ($devCrEmail)',
+                      style: TextStyle(color: colorScheme.onSurface),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.onSurface,
+                      side: BorderSide(color: borderColor),
+                      backgroundColor: colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                    ),
+                  ),
+                  AppSpacing.gapH8,
+                  OutlinedButton.icon(
+                    onPressed: isLoading ? null : _handleDevClubHeadLogin,
+                    icon: Icon(Icons.workspace_premium_outlined,
+                        size: 18, color: colorScheme.onSurface),
+                    label: Text(
+                      'Dev Club Head Login ($devClubHeadEmail)',
                       style: TextStyle(color: colorScheme.onSurface),
                     ),
                     style: OutlinedButton.styleFrom(

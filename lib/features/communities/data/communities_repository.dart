@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import '../domain/club_model.dart';
 import '../domain/group_post_model.dart';
 
@@ -88,6 +89,121 @@ class CommunitiesRepository {
         .eq('club_id', clubId)
         .count(CountOption.exact);
     return resp.count;
+  }
+
+  // --- Club member management (Club Head) ------------------------------------
+
+  /// All members of a club with their profile info, heads first.
+  Future<List<ClubMemberModel>> getClubMembers(String clubId) async {
+    final resp = await _supabase
+        .from('club_members')
+        .select(
+          'id, club_id, user_id, role, can_post, can_manage_members, '
+          'granted_by, created_at, '
+          'profiles!club_members_user_id_fkey(full_name, roll_no, email)',
+        )
+        .eq('club_id', clubId);
+    final members = (resp as List<dynamic>)
+        .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+    // Heads first, then core, then members; newest additions on top.
+    int rank(String role) =>
+        role == 'head' ? 0 : role == 'core_member' ? 1 : 2;
+    members.sort((a, b) {
+      final r = rank(a.role).compareTo(rank(b.role));
+      if (r != 0) return r;
+      return (b.createdAt ?? DateTime(2000))
+          .compareTo(a.createdAt ?? DateTime(2000));
+    });
+    return members;
+  }
+
+  /// Searches students who follow [clubId] but are not yet members.
+  /// The club head can only add members from the club's followers.
+  Future<List<Map<String, dynamic>>> searchClubFollowers(
+    String clubId, {
+    String query = '',
+    int limit = 30,
+  }) async {
+    final resp = await _supabase
+        .from('club_follows')
+        .select(
+          'user_id, created_at, '
+          'profiles!club_follows_user_id_fkey(id, full_name, roll_no, email, '
+          'department_id, year, class_id, is_onboarded)',
+        )
+        .eq('club_id', clubId)
+        .limit(limit * 3); // over-fetch, then filter locally
+    final q = query.trim().toLowerCase();
+    final out = <Map<String, dynamic>>[];
+    for (final row in resp as List<dynamic>) {
+      final profile = row['profiles'] as Map<String, dynamic>?;
+      if (profile == null) continue;
+      final name = (profile['full_name'] as String?) ?? '';
+      final roll = (profile['roll_no'] as String?) ?? '';
+      if (q.isNotEmpty &&
+          !name.toLowerCase().contains(q) &&
+          !roll.toLowerCase().contains(q)) {
+        continue;
+      }
+      out.add({
+        'user_id': row['user_id'],
+        'profile': profile,
+      });
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  /// Adds a follower of the club as a member. Role defaults to 'member'
+  /// with no posting rights — the head can promote afterwards.
+  Future<ClubMemberModel> addClubMember({
+    required String clubId,
+    required String userId,
+    String role = 'member',
+  }) async {
+    final resp = await _supabase
+        .from('club_members')
+        .insert({
+          'club_id': clubId,
+          'user_id': userId,
+          'role': role,
+          'can_post': role == 'core_member',
+          'can_manage_members': false,
+          'granted_by': _supabase.auth.currentUser?.id,
+        })
+        .select(
+          'id, club_id, user_id, role, can_post, can_manage_members, '
+          'granted_by, created_at, '
+          'profiles!club_members_user_id_fkey(full_name, roll_no, email)',
+        )
+        .single();
+    return ClubMemberModel.fromJson(resp);
+  }
+
+  /// Updates a member's role label and / or delegated flags.
+  Future<void> updateClubMember({
+    required String memberRowId,
+    String? role,
+    bool? canPost,
+    bool? canManageMembers,
+  }) async {
+    await _supabase.from('club_members').update({
+      if (role != null)
+        'role': role,
+      // Promoting to core implicitly grants posting; demoting revokes it
+      // unless explicitly overridden.
+      if (role == 'core_member' && canPost == null) 'can_post': true,
+      if (role == 'member' && canPost == null) 'can_post': false,
+      if (role != null && role != 'core_member') 'can_manage_members': false,
+      if (canPost != null) 'can_post': canPost,
+      if (canManageMembers != null) 'can_manage_members': canManageMembers,
+    }).eq('id', memberRowId);
+  }
+
+  /// Removes a member from the club.
+  Future<void> removeClubMember(String memberRowId) async {
+    await _supabase.from('club_members').delete().eq('id', memberRowId);
   }
 
   /// Returns the head's full name for a club.

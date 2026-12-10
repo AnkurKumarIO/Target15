@@ -91,6 +91,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final textMuted = AppColors.adaptiveTextMuted(brightness);
+    final canManage = ref.watch(canManageClubProvider(club.id));
 
     return GestureDetector(
       onTap: () => context.push('/clubs/${club.id}'),
@@ -177,6 +178,47 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                             style: TextStyle(
                               fontSize: 11,
                               color: textMuted,
+                            ),
+                          ),
+                        ],
+                        if (canManage) ...[
+                          const SizedBox(height: 8),
+                          GestureDetector(
+                            onTap: () =>
+                                context.push('/clubs/${club.id}/manage'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.primary
+                                    .withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: colorScheme.primary
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.manage_accounts_outlined,
+                                    size: 13,
+                                    color: colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Your club — Manage',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],

@@ -122,6 +122,10 @@ class _DevBanner extends ConsumerWidget {
       context.go(AppRoutes.councilDashboard);
     } else if (rolesState.isCr) {
       context.go(AppRoutes.crDashboard);
+    } else if (rolesState.isClubHeadAnywhere) {
+      // Club Head preview: land on the Clubs tab where "Your club — Manage"
+      // is visible on the card of the club they lead.
+      context.go(AppRoutes.clubs);
     } else {
       context.go(AppRoutes.mainPage);
     }

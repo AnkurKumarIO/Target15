@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
+import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../domain/club_model.dart';
 import '../domain/group_post_model.dart';
@@ -14,6 +15,42 @@ final devGroupPostsProvider =
 
 final devClubOverridesProvider =
     StateProvider<Map<String, ClubModel>>((ref) => const {});
+
+/// In-memory club roster for dev mode (Manage Club screen).
+final devClubMembersProvider =
+    StateProvider<List<ClubMemberModel>>((ref) => [
+          const ClubMemberModel(
+            id: 'dev-cm-1',
+            clubId: 'club-acm',
+            userId: 'dev-user-001',
+            role: 'head',
+            canPost: true,
+            canManageMembers: true,
+            fullName: 'VNIT Test Student',
+            rollNo: 'BT22CSE099',
+            email: 'testuser@students.vnit.ac.in',
+          ),
+          const ClubMemberModel(
+            id: 'dev-cm-2',
+            clubId: 'club-acm',
+            userId: 'dev-user-002',
+            role: 'core_member',
+            canPost: true,
+            fullName: 'Arjun Mehta',
+            rollNo: 'BT22CSE010',
+            email: 'arjun@students.vnit.ac.in',
+          ),
+          const ClubMemberModel(
+            id: 'dev-cm-3',
+            clubId: 'club-acm',
+            userId: 'dev-user-003',
+            role: 'member',
+            canPost: false,
+            fullName: 'Priya Sharma',
+            rollNo: 'BT23CSE022',
+            email: 'priya@students.vnit.ac.in',
+          ),
+        ]);
 
 const _devClubs = [
   ClubModel(
@@ -317,19 +354,31 @@ final canPostIntramuralProvider = Provider<bool>((ref) {
 });
 
 /// Can the current user post to a specific club's feed?
-/// Club posting rights (can_post flag) live in the club_members table, not in
-/// UserRolesState — we still need an RPC for this one because UserRolesState
-/// does not cache per-club can_post flags.
-final canPostClubProvider = FutureProvider.family<bool, String>((ref, clubId) async {
+/// Resolved from the live UserRolesState (club_members Realtime stream) —
+/// matches the DB `can_post_to_group('club')` rule: admin, or a club_members
+/// row with can_post = true.
+final canPostClubProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  return rolesState?.canPostToClub(clubId) ?? false;
+});
+
+/// Can the current user manage (add/remove/promote) members of this club?
+/// Head, delegated core member, or admin.
+final canManageClubProvider = Provider.family<bool, String>((ref, clubId) {
+  if (ref.watch(studentViewModeProvider)) return false;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  return rolesState?.canManageClubMembersOf(clubId) ?? false;
+});
+
+/// The roster of a club, with profile info. Live in dev mode.
+final clubMembersProvider =
+    FutureProvider.family<List<ClubMemberModel>, String>((ref, clubId) async {
   if (ref.watch(devModeProvider)) {
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
-    return rolesState?.isClubMemberOf(clubId) ?? false;
+    return ref.watch(devClubMembersProvider).where((m) => m.clubId == clubId)
+        .toList();
   }
-  // Club posting rights come solely from the club_members table (can_post flag).
-  // Admin has no implicit club membership — the RPC enforces this at the DB level.
-  return ref.watch(communitiesRepositoryProvider).canPostToGroup(
-    GroupType.club,
-    scopeId: clubId,
-  );
+  final members =
+      await ref.watch(communitiesRepositoryProvider).getClubMembers(clubId);
+  return members;
 });

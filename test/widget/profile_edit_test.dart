@@ -73,7 +73,10 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
 
     // Tap Edit Academic Info
-    await tester.tap(find.text('Edit Academic Info'));
+    final editButton = find.text('Edit Academic Info');
+    await tester.ensureVisible(editButton);
+    await tester.pumpAndSettle();
+    await tester.tap(editButton);
     await tester.pumpAndSettle();
 
     // Should open OnboardingScreen in edit mode with prefilled values

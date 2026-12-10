@@ -1,4 +1,5 @@
 import 'package:college_buddy/features/roles/domain/app_role.dart';
+import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import 'package:college_buddy/features/roles/domain/user_role_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +112,142 @@ void main() {
       expect(state.canTrackAdoption, isTrue);
       expect(state.canTrackClassAdoption('class-cse-3a'), isTrue);
       expect(state.canTrackClassAdoption('class-cse-3b'), isFalse);
+    });
+  });
+
+  group('Club role helper tests', () {
+    const headRow = ClubMemberModel(
+      id: 'cm-1',
+      clubId: 'club-acm',
+      userId: 'head-1',
+      role: 'head',
+      canPost: true,
+      canManageMembers: true,
+    );
+    const coreNoDelegation = ClubMemberModel(
+      id: 'cm-2',
+      clubId: 'club-acm',
+      userId: 'core-1',
+      role: 'core_member',
+      canPost: true,
+      canManageMembers: false,
+    );
+    const delegatedCore = ClubMemberModel(
+      id: 'cm-3',
+      clubId: 'club-acm',
+      userId: 'core-2',
+      role: 'core_member',
+      canPost: true,
+      canManageMembers: true,
+    );
+    const plainMember = ClubMemberModel(
+      id: 'cm-4',
+      clubId: 'club-acm',
+      userId: 'member-1',
+      role: 'member',
+    );
+
+    test('Head can post, manage, and is recognised', () {
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'head-1', role: AppRole.student)],
+        clubRoles: [headRow],
+      );
+
+      expect(state.isClubHeadOf('club-acm'), isTrue);
+      expect(state.isClubHeadOf('club-ieee'), isFalse);
+      expect(state.isClubHeadAnywhere, isTrue);
+      expect(state.clubsLedBy, ['club-acm']);
+      expect(state.canPostToClub('club-acm'), isTrue);
+      expect(state.canPostToClub('club-ieee'), isFalse);
+      expect(state.canManageClubMembersOf('club-acm'), isTrue);
+      expect(state.canManageClubMembersOf('club-ieee'), isFalse);
+      expect(state.hasAnyElevatedRole, isTrue);
+      expect(state.primaryRoleModeLabel, 'Club Head Mode');
+    });
+
+    test('Core member can post but cannot manage without delegation', () {
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'core-1', role: AppRole.student)],
+        clubRoles: [coreNoDelegation],
+      );
+
+      expect(state.isClubHeadOf('club-acm'), isFalse);
+      expect(state.canPostToClub('club-acm'), isTrue);
+      expect(state.canManageClubMembersOf('club-acm'), isFalse);
+      expect(state.hasAnyElevatedRole, isTrue);
+      expect(state.primaryRoleModeLabel, 'Club Mode');
+    });
+
+    test('Delegated core member can manage', () {
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'core-2', role: AppRole.student)],
+        clubRoles: [delegatedCore],
+      );
+
+      expect(state.canManageClubMembersOf('club-acm'), isTrue);
+      expect(state.isClubHeadOf('club-acm'), isFalse);
+      expect(state.managedClubIds, ['club-acm']);
+    });
+
+    test('managedClubIds collects head plus delegated clubs', () {
+      const otherClub = ClubMemberModel(
+        id: 'cm-6',
+        clubId: 'club-ieee',
+        userId: 'core-1',
+        role: 'core_member',
+        canPost: true,
+        canManageMembers: true,
+      );
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'core-1', role: AppRole.student)],
+        clubRoles: [coreNoDelegation, otherClub],
+      );
+
+      // 'club-acm' row is core WITHOUT delegation → excluded.
+      expect(state.managedClubIds, ['club-ieee']);
+      expect(state.clubsLedBy, isEmpty);
+    });
+
+    test('Plain member has no elevated club powers', () {
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'member-1', role: AppRole.student)],
+        clubRoles: [plainMember],
+      );
+
+      expect(state.isClubMemberOf('club-acm'), isTrue);
+      expect(state.canPostToClub('club-acm'), isFalse);
+      expect(state.canManageClubMembersOf('club-acm'), isFalse);
+      expect(state.hasAnyElevatedRole, isFalse);
+      expect(state.primaryRoleModeLabel, 'Role Mode');
+    });
+
+    test('Member with granted can_post but member label can post', () {
+      const promoted = ClubMemberModel(
+        id: 'cm-5',
+        clubId: 'club-acm',
+        userId: 'member-2',
+        role: 'member',
+        canPost: true,
+      );
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'member-2', role: AppRole.student)],
+        clubRoles: [promoted],
+      );
+
+      expect(promoted.isCoreMember, isFalse);
+      expect(state.canPostToClub('club-acm'), isTrue);
+      expect(state.hasAnyElevatedRole, isTrue);
+    });
+
+    test('Admin passes all club checks', () {
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'admin-1', role: AppRole.admin)],
+      );
+
+      expect(state.isClubHeadOf('any-club'), isTrue);
+      expect(state.canPostToClub('any-club'), isTrue);
+      expect(state.canManageClubMembersOf('any-club'), isTrue);
+      expect(state.isClubMemberOf('any-club-id'), isTrue);
     });
   });
 }

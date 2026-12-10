@@ -11,6 +11,8 @@ const String devUserPassword = 'TestUser@123';
 const String devCrEmail = 'crtest@students.vnit.ac.in';
 const String devCrPassword = 'CrUser@123';
 
+const String devClubHeadEmail = 'acm.head@students.vnit.ac.in';
+
 const devUser = User(
   id: 'dev-user-001',
   appMetadata: <String, dynamic>{},

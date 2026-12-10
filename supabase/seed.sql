@@ -50,6 +50,7 @@ DECLARE
     cr_id UUID := 'cccccccc-cccc-cccc-cccc-cccccccccccc';
     sports_sec_id UUID := 'dddddddd-dddd-dddd-dddd-dddddddddddd';
     student_id UUID := 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+    club_head_id UUID := 'ffffffff-ffff-ffff-ffff-ffffffffffff';
     cse_dept UUID := '11111111-1111-1111-1111-111111111101';
     cse_3a_class UUID := '22222222-2222-2222-2222-222222222205';
     acm_club UUID := '33333333-3333-3333-3333-333333333301';
@@ -63,7 +64,8 @@ BEGIN
             (council_id, 'council.member@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
             (cr_id, 'cr.cse3a@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
             (sports_sec_id, 'sports.sec@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
-            (student_id, 'student@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
+            (student_id, 'student@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
+            (club_head_id, 'acm.head@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
         ON CONFLICT (id) DO NOTHING;
     END IF;
 
@@ -74,7 +76,8 @@ BEGIN
         (council_id, 'council.member@students.vnit.ac.in', 'Council Member', 'BT21CSE001', cse_dept, 4, cse_3a_class, true),
         (cr_id, 'cr.cse3a@students.vnit.ac.in', 'Class Representative', 'BT22CSE045', cse_dept, 3, cse_3a_class, true),
         (sports_sec_id, 'sports.sec@students.vnit.ac.in', 'Sports Secretary', 'BT21MME012', '11111111-1111-1111-1111-111111111107', 4, NULL, true),
-        (student_id, 'student@students.vnit.ac.in', 'Test Student', 'BT22CSE099', cse_dept, 3, cse_3a_class, true)
+        (student_id, 'student@students.vnit.ac.in', 'Test Student', 'BT22CSE099', cse_dept, 3, cse_3a_class, true),
+        (club_head_id, 'acm.head@students.vnit.ac.in', 'ACM Club Head', 'BT22CSE078', cse_dept, 3, cse_3a_class, true)
     ON CONFLICT (id) DO UPDATE SET
         full_name = EXCLUDED.full_name,
         roll_no = EXCLUDED.roll_no,
@@ -90,9 +93,23 @@ BEGIN
         (student_id, 'student', NULL)
     ON CONFLICT DO NOTHING;
 
-    -- Club Membership (Sample ACM Member)
-    INSERT INTO public.club_members (club_id, user_id, role)
-    VALUES (acm_club, student_id, 'member')
+    -- Club Membership: the ACM head (a regular student — signs in with the
+    -- Student tab, powers come from this row), a core member, and a member.
+    INSERT INTO public.club_members (club_id, user_id, role, can_post, can_manage_members)
+    VALUES
+        (acm_club, club_head_id, 'head', true, true),
+        (acm_club, student_id, 'core_member', true, false)
+    ON CONFLICT (club_id, user_id) DO UPDATE SET
+        role = EXCLUDED.role,
+        can_post = EXCLUDED.can_post,
+        can_manage_members = EXCLUDED.can_manage_members;
+
+    -- The club head also follows their own club; the seeded core member follows
+    -- so the roster/ follower flow is testable.
+    INSERT INTO public.club_follows (club_id, user_id)
+    VALUES
+        (acm_club, club_head_id),
+        (acm_club, student_id)
     ON CONFLICT (club_id, user_id) DO NOTHING;
 
 EXCEPTION

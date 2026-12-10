@@ -9,6 +9,7 @@ import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/create_password_screen.dart';
 import '../../features/communities/presentation/screens/clubs_screen.dart';
 import '../../features/communities/presentation/screens/club_detail_screen.dart';
+import '../../features/communities/presentation/screens/manage_club_screen.dart';
 import '../../features/communities/presentation/screens/academics_screen.dart';
 import '../../features/communities/presentation/screens/sports_screen.dart';
 import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
@@ -241,6 +242,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       final clubId = state.pathParameters['id'] ?? '';
                       return ClubDetailScreen(clubId: clubId);
                     },
+                    routes: [
+                      GoRoute(
+                        path: 'manage',
+                        builder: (context, state) {
+                          final clubId = state.pathParameters['id'] ?? '';
+                          return ManageClubScreen(clubId: clubId);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),

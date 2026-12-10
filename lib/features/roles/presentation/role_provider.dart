@@ -6,6 +6,7 @@ import '../../auth/data/dev_auth_provider.dart';
 import '../domain/app_role.dart';
 import '../domain/user_role_model.dart';
 import '../domain/dept_council_member_model.dart';
+import '../domain/club_member_model.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dev Role Switcher
@@ -106,6 +107,17 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
             scopeId: clubId,
           ),
         ],
+        clubRoles: [
+          ClubMemberModel(
+            id: 'dev-cm-1',
+            clubId: clubId,
+            userId: userId,
+            role: 'head',
+            canPost: true,
+            canManageMembers: true,
+            createdAt: null,
+          ),
+        ],
       );
 
     case DevPreviewRole.councilMember:
@@ -133,6 +145,7 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
 /// Holds the complete role picture for the current user:
 ///   - [roles]            — institute-level rows from `user_roles`
 ///   - [deptCouncilRoles] — department-council rows from `department_council_members`
+///   - [clubRoles]        — club-membership rows from `club_members`
 ///
 /// Permission helpers are split by governance layer:
 ///   • Campus feed (posts table)  → governed by Student Council
@@ -141,12 +154,14 @@ class UserRolesState {
   const UserRolesState({
     required this.roles,
     this.deptCouncilRoles = const [],
+    this.clubRoles = const [],
   });
 
   /// Empty state used before the stream emits.
   const UserRolesState.empty()
       : roles = const [],
-        deptCouncilRoles = const [];
+        deptCouncilRoles = const [],
+        clubRoles = const [];
 
   /// Institute-level roles (user_roles table).
   final List<UserRoleModel> roles;
@@ -154,15 +169,20 @@ class UserRolesState {
   /// Department-council-level roles (department_council_members table).
   final List<DeptCouncilMemberModel> deptCouncilRoles;
 
+  /// Club-level memberships (club_members table).
+  final List<ClubMemberModel> clubRoles;
+
   // ── Institute-level helpers ─────────────────────────────────────────────────
 
   bool get isAdmin => roles.any((r) => r.role == AppRole.admin);
 
+  /// Admin always passes every permission check (super-user), including
+  /// institute-level role checks like [hasRole] and council membership.
   bool get isCouncilMember =>
-      roles.any((r) => r.role == AppRole.councilMember);
+      isAdmin || roles.any((r) => r.role == AppRole.councilMember);
 
   bool hasRole(AppRole role) {
-    return roles.any((r) => r.role == role);
+    return isAdmin || roles.any((r) => r.role == role);
   }
 
   // ── Department-council helpers ──────────────────────────────────────────────
@@ -207,6 +227,7 @@ class UserRolesState {
   // Admin cannot post to class channels — only the actual CR of that class.
   bool isCrOf(String? classId) {
     if (classId == null) return false;
+    if (isAdmin) return true;
     if (deptCouncilRoles.any((r) => r.isCr && r.classId == classId)) return true;
     return roles.any(
       (r) => r.role == AppRole.classRep && r.scopeId == classId,
@@ -245,13 +266,52 @@ class UserRolesState {
 
   // ── Club helpers ────────────────────────────────────────────────────────────
 
-  // Admin is not automatically a club member — club membership requires an actual row.
+  /// True if the user has any membership row in this club (any role), or is
+  /// admin. Club *posting* rights are checked with [canPostToClub].
   bool isClubMemberOf(String? clubId) {
+    if (isAdmin) return true;
     if (clubId == null) return false;
+    if (clubRoles.any((m) => m.clubId == clubId)) return true;
     return roles.any(
-      (r) => r.role == AppRole.clubMember &&
-          (r.scopeId == clubId || r.scopeId == null),
+      (r) => r.role == AppRole.clubMember && r.scopeId == clubId,
     );
+  }
+
+  /// True if the user is the head of this club (or admin).
+  bool isClubHeadOf(String? clubId) {
+    if (isAdmin) return true;
+    if (clubId == null) return false;
+    return clubRoles.any((m) => m.clubId == clubId && m.isHead);
+  }
+
+  /// True if the user heads at least one club.
+  bool get isClubHeadAnywhere => isAdmin || clubRoles.any((m) => m.isHead);
+
+  /// Club IDs the user leads as head.
+  List<String> get clubsLedBy =>
+      clubRoles.where((m) => m.isHead).map((m) => m.clubId).toList();
+
+  /// Club IDs the user can manage (head or delegated core member).
+  List<String> get managedClubIds =>
+      clubRoles.where((m) => m.isHead || m.canManageMembers)
+      .map((m) => m.clubId)
+      .toList();
+
+  /// Can the user publish to this club's group feed?
+  /// Mirrors the DB `can_post_to_group('club')` rule: admin, or a
+  /// club_members row with can_post = true.
+  bool canPostToClub(String? clubId) {
+    if (isAdmin) return true;
+    if (clubId == null) return false;
+    return clubRoles.any((m) => m.clubId == clubId && m.canPost);
+  }
+
+  /// Can the user add / remove members of this club?
+  /// Head (or a member delegated `can_manage_members`), or admin.
+  bool canManageClubMembersOf(String? clubId) {
+    if (isAdmin) return true;
+    if (clubId == null) return false;
+    return clubRoles.any((m) => m.clubId == clubId && m.canManageMembers);
   }
 
   // ── Campus feed helpers ─────────────────────────────────────────────────────
@@ -299,7 +359,8 @@ class UserRolesState {
   /// True if the user holds any official/elevated position beyond plain student.
   bool get hasAnyElevatedRole =>
       roles.any((r) => r.role != AppRole.student) ||
-      deptCouncilRoles.isNotEmpty;
+      deptCouncilRoles.isNotEmpty ||
+      clubRoles.any((m) => m.isHead || m.canPost || m.canManageMembers);
 
   /// Friendly label for the user's primary role mode toggle.
   String get primaryRoleModeLabel {
@@ -309,6 +370,10 @@ class UserRolesState {
     if (isCr) return 'CR Mode';
     if (isTnpRep) return 'TnP Mode';
     if (isSportsSec) return 'Sports Mode';
+    if (isClubHeadAnywhere) return 'Club Head Mode';
+    if (clubRoles.any((m) => m.canPost || m.canManageMembers)) {
+      return 'Club Mode';
+    }
     if (roles.any((r) => r.role == AppRole.clubMember)) return 'Club Mode';
     return 'Role Mode';
   }
@@ -320,6 +385,11 @@ class UserRolesState {
     }
     for (final d in deptCouncilRoles) {
       names.add(d.displayPost);
+    }
+    for (final c in clubRoles) {
+      if (c.isHead || c.canPost || c.canManageMembers) {
+        names.add('${c.displayRole} (Club)');
+      }
     }
     return names.toList();
   }
@@ -342,6 +412,10 @@ Future<UserRolesState> _fetchRolesOnce(
         .from('department_council_members')
         .select()
         .eq('user_id', userId) as Future<List<dynamic>>,
+    supabase
+        .from('club_members')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
   ]);
   final roles = results[0]
       .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
@@ -349,7 +423,14 @@ Future<UserRolesState> _fetchRolesOnce(
   final deptRoles = results[1]
       .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
       .toList();
-  return UserRolesState(roles: roles, deptCouncilRoles: deptRoles);
+  final clubRoles = results[2]
+      .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  return UserRolesState(
+    roles: roles,
+    deptCouncilRoles: deptRoles,
+    clubRoles: clubRoles,
+  );
 }
 
 /// Streams the current user's complete role state.
@@ -388,10 +469,21 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
       .eq('user_id', user.id)
       .map((data) => data.map(DeptCouncilMemberModel.fromJson).toList());
 
-  final realtimeStream = _combineLatest2(
+  final clubStream = supabase
+      .from('club_members')
+      .stream(primaryKey: ['id'])
+      .eq('user_id', user.id)
+      .map((data) => data.map(ClubMemberModel.fromJson).toList());
+
+  final realtimeStream = _combineLatest3(
     rolesStream,
     deptStream,
-    (roles, deptRoles) => UserRolesState(roles: roles, deptCouncilRoles: deptRoles),
+    clubStream,
+    (roles, deptRoles, clubRoles) => UserRolesState(
+      roles: roles,
+      deptCouncilRoles: deptRoles,
+      clubRoles: clubRoles,
+    ),
   );
 
   // ── Polling stream (30-second fallback, catches missed Realtime events) ───
@@ -434,6 +526,7 @@ final effectiveUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
         ),
       ],
       deptCouncilRoles: const [],
+      clubRoles: const [],
     ),
   );
 });
@@ -460,13 +553,15 @@ Stream<T> _mergeStreams<T>(List<Stream<T>> streams) async* {
   }
 }
 
-Stream<R> _combineLatest2<A, B, R>(
+Stream<R> _combineLatest3<A, B, C, R>(
   Stream<A> streamA,
   Stream<B> streamB,
-  R Function(A, B) combiner,
+  Stream<C> streamC,
+  R Function(A, B, C) combiner,
 ) async* {
   A? latestA;
   B? latestB;
+  C? latestC;
 
   await for (final _ in Stream<void>.multi((controller) {
     streamA.listen(
@@ -477,9 +572,13 @@ Stream<R> _combineLatest2<A, B, R>(
       (b) { latestB = b; controller.add(null); },
       onError: controller.addError,
     );
+    streamC.listen(
+      (c) { latestC = c; controller.add(null); },
+      onError: controller.addError,
+    );
   })) {
-    if (latestA != null && latestB != null) {
-      yield combiner(latestA as A, latestB as B);
+    if (latestA != null && latestB != null && latestC != null) {
+      yield combiner(latestA as A, latestB as B, latestC as C);
     }
   }
 }

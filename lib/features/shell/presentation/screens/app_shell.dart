@@ -8,6 +8,8 @@ import '../../../profile/presentation/profile_controller.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../../roles/presentation/widgets/dev_role_switcher.dart';
 import '../../../update/presentation/update_checker.dart';
+import '../../../communities/data/communities_providers.dart';
+import '../../../communities/domain/club_model.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -21,6 +23,73 @@ class AppShell extends ConsumerWidget {
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
+    );
+  }
+
+  /// Clubs the current user leads or co-manages (head / delegated core).
+  List<String> _managedClubIds(UserRolesState? rolesState) {
+    return rolesState?.managedClubIds ?? const <String>[];
+  }
+
+  /// Opens the club head console. One club → straight there.
+  /// Several clubs → a chooser sheet first.
+  void _openClubHeadSwitcher(
+    BuildContext context,
+    WidgetRef ref,
+    UserRolesState? rolesState,
+  ) {
+    final clubIds = _managedClubIds(rolesState);
+    if (clubIds.isEmpty) return;
+
+    void go(String clubId) =>
+        context.go('/clubs/$clubId/manage');
+
+    if (clubIds.length == 1) {
+      go(clubIds.first);
+      return;
+    }
+
+    final clubsAsync = ref.read(clubsListProvider);
+    final clubs = clubsAsync.value ?? const <ClubModel>[];
+    final theme = Theme.of(context);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Text(
+                  'Manage which club?',
+                  style: AppTextStyles.titleMedium,
+                ),
+              ),
+              ...clubIds.map(
+                (id) {
+                  final club = clubs.where((c) => c.id == id).firstOrNull;
+                  return ListTile(
+                    leading: const Icon(Icons.workspace_premium_outlined),
+                    title: Text(club?.name ?? 'Club'),
+                    onTap: () {
+                      Navigator.of(sheetCtx).pop();
+                      go(id);
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -165,6 +234,39 @@ class AppShell extends ConsumerWidget {
                 ),
               ),
             ),
+          // Club head switch — jump to the head's manage console.
+          // Visible next to the profile button for any user who leads or
+          // co-manages a club (hidden in Student Mode).
+          if (_managedClubIds(rolesState).isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () =>
+                    _openClubHeadSwitcher(context, ref, rolesState),
+                icon: Icon(Icons.workspace_premium_outlined,
+                    size: 15, color: colorScheme.primary),
+                label: Text(
+                  'Head',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      colorScheme.primary.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
+          ],
           IconButton(
             tooltip: 'Notifications',
             icon: Badge(

@@ -216,6 +216,7 @@ supabase/migrations/20261206000002_dept_council_helpers.sql
 supabase/migrations/20261206000003_group_posts_rls_update.sql
 supabase/migrations/20261206000004_app_releases.sql
 supabase/migrations/20261208000001_allow_role_account_domain.sql
+supabase/migrations/20261210000001_club_head_management.sql
 ```
 
 ### 4. Seed dev data

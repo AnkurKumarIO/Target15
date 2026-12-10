@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/services/file_picker_helper.dart';
 import 'package:college_buddy/core/services/media_upload_service.dart';
@@ -65,6 +66,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   Widget build(BuildContext context) {
     final postsAsync = ref.watch(clubPostsProvider(widget.clubId));
     final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
+    final canManageClub = ref.watch(canManageClubProvider(widget.clubId));
     final followedAsync = ref.watch(clubFollowedIdsProvider);
     final theme = Theme.of(context);
     final textPrimary = AppColors.adaptiveTextPrimary(theme.brightness);
@@ -78,16 +80,29 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
           style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
         ),
         iconTheme: IconThemeData(color: textPrimary),
+        actions: [
+          if (canManageClub)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: () => context.push('/clubs/${widget.clubId}/manage'),
+                icon: const Icon(Icons.manage_accounts_outlined, size: 18),
+                label: const Text(
+                  'Manage',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+        ],
       ),
       body: followedAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(message: e.toString()),
         data: (followedIds) {
           final isFollowing = _isFollowing ?? followedIds.contains(widget.clubId);
-          final canManage = canPostClub.value ?? false;
           return GroupFeed(
             postsAsync: postsAsync,
-            canPost: canManage,
+            canPost: canPostClub,
             groupType: GroupType.club,
             scopeId: widget.clubId,
             emptyTitle: 'No Posts Yet',
@@ -97,7 +112,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
               clubId: widget.clubId,
               isFollowing: isFollowing,
               followLoading: _followLoading,
-              canEditBranding: canManage,
+              canEditBranding: canManageClub,
               onToggleFollow: _toggleFollow,
               onEditBranding: _openBrandingEditor,
             ),
