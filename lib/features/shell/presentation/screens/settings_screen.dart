@@ -17,7 +17,7 @@ class SettingsScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Confirm Sign Out'),
         content: const Text(
-            'Are you sure you want to sign out of College Buddy? You will need to verify via email OTP to log in again.'),
+            'Are you sure you want to sign out of College Buddy? You will need to sign in again via magic link.'),
         actions: [
           TextButton(
             onPressed: () => ctx.pop(false),
@@ -159,6 +159,20 @@ class SettingsScreen extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right,
                           color: AppColors.danger),
                       onTap: () => context.go(AppRoutes.adminDashboard),
+                    ),
+                  ],
+                  if (rolesAsync.value?.isCouncilMember ?? false) ...[
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.groups_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: const Text('Council Dashboard'),
+                      subtitle: const Text('Approvals, departments, clubs'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go(AppRoutes.councilDashboard),
                     ),
                   ],
                 ],

@@ -260,7 +260,7 @@ class UserRolesState {
   // ── Adoption tracking helpers ───────────────────────────────────────────────
 
   bool canTrackClassAdoption(String? classId) {
-    if (isAdmin || isCouncilMember) return true;
+    if (isAdmin) return true;
     if (classId == null) return false;
     if (isCrOf(classId)) return true;
     if (roles.any((r) =>
@@ -271,7 +271,6 @@ class UserRolesState {
 
   bool get canTrackAdoption =>
       isAdmin ||
-      isCouncilMember ||
       isDeptCouncilLead ||
       isCr ||
       roles.any((r) => r.role == AppRole.classDr || r.role == AppRole.classRep);

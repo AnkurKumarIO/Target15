@@ -125,8 +125,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return AppRoutes.mainPage;
         }
 
-        // /adoption — anyone with adoption tracking permission:
-        // SC, admin, DR/ADR, CR.
+        // /adoption — DR/ADR, CR, and admin only. SC does not track adoption.
         if (currentLoc == AppRoutes.adoptionDashboard &&
             !rolesState.canTrackAdoption) {
           return AppRoutes.mainPage;
