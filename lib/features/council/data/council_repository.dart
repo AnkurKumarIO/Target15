@@ -281,15 +281,19 @@ class CouncilRepository {
     }).toList();
   }
 
-  /// Assigns a student as a Student Council member.
+  /// Assigns a student as a Student Council member (no-op if already assigned).
   Future<void> assignScMember(String userId) async {
-    await _supabase.from('user_roles').upsert(
-      {
-        'user_id': userId,
-        'role':    'council_member',
-      },
-      onConflict: 'user_id,role',
-    );
+    final existing = await _supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('role', 'council_member')
+        .maybeSingle();
+    if (existing != null) return;
+    await _supabase.from('user_roles').insert({
+      'user_id': userId,
+      'role':    'council_member',
+    });
   }
 
   /// Removes a Student Council member by their user_roles row id.
