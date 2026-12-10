@@ -29,37 +29,11 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  // ─── Sign Up: Send OTP ───
-  Future<bool> sendSignUpOtp(String email) async {
+  // ─── Send magic link (sign up or sign in) ───
+  Future<bool> sendMagicLink(String email, {bool createUser = true}) async {
     state = const AsyncValue.loading();
     try {
-      await _repository.sendSignUpOtp(email: email);
-      state = const AsyncValue.data(null);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
-  // ─── Forgot Password: Send Reset OTP ───
-  Future<bool> sendPasswordResetOtp(String email) async {
-    state = const AsyncValue.loading();
-    try {
-      await _repository.sendPasswordResetOtp(email: email);
-      state = const AsyncValue.data(null);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
-  // ─── Sign Up: Verify OTP ───
-  Future<bool> verifyOtp(String email, String token) async {
-    state = const AsyncValue.loading();
-    try {
-      await _repository.verifyOtp(email: email, token: token);
+      await _repository.sendMagicLink(email: email, createUser: createUser);
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {

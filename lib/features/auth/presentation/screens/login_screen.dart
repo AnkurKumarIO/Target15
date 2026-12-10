@@ -70,13 +70,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final email   = _signUpEmailController.text.trim().toLowerCase();
     final success = await ref
         .read(authControllerProvider.notifier)
-        .sendSignUpOtp(email);
+        .sendMagicLink(email);
 
     if (mounted) {
       if (success) {
         context.push('/otp?email=${Uri.encodeComponent(email)}');
       } else {
-        _showErrorSnackBar('Failed to send verification code.');
+        _showErrorSnackBar('Failed to send sign-in link.');
       }
     }
   }
@@ -132,7 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               children: [
                 Text(
                   'Enter your registered VNIT email. We will send a '
-                  '6-digit verification code to reset your password.',
+                  'magic link — tap it to reset your password.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.adaptiveTextSecondary(brightness),
@@ -172,7 +172,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         .trim()
                         .toLowerCase());
               },
-              child: const Text('Send Code'),
+              child: const Text('Send Link'),
             ),
           ],
         );
@@ -183,21 +183,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     final success = await ref
         .read(authControllerProvider.notifier)
-        .sendPasswordResetOtp(emailToReset);
+        .sendMagicLink(emailToReset, createUser: false);
 
     if (!mounted) return;
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Verification code sent to $emailToReset'),
+          content: Text('Sign-in link sent to $emailToReset'),
           backgroundColor: AppColors.success,
         ),
       );
       context.push('/otp?email=${Uri.encodeComponent(emailToReset)}');
     } else {
       _showErrorSnackBar(
-          'Failed to send reset code. Please ensure your email is registered.');
+          'Failed to send link. Please ensure your email is registered.');
     }
   }
 
@@ -547,15 +547,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
           AppSpacing.gapH20,
           AppButton(
-            label: 'Send Verification Code',
+            label: 'Send Sign-In Link',
             isLoading: isLoading,
             icon: const Icon(Icons.mark_email_read_outlined),
             onPressed: _handleSignUp,
           ),
           AppSpacing.gapH12,
           Text(
-            'A 6-digit code will be sent to your email. '
-            'You\'ll create a password after verification.',
+            'A magic link will be sent to your email. '
+            'Tap it to verify your address and create a password.',
             style: AppTextStyles.bodySmall.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),

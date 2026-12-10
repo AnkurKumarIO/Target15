@@ -157,10 +157,9 @@ class UserRolesState {
   bool get isAdmin => roles.any((r) => r.role == AppRole.admin);
 
   bool get isCouncilMember =>
-      isAdmin || roles.any((r) => r.role == AppRole.councilMember);
+      roles.any((r) => r.role == AppRole.councilMember);
 
   bool hasRole(AppRole role) {
-    if (isAdmin) return true;
     return roles.any((r) => r.role == role);
   }
 
@@ -187,8 +186,8 @@ class UserRolesState {
     return deptCouncilRoles.any((r) => r.departmentId == deptId);
   }
 
+  // Admin cannot post to department channels — only actual dept council members with can_post=true.
   bool canPostToDept(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any((r) => r.departmentId == deptId && r.canPost);
   }
@@ -203,8 +202,8 @@ class UserRolesState {
 
   // ── CR helpers ──────────────────────────────────────────────────────────────
 
+  // Admin cannot post to class channels — only the actual CR of that class.
   bool isCrOf(String? classId) {
-    if (isAdmin) return true;
     if (classId == null) return false;
     if (deptCouncilRoles.any((r) => r.isCr && r.classId == classId)) return true;
     return roles.any(
@@ -213,14 +212,13 @@ class UserRolesState {
   }
 
   bool get isCr =>
-      isAdmin ||
       deptCouncilRoles.any((r) => r.isCr) ||
       roles.any((r) => r.role == AppRole.classRep);
 
   // ── TNP Rep helpers ─────────────────────────────────────────────────────────
 
+  // Admin cannot post to TNP channel — only actual TNP reps.
   bool isTnpRepOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any(
       (r) => r.departmentId == deptId && r.isTnpRep && r.canPost,
@@ -228,12 +226,12 @@ class UserRolesState {
   }
 
   bool get isTnpRep =>
-      isAdmin || deptCouncilRoles.any((r) => r.isTnpRep && r.canPost);
+      deptCouncilRoles.any((r) => r.isTnpRep && r.canPost);
 
   // ── Sports Secretary helpers ────────────────────────────────────────────────
 
+  // Admin cannot post to sports/intramural channels — only actual sports secretaries.
   bool isSportsSecOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any(
       (r) => r.departmentId == deptId && r.isSportsSec && r.canPost,
@@ -241,12 +239,12 @@ class UserRolesState {
   }
 
   bool get isSportsSec =>
-      isAdmin || deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
+      deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
 
   // ── Club helpers ────────────────────────────────────────────────────────────
 
+  // Admin is not automatically a club member — club membership requires an actual row.
   bool isClubMemberOf(String? clubId) {
-    if (isAdmin) return true;
     if (clubId == null) return false;
     return roles.any(
       (r) => r.role == AppRole.clubMember &&
@@ -256,7 +254,8 @@ class UserRolesState {
 
   // ── Campus feed helpers ─────────────────────────────────────────────────────
 
-  bool get isTrustedCampusPoster => isAdmin || isCouncilMember;
+  // Admin is not a trusted campus poster — only SC members are.
+  bool get isTrustedCampusPoster => isCouncilMember;
 
   // ── Adoption tracking helpers ───────────────────────────────────────────────
 
@@ -291,7 +290,6 @@ class UserRolesState {
   }
 
   bool get isSportsSecretary =>
-      isAdmin ||
       roles.any((r) => r.role == AppRole.sportsSecretary) ||
       deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
 

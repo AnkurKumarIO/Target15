@@ -270,7 +270,7 @@ final clubPostsProvider = FutureProvider.family<List<GroupPostModel>, String>((r
 // SC governs the common campus feed (posts table) only.
 
 /// Can the current user post to their own class's group feed?
-/// True for: admin, CR of that class (year 2–5 via dept council, year 1 via user_roles).
+/// True for: CR of that class (year 2–5 via dept council, year 1 via user_roles).
 final canPostClassProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
   final rolesState = ref.watch(currentUserRolesProvider).value;
@@ -280,7 +280,7 @@ final canPostClassProvider = Provider<bool>((ref) {
 });
 
 /// Can the current user post to their department's group feed?
-/// True for: admin, or any dept council member with can_post = true for that dept.
+/// True for: any dept council member with can_post = true for that dept.
 final canPostDeptProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
   final rolesState = ref.watch(currentUserRolesProvider).value;
@@ -290,7 +290,7 @@ final canPostDeptProvider = Provider<bool>((ref) {
 });
 
 /// Can the current user post to the TNP channel?
-/// True for: admin, or TNP Rep of any dept.
+/// True for: TNP Rep of any dept.
 final canPostTnpProvider = Provider<bool>((ref) {
   if (ref.watch(devModeProvider)) return true;
   final rolesState = ref.watch(currentUserRolesProvider).value;
@@ -322,9 +322,8 @@ final canPostIntramuralProvider = Provider<bool>((ref) {
 /// does not cache per-club can_post flags.
 final canPostClubProvider = FutureProvider.family<bool, String>((ref, clubId) async {
   if (ref.watch(devModeProvider)) return true;
-  // Fast-path: admin always can
-  final rolesState = ref.watch(currentUserRolesProvider).value;
-  if (rolesState?.isAdmin ?? false) return true;
+  // Club posting rights come solely from the club_members table (can_post flag).
+  // Admin has no implicit club membership — the RPC enforces this at the DB level.
   return ref.watch(communitiesRepositoryProvider).canPostToGroup(
     GroupType.club,
     scopeId: clubId,

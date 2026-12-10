@@ -131,7 +131,7 @@ class CouncilRepository {
   Future<List<DeptCouncilAssignment>> getDeptLeads(String departmentId) async {
     final res = await _supabase
         .from('department_council_members')
-        .select('id, department_id, user_id, post, profiles(full_name, roll_no, email)')
+        .select('id, department_id, user_id, post, profiles!department_council_members_user_id_fkey(full_name, roll_no, email)')
         .eq('department_id', departmentId)
         .inFilter('post', ['dr', 'adr']);
 
@@ -175,7 +175,7 @@ class CouncilRepository {
   Future<List<DeptCouncilAssignment>> getAllDeptMembers(String departmentId) async {
     final res = await _supabase
         .from('department_council_members')
-        .select('id, department_id, user_id, post, profiles(full_name, roll_no, email)')
+        .select('id, department_id, user_id, post, profiles!department_council_members_user_id_fkey(full_name, roll_no, email)')
         .eq('department_id', departmentId)
         .order('post');
 

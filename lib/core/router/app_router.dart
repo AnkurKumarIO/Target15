@@ -64,8 +64,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // 2. Logged in but hasn't set password yet -> go to create-password
       if (!authRepo.hasPassword) {
         if (isCreatePasswordRoute) return null;
-        // Allow staying on OTP screen while verifying
-        if (currentLoc == AppRoutes.otp) return null;
         return AppRoutes.createPassword;
       }
 
