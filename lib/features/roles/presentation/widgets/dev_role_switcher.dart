@@ -39,7 +39,9 @@ class DevRoleSwitcher extends ConsumerWidget {
 class _DevBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentRole = ref.watch(devRoleProvider);
+    final currentRole = ref.watch(studentViewModeProvider)
+        ? DevPreviewRole.student
+        : ref.watch(devRoleProvider);
 
     return Material(
       color: Colors.transparent,

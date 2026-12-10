@@ -1,9 +1,12 @@
+import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
+import 'package:college_buddy/features/communities/domain/post_schedule_formatter.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/communities/presentation/screens/group_post_detail_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_post_card.dart';
 import 'package:college_buddy/features/cr/data/cr_providers.dart';
@@ -265,5 +268,109 @@ void main() {
     expect(find.text('09:30 AM'), findsOneWidget);
     expect(find.text('DSA Lecture'), findsOneWidget);
     expect(find.text('Check syllabus link.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Student Mode and DevPreviewRole.student hide Post FAB, student count, and tracker in Academics',
+      (tester) async {
+    final container = createCrContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: AcademicsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // CR Mode sees all 3 CR items
+    expect(find.text('Post'), findsOneWidget);
+    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
+    expect(find.text('Class Adoption & Login Tracker'), findsOneWidget);
+
+    // Toggle Student View Mode ON -> all 3 disappear
+    container.read(studentViewModeProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Post'), findsNothing);
+    expect(find.textContaining('Students in CSE'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+
+    // Switch back off & set devRoleProvider to DevPreviewRole.student -> still hidden
+    container.read(studentViewModeProvider.notifier).state = false;
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Post'), findsNothing);
+    expect(find.textContaining('Students in CSE'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+  });
+
+  testWidgets(
+      'Tapping an Academics announcement opens full-screen Classroom-style detail screen',
+      (tester) async {
+    final container = createCrContainer();
+    addTearDown(container.dispose);
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
+
+    final body = PostScheduleFormatter.composeBody(
+      bodyText: 'Prepare chapters 1 to 4 carefully.',
+      category: 'Schedule',
+      venueLabel: 'LH-3',
+      timeLabel: '10:00 AM',
+    );
+    container.read(devGroupPostsProvider.notifier).state = [
+      GroupPostModel(
+        id: 'gp-classroom-1',
+        authorId: 'cr-1',
+        authorName: 'Arjun CR',
+        groupType: GroupType.classGroup,
+        classId: 'cls-cse-3a',
+        title: 'Mid-Sem Exam Schedule',
+        body: body,
+        attachments: const [
+          PostAttachment(
+            name: 'Timetable.pdf',
+            url: 'https://example.com/Timetable.pdf',
+            mimeType: 'application/pdf',
+          ),
+        ],
+        links: const [
+          PostLink(
+            label: 'Course Syllabus',
+            url: 'https://example.com/syllabus',
+          ),
+        ],
+        createdAt: DateTime(2026, 12, 10, 10, 30),
+      ),
+    ];
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: AcademicsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mid-Sem Exam Schedule'), findsOneWidget);
+    expect(find.text('View full announcement'), findsAtLeastNWidgets(1));
+
+    await tester.tap(find.text('Mid-Sem Exam Schedule'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GroupPostDetailScreen), findsOneWidget);
+    expect(find.text('Class Announcement'), findsOneWidget);
+    expect(find.text('Mid-Sem Exam Schedule'), findsOneWidget);
+    expect(find.text('LH-3'), findsOneWidget);
+    expect(find.text('Prepare chapters 1 to 4 carefully.'), findsOneWidget);
+    expect(find.text('Attachments & Links'), findsOneWidget);
+    expect(find.text('Timetable.pdf'), findsOneWidget);
+    expect(find.text('Course Syllabus'), findsOneWidget);
   });
 }

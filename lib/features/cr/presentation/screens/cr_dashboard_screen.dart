@@ -41,6 +41,21 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isStudentView = ref.watch(studentViewModeProvider);
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final hasCrAccess = !isStudentView && (rolesState?.isCr ?? false);
+
+    if (rolesState != null && !hasCrAccess) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.go(AppRoutes.mainPage);
+        }
+      });
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     final profile = ref.watch(currentProfileProvider).value;
     final cohort = ref.watch(crCohortProvider).value;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
@@ -197,7 +212,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
             ),
             GroupFeed(
               postsAsync: classPostsAsync,
-              canPost: true,
+              canPost: !isStudentView && (rolesState?.isCr ?? true),
               groupType: GroupType.classGroup,
               scopeId: cohort?.classId,
               emptyIcon: Icons.campaign_outlined,
