@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
+import '../../data/communities_providers.dart';
+import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
 import '../screens/group_post_detail_screen.dart';
 import 'schedule_metadata_card.dart';
 
-class GroupPostCard extends StatelessWidget {
+class GroupPostCard extends ConsumerWidget {
   const GroupPostCard({
     super.key,
     required this.post,
@@ -32,8 +36,71 @@ class GroupPostCard extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final brightness = Theme.of(ctx).brightness;
+        return AlertDialog(
+          title: Text(
+            'Delete Announcement?',
+            style: TextStyle(
+                color: AppColors.adaptiveTextPrimary(brightness),
+                fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            'This post will be permanently removed for everyone in the class.',
+            style: TextStyle(
+                fontSize: 13,
+                color: AppColors.adaptiveTextSecondary(brightness)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                  foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(communitiesRepositoryProvider).deletePost(post.id);
+      // Invalidate all class post providers so the feed refreshes
+      ref.invalidate(classPostsProvider(post.classId));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Announcement deleted.'),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentUserId = ref.read(supabaseClientProvider).auth.currentUser?.id;
+    final isOwn = currentUserId != null && post.authorId == currentUserId;
     final color = groupTypeColor(post.groupType);
     final brightness = Theme.of(context).brightness;
     final cardColor = AppColors.adaptiveCard(brightness);
@@ -126,6 +193,19 @@ class GroupPostCard extends StatelessWidget {
                           color: textMuted,
                         ),
                       ),
+                      // Delete option for own posts
+                      if (isOwn) ...[
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () =>
+                              _confirmDelete(context, ref),
+                          child: Icon(
+                            Icons.more_vert,
+                            size: 16,
+                            color: textMuted,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   if (post.title != null) ...[

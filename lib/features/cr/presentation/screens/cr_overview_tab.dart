@@ -186,54 +186,6 @@ class CrOverviewTab extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.adoptionDashboard),
           ),
           AppSpacing.gapH16,
-
-          // Student Mode Toggle Card
-          Container(
-            padding: AppSpacing.paddingMd,
-            decoration: BoxDecoration(
-              color: AppColors.adaptiveSurfaceVariant(brightness),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.swap_horiz_rounded,
-                      size: 20,
-                      color: AppColors.adaptiveTextPrimary(brightness),
-                    ),
-                    AppSpacing.gapW8,
-                    Text(
-                      'Preview as Normal Student',
-                      style: AppTextStyles.titleSmall.copyWith(
-                        color: AppColors.adaptiveTextPrimary(brightness),
-                      ),
-                    ),
-                  ],
-                ),
-                AppSpacing.gapH8,
-                Text(
-                  'Switch temporarily to Student Mode to hide CR posting controls and dashboards. You can switch back to CR Mode anytime from your Profile.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-                AppSpacing.gapH12,
-                AppButton(
-                  label: 'Switch to Student Mode',
-                  variant: AppButtonVariant.secondary,
-                  icon: const Icon(Icons.person_outline_rounded, size: 18),
-                  onPressed: () {
-                    ref.read(studentViewModeProvider.notifier).state = true;
-                    context.go(AppRoutes.mainPage);
-                  },
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

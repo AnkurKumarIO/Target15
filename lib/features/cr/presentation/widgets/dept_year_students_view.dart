@@ -21,8 +21,9 @@ class DeptYearStudentsBody extends ConsumerStatefulWidget {
 
 class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
   final _searchCtrl = TextEditingController();
-  String _searchQuery = '';
+  String _searchQuery    = '';
   String _selectedSection = 'All';
+  int    _filterIndex    = 0; // 0=All, 1=Joined, 2=Pending
 
   @override
   void dispose() {
@@ -68,6 +69,15 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                 sections.add(s.section!);
               }
             }
+            // Default to the CR's own section on first load
+            if (_selectedSection == 'All' && cohort.section != null) {
+              final own = cohort.section!.trim().toUpperCase();
+              if (sections.contains(own)) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _selectedSection = own);
+                });
+              }
+            }
             if (!sections.contains(_selectedSection)) {
               _selectedSection = 'All';
             }
@@ -77,11 +87,19 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
               if (_selectedSection != 'All' && s.section != _selectedSection) {
                 return false;
               }
+              if (_filterIndex == 1 && !s.isOnboarded) return false;
+              if (_filterIndex == 2 &&  s.isOnboarded) return false;
               if (q.isEmpty) return true;
               return (s.rollNo ?? '').toLowerCase().contains(q) ||
                   s.fullName.toLowerCase().contains(q) ||
                   s.email.toLowerCase().contains(q);
             }).toList();
+
+            final pendingStudents = students
+                .where((s) =>
+                    (_selectedSection == 'All' || s.section == _selectedSection) &&
+                    !s.isOnboarded)
+                .toList();
 
             return RefreshIndicator(
               onRefresh: () async {
@@ -97,16 +115,30 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                     cohort: cohort,
                     totalCount: students.length,
                     filteredCount: filtered.length,
-                    hasFilter: q.isNotEmpty || _selectedSection != 'All',
+                    hasFilter: q.isNotEmpty ||
+                        _selectedSection != 'All' ||
+                        _filterIndex != 0,
                   ),
                   AppSpacing.gapH12,
+
+                  // ── WhatsApp nudge button ──────────────────────────────
+                  if (pendingStudents.isNotEmpty)
+                    _WhatsAppNudgeBanner(
+                      pendingStudents: pendingStudents,
+                      cohort: cohort,
+                      selectedSection: _selectedSection,
+                    ),
+                  if (pendingStudents.isNotEmpty) AppSpacing.gapH12,
+
+                  // ── Search ─────────────────────────────────────────────
                   AppTextField(
                     controller: _searchCtrl,
                     hint: 'Search by roll no, name, or email',
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon:
+                                const Icon(Icons.close_rounded, size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _searchQuery = '');
@@ -115,6 +147,57 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                         : null,
                     onChanged: (v) => setState(() => _searchQuery = v),
                   ),
+                  AppSpacing.gapH12,
+
+                  // ── Status filter ──────────────────────────────────────
+                  Row(
+                    children: [
+                      _StatusChip(
+                        label: 'All',
+                        count: students
+                            .where((s) =>
+                                _selectedSection == 'All' ||
+                                s.section == _selectedSection)
+                            .length,
+                        selected: _filterIndex == 0,
+                        onTap: () => setState(() => _filterIndex = 0),
+                        brightness: brightness,
+                        colorScheme:
+                            Theme.of(context).colorScheme,
+                      ),
+                      const SizedBox(width: 8),
+                      _StatusChip(
+                        label: 'Joined',
+                        count: students
+                            .where((s) =>
+                                s.isOnboarded &&
+                                (_selectedSection == 'All' ||
+                                    s.section == _selectedSection))
+                            .length,
+                        selected: _filterIndex == 1,
+                        onTap: () => setState(() => _filterIndex = 1),
+                        brightness: brightness,
+                        colorScheme:
+                            Theme.of(context).colorScheme,
+                        activeColor:
+                            AppColors.adaptiveSuccess(brightness),
+                      ),
+                      const SizedBox(width: 8),
+                      _StatusChip(
+                        label: 'Pending',
+                        count: pendingStudents.length,
+                        selected: _filterIndex == 2,
+                        onTap: () => setState(() => _filterIndex = 2),
+                        brightness: brightness,
+                        colorScheme:
+                            Theme.of(context).colorScheme,
+                        activeColor:
+                            AppColors.adaptiveWarning(brightness),
+                      ),
+                    ],
+                  ),
+
+                  // ── Section filter ─────────────────────────────────────
                   if (sections.length > 2) ...[
                     AppSpacing.gapH12,
                     SingleChildScrollView(
@@ -122,14 +205,17 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                       child: Row(
                         children: sections.map((sec) {
                           final selected = _selectedSection == sec;
-                          final label = sec == 'All' ? 'All Sections' : 'Sec $sec';
+                          final label = sec == 'All'
+                              ? 'All Sections'
+                              : 'Sec $sec';
                           return Padding(
-                            padding: const EdgeInsets.only(right: AppSpacing.xs),
+                            padding: const EdgeInsets.only(
+                                right: AppSpacing.xs),
                             child: ChoiceChip(
                               label: Text(label),
                               selected: selected,
-                              onSelected: (_) =>
-                                  setState(() => _selectedSection = sec),
+                              onSelected: (_) => setState(
+                                  () => _selectedSection = sec),
                             ),
                           );
                         }).toList(),
@@ -137,6 +223,8 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                     ),
                   ],
                   AppSpacing.gapH12,
+
+                  // ── Student list ───────────────────────────────────────
                   if (filtered.isEmpty)
                     Padding(
                       padding: AppSpacing.paddingXl,
@@ -144,9 +232,10 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                         child: Text(
                           students.isEmpty
                               ? 'No students registered in ${cohort.displayLabel} yet.'
-                              : 'No students match "$_searchQuery".',
+                              : 'No students match your filters.',
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.adaptiveTextMuted(brightness),
+                            color:
+                                AppColors.adaptiveTextMuted(brightness),
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -374,6 +463,234 @@ class _StudentRowTile extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Status filter chip ────────────────────────────────────────────────────────
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+    required this.brightness,
+    required this.colorScheme,
+    this.activeColor,
+  });
+
+  final String      label;
+  final int         count;
+  final bool        selected;
+  final VoidCallback onTap;
+  final Brightness  brightness;
+  final ColorScheme colorScheme;
+  final Color?      activeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? (activeColor ?? colorScheme.primary)
+        : AppColors.adaptiveTextSecondary(brightness);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? (activeColor ?? colorScheme.primary).withValues(alpha: 0.1)
+              : colorScheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? (activeColor ?? colorScheme.primary)
+                : AppColors.adaptiveBorder(brightness),
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight:
+                    selected ? FontWeight.bold : FontWeight.w500,
+                color: color,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── WhatsApp nudge banner ─────────────────────────────────────────────────────
+
+class _WhatsAppNudgeBanner extends StatelessWidget {
+  const _WhatsAppNudgeBanner({
+    required this.pendingStudents,
+    required this.cohort,
+    required this.selectedSection,
+  });
+
+  final List<CrStudentEntry> pendingStudents;
+  final CrCohortInfo         cohort;
+  final String               selectedSection;
+
+  void _copyNudge(BuildContext context) {
+    final sectionLabel = selectedSection == 'All'
+        ? cohort.displayLabel
+        : '${cohort.departmentCode ?? 'Class'} ${cohort.year}-$selectedSection';
+
+    final emailList = pendingStudents
+        .where((s) => s.email.isNotEmpty)
+        .map((s) => s.email)
+        .join(', ');
+
+    final text = StringBuffer()
+      ..writeln('📢 *College Buddy — Activation Reminder*')
+      ..writeln('Class: *$sectionLabel*')
+      ..writeln()
+      ..writeln(
+          '${pendingStudents.length} student${pendingStudents.length == 1 ? '' : 's'} '
+          'still need${pendingStudents.length == 1 ? 's' : ''} to activate their account.')
+      ..writeln()
+      ..writeln(
+          'Official announcements, lab updates, timetables, and assignment '
+          'deadlines are posted on College Buddy — you\'ll miss them if you haven\'t joined.')
+      ..writeln()
+      ..writeln('👉 Sign up with your VNIT email:')
+      ..writeln('https://vnit.ac.in/college-buddy')
+      ..writeln()
+      ..writeln('Takes less than 2 minutes. 🙏');
+
+    Clipboard.setData(ClipboardData(text: text.toString()));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content:
+            Text('WhatsApp nudge copied — paste it into your class group.'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
+
+  void _copyPendingEmails(BuildContext context) {
+    final emails = pendingStudents
+        .where((s) => s.email.isNotEmpty)
+        .map((s) => s.email)
+        .join(', ');
+    if (emails.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: emails));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+            '${pendingStudents.length} email${pendingStudents.length == 1 ? '' : 's'} copied.'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final warningColor = AppColors.adaptiveWarning(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: warningColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border:
+            Border.all(color: warningColor.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.warning_amber_rounded,
+                  size: 16, color: warningColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${pendingStudents.length} student${pendingStudents.length == 1 ? '' : 's'} haven\'t joined yet',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.adaptiveTextPrimary(brightness),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: warningColor,
+                    side: BorderSide(color: warningColor),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusSm),
+                    ),
+                  ),
+                  icon: const Icon(Icons.message_outlined, size: 15),
+                  label: const Text('Copy WhatsApp Nudge',
+                      style: TextStyle(fontSize: 12)),
+                  onPressed: () => _copyNudge(context),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor:
+                        AppColors.adaptiveTextSecondary(brightness),
+                    side: BorderSide(color: borderColor),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusSm),
+                    ),
+                  ),
+                  icon: const Icon(Icons.copy_outlined, size: 15),
+                  label: const Text('Copy Emails',
+                      style: TextStyle(fontSize: 12)),
+                  onPressed: () => _copyPendingEmails(context),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
