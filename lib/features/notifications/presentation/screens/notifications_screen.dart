@@ -6,6 +6,7 @@ import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/models/notification_model.dart';
+import 'package:college_buddy/core/supabase/supabase_client.dart';
 import '../notifications_controller.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -76,8 +77,10 @@ class NotificationsScreen extends ConsumerWidget {
                 'Mark all read',
                 style: TextStyle(fontSize: 12, color: textSecondary),
               ),
-              onPressed: () {
-                ref.read(notificationsControllerProvider.notifier).markAllAsRead();
+              onPressed: () async {
+                final repo = ref.read(notificationsActionsProvider);
+                final user = ref.read(currentUserProvider);
+                if (user != null) await repo.markAllAsRead(user.id);
               },
             ),
           const SizedBox(width: 8),
@@ -99,7 +102,7 @@ class NotificationsScreen extends ConsumerWidget {
             color: colorScheme.primary,
             backgroundColor: colorScheme.surface,
             onRefresh: () async {
-              await ref.read(notificationsControllerProvider.notifier).load();
+              ref.invalidate(notificationsControllerProvider);
             },
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -180,10 +183,11 @@ class NotificationsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  onTap: () {
-                    ref.read(notificationsControllerProvider.notifier).markAsRead(item.id);
+                  onTap: () async {
+                    final repo = ref.read(notificationsActionsProvider);
+                    await repo.markAsRead(item.id);
                     final route = item.effectiveRoute;
-                    if (route.isNotEmpty) {
+                    if (route.isNotEmpty && context.mounted) {
                       context.push(route);
                     }
                   },

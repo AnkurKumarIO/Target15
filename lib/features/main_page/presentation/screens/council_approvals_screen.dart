@@ -242,7 +242,7 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
               return RefreshIndicator(
                 color: colorScheme.primary,
                 backgroundColor: colorScheme.surface,
-                onRefresh: () async => ref.refresh(pendingApprovalsProvider),
+                onRefresh: () async => ref.invalidate(pendingApprovalsProvider),
                 child: ListView.builder(
                   padding: const EdgeInsets.only(bottom: 24),
                   itemCount: posts.length + 1, // +1 for count header

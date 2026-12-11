@@ -240,12 +240,14 @@ List<CampusPostModel> _mergedDevPosts(Ref ref) {
   ];
 }
 
-final campusFeedProvider = FutureProvider<List<CampusPostModel>>((ref) async {
+final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
   final isDev = ref.watch(devModeProvider);
   final filter = ref.watch(campusFeedFilterProvider);
 
   if (isDev) {
-    var posts = _mergedDevPosts(ref).where((p) => p.status == PostStatus.approved).toList();
+    var posts = _mergedDevPosts(ref)
+        .where((p) => p.status == PostStatus.approved)
+        .toList();
     if (filter.clubId != null && filter.clubId!.isNotEmpty) {
       posts = posts.where((p) => p.clubId == filter.clubId).toList();
     }
@@ -260,25 +262,39 @@ final campusFeedProvider = FutureProvider<List<CampusPostModel>>((ref) async {
             p.startsAt!.day == filter.date!.day;
       }).toList();
     }
-    return posts;
+    return Stream.value(posts);
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
   final supabase = ref.watch(supabaseClientProvider);
   final currentUserId = supabase.auth.currentUser?.id;
 
-  return repo.getApprovedPosts(
-    clubId: filter.clubId,
-    kind: filter.kind,
-    date: filter.date,
-    currentUserId: currentUserId,
-  );
+  return repo.watchApprovedPosts().map((posts) {
+    var filtered = posts;
+    if (filter.clubId != null && filter.clubId!.isNotEmpty) {
+      filtered = filtered.where((p) => p.clubId == filter.clubId).toList();
+    }
+    if (filter.kind != null) {
+      filtered = filtered.where((p) => p.kind == filter.kind).toList();
+    }
+    if (filter.date != null) {
+      filtered = filtered.where((p) {
+        if (p.startsAt == null) return false;
+        return p.startsAt!.year == filter.date!.year &&
+            p.startsAt!.month == filter.date!.month &&
+            p.startsAt!.day == filter.date!.day;
+      }).toList();
+    }
+    return filtered;
+  });
 });
 
 final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
-    return _mergedDevPosts(ref).where((p) => p.authorId == 'dev-user-001').toList();
+    return _mergedDevPosts(ref)
+        .where((p) => p.authorId == 'dev-user-001')
+        .toList();
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
@@ -287,14 +303,14 @@ final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   return repo.getMyPosts(currentUserId);
 });
 
-final pendingApprovalsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
+final pendingApprovalsProvider = StreamProvider<List<CampusPostModel>>((ref) {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
-    return _mergedDevPosts(ref).where((p) => p.status == PostStatus.pending).toList();
+    return Stream.value(_mergedDevPosts(ref)
+        .where((p) => p.status == PostStatus.pending)
+        .toList());
   }
-
-  final repo = ref.watch(campusFeedRepositoryProvider);
-  return repo.getPendingApprovals();
+  return ref.watch(campusFeedRepositoryProvider).watchPendingApprovals();
 });
 
 final postDetailProvider = FutureProvider.family<CampusPostModel, String>((ref, postId) async {

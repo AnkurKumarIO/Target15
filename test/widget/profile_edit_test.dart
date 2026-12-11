@@ -39,8 +39,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         supabaseClientProvider.overrideWithValue(mockSupabase),
-        campusFeedProvider.overrideWith((ref) async => []),
-        pendingApprovalsProvider.overrideWith((ref) async => []),
+        campusFeedProvider.overrideWith((ref) => Stream.value([])),
+        pendingApprovalsProvider.overrideWith((ref) => Stream.value([])),
         unreadNotificationsCountProvider.overrideWith((ref) => 0),
         currentUserRolesProvider.overrideWith(
           (ref) => Stream.value(const UserRolesState.empty()),

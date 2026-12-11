@@ -244,51 +244,56 @@ List<GroupPostModel> _devFilteredPosts(
   return [...added, ..._devPosts].where(predicate).toList();
 }
 
-final classPostsProvider = FutureProvider.family<List<GroupPostModel>, String?>((ref, classId) async {
+final classPostsProvider = StreamProvider.family<List<GroupPostModel>, String?>((ref, classId) {
   if (ref.watch(devModeProvider)) {
-    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.classGroup);
+    return Stream.value(
+        _devFilteredPosts(ref, (p) => p.groupType == GroupType.classGroup));
   }
-  if (classId == null) return [];
-  return ref.watch(communitiesRepositoryProvider).getClassPosts(classId);
+  if (classId == null) return Stream.value([]);
+  return ref.watch(communitiesRepositoryProvider).watchClassPosts(classId);
 });
 
-final departmentPostsProvider = FutureProvider.family<List<GroupPostModel>, String?>((ref, deptId) async {
+final departmentPostsProvider = StreamProvider.family<List<GroupPostModel>, String?>((ref, deptId) {
   if (ref.watch(devModeProvider)) {
-    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.department);
+    return Stream.value(
+        _devFilteredPosts(ref, (p) => p.groupType == GroupType.department));
   }
-  if (deptId == null) return [];
-  return ref.watch(communitiesRepositoryProvider).getDepartmentPosts(deptId);
+  if (deptId == null) return Stream.value([]);
+  return ref.watch(communitiesRepositoryProvider).watchDepartmentPosts(deptId);
 });
 
-final tnpPostsProvider = FutureProvider<List<GroupPostModel>>((ref) async {
+final tnpPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
   if (ref.watch(devModeProvider)) {
-    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.tnp);
+    return Stream.value(
+        _devFilteredPosts(ref, (p) => p.groupType == GroupType.tnp));
   }
-  return ref.watch(communitiesRepositoryProvider).getTnpPosts();
+  return ref.watch(communitiesRepositoryProvider).watchTnpPosts();
 });
 
-final sportsPostsProvider = FutureProvider<List<GroupPostModel>>((ref) async {
+final sportsPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
   if (ref.watch(devModeProvider)) {
-    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.sports);
+    return Stream.value(
+        _devFilteredPosts(ref, (p) => p.groupType == GroupType.sports));
   }
-  return ref.watch(communitiesRepositoryProvider).getSportsPosts();
+  return ref.watch(communitiesRepositoryProvider).watchSportsPosts();
 });
 
-final intramuralPostsProvider = FutureProvider<List<GroupPostModel>>((ref) async {
+final intramuralPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
   if (ref.watch(devModeProvider)) {
-    return _devFilteredPosts(ref, (p) => p.groupType == GroupType.intramural);
+    return Stream.value(
+        _devFilteredPosts(ref, (p) => p.groupType == GroupType.intramural));
   }
-  return ref.watch(communitiesRepositoryProvider).getIntramuralPosts();
+  return ref.watch(communitiesRepositoryProvider).watchIntramuralPosts();
 });
 
-final clubPostsProvider = FutureProvider.family<List<GroupPostModel>, String>((ref, clubId) async {
+final clubPostsProvider = StreamProvider.family<List<GroupPostModel>, String>((ref, clubId) {
   if (ref.watch(devModeProvider)) {
-    return _devFilteredPosts(
+    return Stream.value(_devFilteredPosts(
       ref,
       (p) => p.groupType == GroupType.club && p.clubId == clubId,
-    );
+    ));
   }
-  return ref.watch(communitiesRepositoryProvider).getClubPosts(clubId);
+  return ref.watch(communitiesRepositoryProvider).watchClubPosts(clubId);
 });
 
 // --- Can-post providers -------------------------------------------------------

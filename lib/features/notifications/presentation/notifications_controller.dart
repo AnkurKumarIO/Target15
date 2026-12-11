@@ -4,12 +4,30 @@ import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/models/notification_model.dart';
 import '../data/notifications_repository.dart';
 
+/// Streams notifications in real-time.
+/// Emits a new list whenever a notification is inserted, updated or deleted
+/// for the current user — badge count updates instantly.
 final notificationsControllerProvider =
-    StateNotifierProvider<NotificationsController, AsyncValue<List<NotificationModel>>>((ref) {
-  final repo = ref.watch(notificationsRepositoryProvider);
-  final user = ref.watch(currentUserProvider);
-  final isDev = ref.watch(devModeProvider);
-  return NotificationsController(repo, user?.id ?? 'dev-user-001', isDev);
+    StreamProvider<List<NotificationModel>>((ref) {
+  final isDev  = ref.watch(devModeProvider);
+  final user   = ref.watch(currentUserProvider);
+  final supabase = ref.watch(supabaseClientProvider);
+
+  if (isDev) {
+    return Stream.value(List.of(sampleNotifications));
+  }
+
+  if (user == null) return Stream.value([]);
+
+  // Supabase Realtime stream — fires on every INSERT/UPDATE/DELETE
+  return supabase
+      .from('notifications')
+      .stream(primaryKey: ['id'])
+      .eq('user_id', user.id)
+      .order('created_at', ascending: false)
+      .map((rows) => rows
+          .map((r) => NotificationModel.fromDatabaseJson(r))
+          .toList());
 });
 
 final unreadNotificationsCountProvider = Provider<int>((ref) {
@@ -20,57 +38,9 @@ final unreadNotificationsCountProvider = Provider<int>((ref) {
   );
 });
 
-class NotificationsController extends StateNotifier<AsyncValue<List<NotificationModel>>> {
-  NotificationsController(this._repository, this._userId, this._isDev)
-      : super(const AsyncValue.loading()) {
-    load();
-  }
-
-  final NotificationsRepository _repository;
-  final String _userId;
-  final bool _isDev;
-
-  Future<void> load() async {
-    try {
-      if (_isDev) {
-        state = AsyncValue.data(List.of(sampleNotifications));
-        return;
-      }
-      final items = await _repository.getNotifications(_userId);
-      state = AsyncValue.data(items);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<void> markAsRead(String notificationId) async {
-    final current = state.value;
-    if (current == null) return;
-
-    final updated = current.map((n) {
-      if (n.id == notificationId) {
-        return n.copyWith(isRead: true);
-      }
-      return n;
-    }).toList();
-
-    state = AsyncValue.data(updated);
-
-    if (!_isDev) {
-      await _repository.markAsRead(notificationId);
-    }
-  }
-
-  Future<void> markAllAsRead() async {
-    final current = state.value;
-    if (current == null) return;
-
-    final updated = current.map((n) => n.copyWith(isRead: true)).toList();
-    state = AsyncValue.data(updated);
-
-    if (!_isDev) {
-      await _repository.markAllAsRead(_userId);
-    }
-  }
-}
+// Keep a notifier for mark-as-read actions (write-only, doesn't affect stream)
+final notificationsActionsProvider =
+    Provider<NotificationsRepository>((ref) {
+  return ref.watch(notificationsRepositoryProvider);
+});
 

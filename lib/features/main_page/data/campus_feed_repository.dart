@@ -84,6 +84,22 @@ class CampusFeedRepository {
     }).toList();
   }
 
+  /// Realtime stream of pending approvals — emits on every insert/update/delete.
+  Stream<List<CampusPostModel>> watchPendingApprovals() => _supabase
+      .from('posts')
+      .stream(primaryKey: ['id'])
+      .eq('status', 'pending')
+      .order('created_at', ascending: false)
+      .map((rows) => rows.map((r) => CampusPostModel.fromJson(r)).toList());
+
+  /// Realtime stream of approved campus posts.
+  Stream<List<CampusPostModel>> watchApprovedPosts() => _supabase
+      .from('posts')
+      .stream(primaryKey: ['id'])
+      .eq('status', 'approved')
+      .order('created_at', ascending: false)
+      .map((rows) => rows.map((r) => CampusPostModel.fromJson(r)).toList());
+
   /// Get details for a single post.
   Future<CampusPostModel> getPostDetails(String postId, {String? currentUserId}) async {
     final resp = await _supabase

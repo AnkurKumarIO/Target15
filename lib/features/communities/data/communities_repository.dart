@@ -292,6 +292,67 @@ class CommunitiesRepository {
         .toList();
   }
 
+  // ── Realtime stream methods ──────────────────────────────────────────────────
+  // Each uses .stream(primaryKey: ['id']) which opens a Supabase Realtime
+  // subscription and emits a new list whenever any row is inserted, updated
+  // or deleted — no manual invalidate needed.
+  //
+  // Note: .stream() does not support joined columns (no profiles embed).
+  // author_name is omitted here; the UI falls back to 'Unknown' gracefully.
+
+  Stream<List<GroupPostModel>> watchClubPosts(String clubId) => _supabase
+      .from('group_posts')
+      .stream(primaryKey: ['id'])
+      .eq('club_id', clubId)
+      .order('created_at', ascending: false)
+      .map((rows) => rows
+          .where((r) =>
+              r['group_type'] == 'club' && (r['is_approved'] as bool? ?? false))
+          .map(GroupPostModel.fromJson)
+          .toList());
+
+  Stream<List<GroupPostModel>> watchClassPosts(String classId) => _supabase
+      .from('group_posts')
+      .stream(primaryKey: ['id'])
+      .eq('class_id', classId)
+      .order('created_at', ascending: false)
+      .map((rows) => rows
+          .where((r) => r['group_type'] == 'class')
+          .map(GroupPostModel.fromJson)
+          .toList());
+
+  Stream<List<GroupPostModel>> watchDepartmentPosts(String departmentId) =>
+      _supabase
+          .from('group_posts')
+          .stream(primaryKey: ['id'])
+          .eq('department_id', departmentId)
+          .order('created_at', ascending: false)
+          .map((rows) => rows
+              .where((r) => r['group_type'] == 'department')
+              .map(GroupPostModel.fromJson)
+              .toList());
+
+  Stream<List<GroupPostModel>> watchTnpPosts() => _supabase
+      .from('group_posts')
+      .stream(primaryKey: ['id'])
+      .eq('group_type', 'tnp')
+      .order('created_at', ascending: false)
+      .map((rows) => rows.map(GroupPostModel.fromJson).toList());
+
+  Stream<List<GroupPostModel>> watchSportsPosts() => _supabase
+      .from('group_posts')
+      .stream(primaryKey: ['id'])
+      .eq('group_type', 'sports')
+      .order('created_at', ascending: false)
+      .map((rows) => rows.map(GroupPostModel.fromJson).toList());
+
+  Stream<List<GroupPostModel>> watchIntramuralPosts() => _supabase
+      .from('group_posts')
+      .stream(primaryKey: ['id'])
+      .eq('group_type', 'intramural')
+      .order('created_at', ascending: false)
+      .map((rows) => rows.map(GroupPostModel.fromJson).toList());
+
   Future<GroupPostModel> createPost(GroupPostModel post) async {
     final resp = await _supabase
         .from('group_posts')
