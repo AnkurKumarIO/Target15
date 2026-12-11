@@ -211,7 +211,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         imageUrls: imageUrls,
         attachments: attachments,
         links: List<PostLink>.from(_links),
-        isApproved: widget.groupType != GroupType.club,
+        isApproved: true, // club heads are trusted — posts go live immediately
         createdAt: DateTime.now(),
         authorName: isDev ? 'VNIT Test Student' : null,
       );

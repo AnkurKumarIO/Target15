@@ -21,6 +21,7 @@ abstract final class AppRoutes {
   static const String crDashboard       = '/cr/dashboard';
   static const String crStudents        = '/cr/students';
   static const String adminDashboard    = '/admin';
+  static const String rolePicker        = '/role-picker';
   static const String notifications     = '/notifications';
   static const String adoptionDashboard = '/adoption';
 }

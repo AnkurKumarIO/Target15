@@ -114,6 +114,7 @@ class _DevBanner extends ConsumerWidget {
   ) {
     ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(devRoleProvider.notifier).setRole(role);
+    ref.read(activeDashboardProvider.notifier).state = null;
 
     final rolesState = devRolesStateFor(role);
     if (rolesState.isAdmin) {

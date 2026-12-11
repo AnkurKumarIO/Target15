@@ -176,44 +176,47 @@ class UserRolesState {
 
   bool get isAdmin => roles.any((r) => r.role == AppRole.admin);
 
-  /// Admin always passes every permission check (super-user), including
-  /// institute-level role checks like [hasRole] and council membership.
+  /// Student Council member.
+  /// Admin is NOT automatically a council member — admin has their own
+  /// dashboard and should not access council approvals or SC-specific UI.
   bool get isCouncilMember =>
-      isAdmin || roles.any((r) => r.role == AppRole.councilMember);
+      roles.any((r) => r.role == AppRole.councilMember);
 
   bool hasRole(AppRole role) {
-    return isAdmin || roles.any((r) => r.role == role);
+    return roles.any((r) => r.role == role);
   }
 
   // ── Department-council helpers ──────────────────────────────────────────────
+  // Admin cannot act as a DR/ADR — they manage departments via /admin,
+  // not by masquerading as a dept council lead.
 
   bool isDrOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any((r) => r.departmentId == deptId && r.isDr);
   }
 
   bool isDeptCouncilLeadOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any((r) => r.departmentId == deptId && r.isLead);
   }
 
   bool get isDeptCouncilLead =>
-      isAdmin || deptCouncilRoles.any((r) => r.isLead);
+      deptCouncilRoles.any((r) => r.isLead);
 
   bool isDeptCouncilMemberOf(String? deptId) {
-    if (isAdmin) return true;
     if (deptId == null) return false;
     return deptCouncilRoles.any((r) => r.departmentId == deptId);
   }
 
-  // Admin cannot post to department channels — only actual dept council members with can_post=true.
+  /// Admin cannot post to department channels — only actual dept council
+  /// members with can_post = true.
   bool canPostToDept(String? deptId) {
     if (deptId == null) return false;
     return deptCouncilRoles.any((r) => r.departmentId == deptId && r.canPost);
   }
 
+  /// Admin CAN manage dept council assignments — they assign DRs/ADRs from
+  /// the admin console. This is the one place admin needs a bypass.
   bool canManageDeptCouncilOf(String? deptId) {
     if (isAdmin) return true;
     if (deptId == null) return false;
@@ -223,12 +226,13 @@ class UserRolesState {
   }
 
   // ── CR helpers ──────────────────────────────────────────────────────────────
-
   // Admin cannot post to class channels — only the actual CR of that class.
+
   bool isCrOf(String? classId) {
     if (classId == null) return false;
-    if (isAdmin) return true;
-    if (deptCouncilRoles.any((r) => r.isCr && r.classId == classId)) return true;
+    if (deptCouncilRoles.any((r) => r.isCr && r.classId == classId)) {
+      return true;
+    }
     return roles.any(
       (r) => r.role == AppRole.classRep && r.scopeId == classId,
     );
@@ -240,7 +244,6 @@ class UserRolesState {
 
   // ── TNP Rep helpers ─────────────────────────────────────────────────────────
 
-  // Admin cannot post to TNP channel — only actual TNP reps.
   bool isTnpRepOf(String? deptId) {
     if (deptId == null) return false;
     return deptCouncilRoles.any(
@@ -253,7 +256,6 @@ class UserRolesState {
 
   // ── Sports Secretary helpers ────────────────────────────────────────────────
 
-  // Admin cannot post to sports/intramural channels — only actual sports secretaries.
   bool isSportsSecOf(String? deptId) {
     if (deptId == null) return false;
     return deptCouncilRoles.any(
@@ -265,11 +267,10 @@ class UserRolesState {
       deptCouncilRoles.any((r) => r.isSportsSec && r.canPost);
 
   // ── Club helpers ────────────────────────────────────────────────────────────
+  // Admin does NOT get club head / posting / management rights.
+  // Club operations are for club heads and their delegated members only.
 
-  /// True if the user has any membership row in this club (any role), or is
-  /// admin. Club *posting* rights are checked with [canPostToClub].
   bool isClubMemberOf(String? clubId) {
-    if (isAdmin) return true;
     if (clubId == null) return false;
     if (clubRoles.any((m) => m.clubId == clubId)) return true;
     return roles.any(
@@ -277,49 +278,39 @@ class UserRolesState {
     );
   }
 
-  /// True if the user is the head of this club (or admin).
   bool isClubHeadOf(String? clubId) {
-    if (isAdmin) return true;
     if (clubId == null) return false;
     return clubRoles.any((m) => m.clubId == clubId && m.isHead);
   }
 
-  /// True if the user heads at least one club.
-  bool get isClubHeadAnywhere => isAdmin || clubRoles.any((m) => m.isHead);
+  bool get isClubHeadAnywhere => clubRoles.any((m) => m.isHead);
 
-  /// Club IDs the user leads as head.
   List<String> get clubsLedBy =>
       clubRoles.where((m) => m.isHead).map((m) => m.clubId).toList();
 
-  /// Club IDs the user can manage (head or delegated core member).
   List<String> get managedClubIds =>
-      clubRoles.where((m) => m.isHead || m.canManageMembers)
-      .map((m) => m.clubId)
-      .toList();
+      clubRoles
+          .where((m) => m.isHead || m.canManageMembers)
+          .map((m) => m.clubId)
+          .toList();
 
-  /// Can the user publish to this club's group feed?
-  /// Mirrors the DB `can_post_to_group('club')` rule: admin, or a
-  /// club_members row with can_post = true.
   bool canPostToClub(String? clubId) {
-    if (isAdmin) return true;
     if (clubId == null) return false;
     return clubRoles.any((m) => m.clubId == clubId && m.canPost);
   }
 
-  /// Can the user add / remove members of this club?
-  /// Head (or a member delegated `can_manage_members`), or admin.
   bool canManageClubMembersOf(String? clubId) {
-    if (isAdmin) return true;
     if (clubId == null) return false;
     return clubRoles.any((m) => m.clubId == clubId && m.canManageMembers);
   }
 
   // ── Campus feed helpers ─────────────────────────────────────────────────────
+  // Only SC members auto-approve campus posts. Admin does not.
 
-  // Admin is not a trusted campus poster — only SC members are.
   bool get isTrustedCampusPoster => isCouncilMember;
 
   // ── Adoption tracking helpers ───────────────────────────────────────────────
+  // Admin CAN see all adoption data from the admin console.
 
   bool canTrackClassAdoption(String? classId) {
     if (isAdmin) return true;
@@ -342,7 +333,6 @@ class UserRolesState {
   bool isClassRepOf(String? classId) => isCrOf(classId);
 
   bool isClassDrOf(String? classId) {
-    if (isAdmin) return true;
     if (classId == null) return false;
     if (roles.any((r) =>
         r.role == AppRole.classDr &&
@@ -356,13 +346,11 @@ class UserRolesState {
 
   // ── Display ─────────────────────────────────────────────────────────────────
 
-  /// True if the user holds any official/elevated position beyond plain student.
   bool get hasAnyElevatedRole =>
       roles.any((r) => r.role != AppRole.student) ||
       deptCouncilRoles.isNotEmpty ||
       clubRoles.any((m) => m.isHead || m.canPost || m.canManageMembers);
 
-  /// Friendly label for the user's primary role mode toggle.
   String get primaryRoleModeLabel {
     if (isAdmin) return 'Admin Mode';
     if (isCouncilMember) return 'Council Mode';
@@ -403,34 +391,39 @@ class UserRolesState {
 /// Used by the polling fallback inside [currentUserRolesProvider].
 Future<UserRolesState> _fetchRolesOnce(
     SupabaseClient supabase, String userId) async {
-  final results = await Future.wait([
-    supabase
-        .from('user_roles')
-        .select()
-        .eq('user_id', userId) as Future<List<dynamic>>,
-    supabase
-        .from('department_council_members')
-        .select()
-        .eq('user_id', userId) as Future<List<dynamic>>,
-    supabase
-        .from('club_members')
-        .select()
-        .eq('user_id', userId) as Future<List<dynamic>>,
-  ]);
-  final roles = results[0]
-      .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
-      .toList();
-  final deptRoles = results[1]
-      .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
-      .toList();
-  final clubRoles = results[2]
-      .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
-      .toList();
-  return UserRolesState(
-    roles: roles,
-    deptCouncilRoles: deptRoles,
-    clubRoles: clubRoles,
-  );
+  try {
+    final results = await Future.wait([
+      supabase
+          .from('user_roles')
+          .select()
+          .eq('user_id', userId) as Future<List<dynamic>>,
+      supabase
+          .from('department_council_members')
+          .select()
+          .eq('user_id', userId) as Future<List<dynamic>>,
+      supabase
+          .from('club_members')
+          .select()
+          .eq('user_id', userId) as Future<List<dynamic>>,
+    ]);
+    final roles = (results[0] as List<dynamic>? ?? [])
+        .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final deptRoles = (results[1] as List<dynamic>? ?? [])
+        .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final clubRoles = (results[2] as List<dynamic>? ?? [])
+        .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return UserRolesState(
+      roles: roles,
+      deptCouncilRoles: deptRoles,
+      clubRoles: clubRoles,
+    );
+  } catch (_) {
+    // Fallback to empty state — Realtime stream will correct it on first emission
+    return const UserRolesState.empty();
+  }
 }
 
 /// Streams the current user's complete role state.
@@ -473,7 +466,9 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
       .from('club_members')
       .stream(primaryKey: ['id'])
       .eq('user_id', user.id)
-      .map((data) => data.map(ClubMemberModel.fromJson).toList());
+      .map((data) => data
+          .map((e) => ClubMemberModel.fromJson(e))
+          .toList());
 
   final realtimeStream = _combineLatest3(
     rolesStream,
@@ -499,6 +494,28 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
 /// Local UI toggle allowing a role holder (CR, DR, SC, etc.) to temporarily
 /// view the app as a normal student without modifying any DB permissions.
 final studentViewModeProvider = StateProvider<bool>((ref) => false);
+
+/// Which dashboard the user explicitly chose when they have multiple roles.
+/// Null means they haven't chosen yet — the router will send them to the
+/// role picker if they hold more than one elevated role.
+final activeDashboardProvider = StateProvider<String?>((ref) => null);
+
+/// True when the current user holds more than one elevated role that maps
+/// to a distinct dashboard — meaning the router should show the role picker
+/// rather than auto-redirecting.
+final hasMultipleDashboardsProvider = Provider<bool>((ref) {
+  final rolesState = ref.watch(currentUserRolesProvider).value;
+  if (rolesState == null) return false;
+
+  int count = 0;
+  if (rolesState.isAdmin)          count++;
+  if (rolesState.isCouncilMember)  count++;
+  if (rolesState.isCr)             count++;
+  if (rolesState.isDeptCouncilLead && !rolesState.isCr) count++;
+  if (rolesState.isClubHeadAnywhere) count++;
+
+  return count > 1;
+});
 
 /// Active roles used by UI, navigation guards, and permission providers.
 /// When [studentViewModeProvider] is true, masks elevated roles down to a

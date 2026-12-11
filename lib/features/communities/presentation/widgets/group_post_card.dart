@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
@@ -74,8 +75,15 @@ class GroupPostCard extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref.read(communitiesRepositoryProvider).deletePost(post.id);
-      // Invalidate all class post providers so the feed refreshes
+      final isDev = ref.read(devModeProvider);
+      if (isDev) {
+        // Remove from the in-memory dev posts list
+        final current = ref.read(devGroupPostsProvider);
+        ref.read(devGroupPostsProvider.notifier).state =
+            current.where((p) => p.id != post.id).toList();
+      } else {
+        await ref.read(communitiesRepositoryProvider).deletePost(post.id);
+      }
       ref.invalidate(classPostsProvider(post.classId));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -99,7 +107,10 @@ class GroupPostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentUserId = ref.read(supabaseClientProvider).auth.currentUser?.id;
+    final isDev = ref.read(devModeProvider);
+    final currentUserId = isDev
+        ? devUser.id  // 'dev-user-001' — matches authorId on all dev posts
+        : ref.read(supabaseClientProvider).auth.currentUser?.id;
     final isOwn = currentUserId != null && post.authorId == currentUserId;
     final color = groupTypeColor(post.groupType);
     final brightness = Theme.of(context).brightness;

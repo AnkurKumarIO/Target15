@@ -208,19 +208,151 @@ class CouncilClubsTab extends ConsumerWidget {
 
 // ── Club card ─────────────────────────────────────────────────────────────────
 
-class _ClubHeadCard extends ConsumerWidget {
+class _ClubHeadCard extends ConsumerStatefulWidget {
   const _ClubHeadCard({required this.club});
   final ClubHeadAssignment club;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ClubHeadCard> createState() => _ClubHeadCardState();
+}
+
+class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
+  bool _loading = false;
+
+  Future<void> _assignHead() async {
+    final profile = await showSearch(
+      context: context,
+      delegate: UserSearchDelegate(ref),
+    );
+    if (profile == null || !mounted) return;
+
+    // Check if this person is already head of another club
+    List<String> existingHeadships = [];
+    try {
+      existingHeadships = await ref
+          .read(councilRepositoryProvider)
+          .getUserClubHeadships(profile.id);
+      // Remove the current club from the list (replacing existing head is fine)
+      existingHeadships.removeWhere((name) => name == widget.club.clubName);
+    } catch (_) {}
+
+    if (existingHeadships.isNotEmpty && mounted) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) {
+          final brightness = Theme.of(ctx).brightness;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            ),
+            title: Text(
+              'Already a Club Head',
+              style: TextStyle(
+                color: AppColors.adaptiveTextPrimary(brightness),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            content: Text(
+              '${profile.fullName ?? 'This person'} is already head of: '
+              '${existingHeadships.join(', ')}.\n\n'
+              'They will hold both positions simultaneously. Continue?',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.adaptiveTextSecondary(brightness),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text('Cancel',
+                    style: TextStyle(
+                        color: AppColors.adaptiveTextSecondary(brightness))),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.primary,
+                  foregroundColor: Theme.of(ctx).colorScheme.onPrimary,
+                ),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Assign Anyway'),
+              ),
+            ],
+          );
+        },
+      );
+      if (proceed != true || !mounted) return;
+    }
+
+    setState(() => _loading = true);
+    try {
+      await ref.read(councilRepositoryProvider).assignClubHead(
+            clubId: widget.club.clubId,
+            userId: profile.id,
+          );
+      ref.invalidate(clubsWithHeadsProvider);
+      ref.invalidate(overviewStatsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                '${profile.fullName ?? 'User'} assigned as head of ${widget.club.clubName}'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to assign head: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _removeHead() async {
+    setState(() => _loading = true);
+    try {
+      await ref
+          .read(councilRepositoryProvider)
+          .removeClubHead(widget.club.clubMemberId);
+      ref.invalidate(clubsWithHeadsProvider);
+      ref.invalidate(overviewStatsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Club head removed.'),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to remove head: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme       = Theme.of(context);
     final brightness  = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final colorScheme = theme.colorScheme;
-    final hasHead     = club.hasHead;
+    final hasHead     = widget.club.hasHead;
     final successColor = AppColors.adaptiveSuccess(brightness);
 
     return Container(
@@ -246,11 +378,11 @@ class _ClubHeadCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: borderColor),
             ),
-            child: club.logoUrl != null
+            child: widget.club.logoUrl != null
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: Image.network(
-                      club.logoUrl!,
+                      widget.club.logoUrl!,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Icon(
                         Icons.groups_outlined,
@@ -270,7 +402,7 @@ class _ClubHeadCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  club.clubName,
+                  widget.club.clubName,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -285,7 +417,7 @@ class _ClubHeadCard extends ConsumerWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          '${club.headName} · ${club.headRollNo ?? '—'}',
+                          '${widget.club.headName} · ${widget.club.headRollNo ?? '—'}',
                           style: TextStyle(
                               fontSize: 11, color: textSecondary),
                           overflow: TextOverflow.ellipsis,
@@ -313,81 +445,55 @@ class _ClubHeadCard extends ConsumerWidget {
             ),
           ),
 
-          // ── Action buttons ───────────────────────────────────────────────
+          // Loading indicator or action buttons
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else ...[
+            // Remove head
+            if (hasHead)
+              IconButton(
+                icon: Icon(Icons.person_remove_outlined,
+                    size: 18, color: AppColors.danger),
+                tooltip: 'Remove head',
+                visualDensity: VisualDensity.compact,
+                onPressed: _removeHead,
+              ),
 
-          // Remove head
-          if (hasHead)
+            // Assign / swap head
             IconButton(
-              icon: Icon(Icons.person_remove_outlined,
-                  size: 18, color: AppColors.danger),
-              tooltip: 'Remove head',
+              icon: Icon(
+                hasHead ? Icons.swap_horiz : Icons.person_add_outlined,
+                size: 18,
+                color: colorScheme.primary,
+              ),
+              tooltip: hasHead ? 'Replace head' : 'Assign head',
               visualDensity: VisualDensity.compact,
-              onPressed: () async {
-                await ref
-                    .read(councilRepositoryProvider)
-                    .removeClubHead(club.clubMemberId);
-                ref.invalidate(clubsWithHeadsProvider);
-                ref.invalidate(overviewStatsProvider);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Club head removed.'),
-                      backgroundColor: AppColors.warning,
-                    ),
-                  );
-                }
-              },
+              onPressed: _assignHead,
             ),
 
-          // Assign / swap head
-          IconButton(
-            icon: Icon(
-              hasHead ? Icons.swap_horiz : Icons.person_add_outlined,
-              size: 18,
-              color: colorScheme.primary,
+            // Deactivate club
+            IconButton(
+              icon: Icon(Icons.block_outlined,
+                  size: 18,
+                  color: AppColors.adaptiveTextSecondary(brightness)),
+              tooltip: 'Deactivate club',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _confirmDeactivate(context),
             ),
-            tooltip: hasHead ? 'Replace head' : 'Assign head',
-            visualDensity: VisualDensity.compact,
-            onPressed: () async {
-              final profile = await showSearch(
-                context: context,
-                delegate: UserSearchDelegate(ref),
-              );
-              if (profile == null) return;
-              await ref.read(councilRepositoryProvider).assignClubHead(
-                    clubId: club.clubId,
-                    userId: profile.id,
-                  );
-              ref.invalidate(clubsWithHeadsProvider);
-              ref.invalidate(overviewStatsProvider);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '${profile.fullName ?? 'User'} assigned as head of ${club.clubName}',
-                    ),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
-              }
-            },
-          ),
-
-          // Deactivate club
-          IconButton(
-            icon: Icon(Icons.block_outlined,
-                size: 18, color: AppColors.adaptiveTextSecondary(brightness)),
-            tooltip: 'Deactivate club',
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _confirmDeactivate(context, ref),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  Future<void> _confirmDeactivate(
-      BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmDeactivate(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) {
@@ -397,7 +503,7 @@ class _ClubHeadCard extends ConsumerWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           title: Text(
-            'Deactivate ${club.clubName}?',
+            'Deactivate ${widget.club.clubName}?',
             style: TextStyle(
               color: AppColors.adaptiveTextPrimary(brightness),
               fontWeight: FontWeight.bold,
@@ -432,24 +538,24 @@ class _ClubHeadCard extends ConsumerWidget {
       },
     );
 
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !mounted) return;
 
     try {
       await ref
           .read(councilRepositoryProvider)
-          .deactivateClub(club.clubId);
+          .deactivateClub(widget.club.clubId);
       ref.invalidate(clubsWithHeadsProvider);
       ref.invalidate(overviewStatsProvider);
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${club.clubName} deactivated.'),
+            content: Text('${widget.club.clubName} deactivated.'),
             backgroundColor: AppColors.warning,
           ),
         );
       }
     } catch (e) {
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to deactivate: $e'),

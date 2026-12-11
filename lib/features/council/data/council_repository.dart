@@ -338,7 +338,9 @@ class CouncilRepository {
 
   // ─── User search ──────────────────────────────────────────────────────────────
 
-  /// Search profiles by full_name or roll_no. Returns up to 20 results.
+  /// Search profiles by name or roll number.
+  /// Returns up to 20 results, each enriched with their current dept council
+  /// posts and club roles so the search UI can show existing assignments.
   Future<List<ProfileModel>> searchUsers(String query) async {
     if (query.trim().isEmpty) return [];
     final q = query.trim();
@@ -346,9 +348,87 @@ class CouncilRepository {
         .from('profiles')
         .select('id, email, full_name, roll_no, department_id, year, class_id, is_onboarded')
         .or('full_name.ilike.%$q%,roll_no.ilike.%$q%')
-        .limit(20);
-    return (res as List)
+        .limit(20) as List;
+
+    if (res.isEmpty) return [];
+    return res
         .map((e) => ProfileModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Returns a human-readable list of existing posts for a user,
+  /// e.g. ['DR – CSE', 'Head – ACM Club'].
+  /// Used by the search delegate to warn before double-assigning.
+  Future<List<String>> getUserExistingPosts(String userId) async {
+    final posts = <String>[];
+
+    // Dept council posts
+    final deptRows = await _supabase
+        .from('department_council_members')
+        .select('post, departments(code)')
+        .eq('user_id', userId) as List;
+
+    for (final r in deptRows) {
+      final post    = r['post'] as String? ?? '';
+      final dept    = (r['departments'] as Map<String, dynamic>?)?['code'] ?? '';
+      final label   = _postDisplayLabel(post);
+      posts.add('$label – $dept');
+    }
+
+    // Institute roles (SC, admin — not plain student)
+    final roleRows = await _supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .neq('role', 'student') as List;
+
+    for (final r in roleRows) {
+      final role = r['role'] as String? ?? '';
+      if (role == 'council_member') posts.add('Student Council');
+      if (role == 'admin')          posts.add('Admin');
+    }
+
+    // Club roles
+    final clubRows = await _supabase
+        .from('club_members')
+        .select('role, clubs(name)')
+        .eq('user_id', userId) as List;
+
+    for (final r in clubRows) {
+      final role      = r['role'] as String? ?? '';
+      final clubName  = (r['clubs'] as Map<String, dynamic>?)?['name'] ?? 'Club';
+      if (role == 'head')        posts.add('Head – $clubName');
+      if (role == 'core_member') posts.add('Core – $clubName');
+    }
+
+    return posts;
+  }
+
+  String _postDisplayLabel(String post) {
+    switch (post) {
+      case 'dr':               return 'DR';
+      case 'adr':              return 'ADR';
+      case 'cr':               return 'CR';
+      case 'tnp_rep':          return 'TNP Rep';
+      case 'sports_secretary': return 'Sports Sec';
+      default:
+        return post
+            .split('_')
+            .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
+    }
+  }
+
+  /// Returns clubs where this user is already the head.
+  Future<List<String>> getUserClubHeadships(String userId) async {
+    final rows = await _supabase
+        .from('club_members')
+        .select('clubs(name)')
+        .eq('user_id', userId)
+        .eq('role', 'head') as List;
+    return rows
+        .map((r) =>
+            (r['clubs'] as Map<String, dynamic>?)?['name'] as String? ?? 'Club')
         .toList();
   }
 }

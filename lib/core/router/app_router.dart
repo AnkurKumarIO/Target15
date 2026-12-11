@@ -30,6 +30,7 @@ import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
+import '../../features/roles/presentation/screens/role_picker_screen.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../supabase/supabase_client.dart';
 import 'app_routes.dart';
@@ -61,6 +62,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 1. Not logged in -> redirect to login (unless already on auth route)
       if (!isLoggedIn) {
+        // Clear role choice so picker shows fresh on next login
+        ref.read(activeDashboardProvider.notifier).state = null;
         return isAuthRoute ? null : AppRoutes.login;
       }
 
@@ -72,15 +75,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
-        // Admins go to admin console; SC members to council dashboard; CRs to CR dashboard
-        if (rolesState != null && rolesState.isAdmin) {
-          return AppRoutes.adminDashboard;
-        }
-        if (rolesState != null && rolesState.isCouncilMember) {
-          return AppRoutes.councilDashboard;
-        }
-        if (rolesState != null && rolesState.isCr) {
-          return AppRoutes.crDashboard;
+        if (rolesState != null) {
+          // Admin always goes straight to admin console — no picker
+          if (rolesState.isAdmin) return AppRoutes.adminDashboard;
+
+          // Check if user holds multiple dashboard-worthy roles
+          final hasMultiple = ref.read(hasMultipleDashboardsProvider);
+          final chosenDashboard = ref.read(activeDashboardProvider);
+
+          if (hasMultiple && chosenDashboard == null) {
+            // Multiple roles, no choice made yet — show role picker
+            return AppRoutes.rolePicker;
+          }
+
+          // Single elevated role — go directly
+          if (chosenDashboard != null) return chosenDashboard;
+          if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
+          if (rolesState.isCr)            return AppRoutes.crDashboard;
         }
         return AppRoutes.mainPage;
       }
@@ -113,22 +124,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       //    empty state. We only redirect when we have confirmed role data
       //    and the user definitively lacks permission.
       if (rolesState != null) {
-        // /admin — admin only
+        // /admin — admin only. SC members cannot access admin console.
         if (currentLoc == AppRoutes.adminDashboard && !rolesState.isAdmin) {
           return AppRoutes.mainPage;
         }
 
-        // /council/dashboard — SC and admin only
+        // /council/dashboard — SC only. Admin has their own dashboard.
         if (currentLoc == AppRoutes.councilDashboard &&
-            !rolesState.isCouncilMember) {
-          return AppRoutes.mainPage;
+            (!rolesState.isCouncilMember || rolesState.isAdmin)) {
+          return rolesState.isAdmin
+              ? AppRoutes.adminDashboard
+              : AppRoutes.mainPage;
         }
 
-        // /council/approvals — Student Council and admin only.
-        // DR/ADR govern their own dept channels; they do NOT review campus feed posts.
+        // /council/approvals — SC only. Admin does not review campus posts.
         if (currentLoc == AppRoutes.councilApprovals &&
-            !rolesState.isCouncilMember) {
-          return AppRoutes.mainPage;
+            (!rolesState.isCouncilMember || rolesState.isAdmin)) {
+          return rolesState.isAdmin
+              ? AppRoutes.adminDashboard
+              : AppRoutes.mainPage;
         }
 
         // /adoption — DR/ADR, CR, and admin only. SC does not track adoption.
@@ -137,7 +151,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return AppRoutes.mainPage;
         }
 
+        // /role-picker — only for multi-role users who haven't chosen yet.
+        // If a single-role user somehow lands here, redirect them home.
+        if (currentLoc == AppRoutes.rolePicker) {
+          final hasMultiple = ref.read(hasMultipleDashboardsProvider);
+          if (!hasMultiple) return AppRoutes.mainPage;
+        }
+
         // /cr/dashboard and /cr/students — Class Representatives only.
+        // Admin and SC cannot access CR dashboard.
         if ((currentLoc == AppRoutes.crDashboard ||
                 currentLoc == AppRoutes.crStudents) &&
             !rolesState.isCr) {
@@ -215,6 +237,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.adminDashboard,
         builder: (context, state) => const AdminDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.rolePicker,
+        builder: (context, state) => const RolePickerScreen(),
       ),
       GoRoute(
         path: AppRoutes.notifications,
@@ -302,6 +328,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
         );
     ref.listen<bool>(devModeProvider, (_, __) => notifyListeners());
     ref.listen<DevPreviewRole>(devRoleProvider, (_, __) => notifyListeners());
+    ref.listen<String?>(activeDashboardProvider, (_, __) => notifyListeners());
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,
       (prev, next) {
