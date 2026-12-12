@@ -19,6 +19,7 @@ enum DevPreviewRole {
   student,
   cr,
   dr,
+  adr,
   tnpRep,
   sportsSecretary,
   clubHead,
@@ -30,6 +31,7 @@ enum DevPreviewRole {
       case DevPreviewRole.student:         return 'Student';
       case DevPreviewRole.cr:              return 'CR  (Class Rep)';
       case DevPreviewRole.dr:              return 'DR  (Dept Rep)';
+      case DevPreviewRole.adr:             return 'ADR (Asst Dept Rep)';
       case DevPreviewRole.tnpRep:          return 'TNP Rep';
       case DevPreviewRole.sportsSecretary: return 'Sports Sec';
       case DevPreviewRole.clubHead:        return 'Club Head';
@@ -93,6 +95,24 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
             departmentId: deptId,
             userId: userId,
             post: 'dr',
+            canPost: true,
+            canManageMembers: true,
+            createdAt: DateTime(2025),
+          ),
+        ],
+      );
+
+    case DevPreviewRole.adr:
+      return UserRolesState(
+        roles: const [
+          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+        ],
+        deptCouncilRoles: [
+          DeptCouncilMemberModel(
+            id: 'dev-dc-2b',
+            departmentId: deptId,
+            userId: userId,
+            post: 'adr',
             canPost: true,
             canManageMembers: true,
             createdAt: DateTime(2025),

@@ -51,7 +51,7 @@ class AdminSettingsTab extends ConsumerWidget {
         // ── App Releases section ────────────────────────────────────────
         Row(
           children: [
-            const Expanded(child: const _SectionHeader('App Releases (Android)')),
+            const Expanded(child: _SectionHeader('App Releases (Android)')),
             TextButton.icon(
               onPressed: () => _showPublishDialog(context, ref),
               icon: Icon(Icons.upload_outlined,

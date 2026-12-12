@@ -144,11 +144,20 @@ class DrActions {
       return;
     }
 
+    // Determine permissions for the post being assigned:
+    //   • CR / ACR   — can post to their class feed, cannot manage members
+    //   • TNP Rep    — can post to the TNP channel, cannot manage members
+    //   • Sports Sec — can post to the Sports channel, cannot manage members
+    // These defaults mirror what the app enforces via canPostClassProvider /
+    // canPostTnpProvider / canPostSportsProvider, so they stay in sync with
+    // the client-side permission checks.
     await _ref.read(drRepositoryProvider).assignMember(
           departmentId: departmentId,
           userId: profile.id,
           post: post,
           classId: assignedClass?.id,
+          canPost: true,
+          canManageMembers: false,
           replaceAssignmentId: replaceAssignmentId,
         );
     _ref.invalidate(drRosterProvider);

@@ -58,7 +58,7 @@ class DrCoordinatorsTab extends ConsumerWidget {
               _RoleGroupCard(
                 title: 'Sports Secretaries',
                 subtitle:
-                    'Up to ${DrRosterData.maxSportsSecretaries} secretaries for ${scope.departmentCode} · Can post in Sports & Intramurals',
+                    'Up to ${DrRosterData.maxSportsSecretaries} secretaries for ${scope.departmentCode} · Can post in Academics → Sports',
                 countLabel:
                     '${sportsList.length} / ${DrRosterData.maxSportsSecretaries}',
                 accentColor: successColor,

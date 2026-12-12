@@ -161,7 +161,6 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
     final theme        = Theme.of(context);
     final colorScheme  = theme.colorScheme;
     final brightness   = theme.brightness;
-    final borderColor  = AppColors.adaptiveBorder(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Column(

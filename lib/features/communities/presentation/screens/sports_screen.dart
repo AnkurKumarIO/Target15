@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/group_feed.dart';
@@ -61,7 +62,18 @@ class _SportsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final departmentId = ref.watch(currentProfileProvider).value?.departmentId;
+    final profile = ref.watch(currentProfileProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+
+    // Prefer the profile's own department. Fall back to the department the
+    // user is assigned to as Sports Secretary — covers the edge case where
+    // profile.departmentId is null or differs from the assigned scope.
+    final departmentId = profile?.departmentId ??
+        rolesState?.deptCouncilRoles
+            .where((r) => r.isSportsSec)
+            .firstOrNull
+            ?.departmentId;
+
     final postsAsync = ref.watch(sportsPostsProvider(departmentId));
     final canPost = ref.watch(canPostSportsProvider(departmentId));
 
@@ -173,7 +185,7 @@ class _IntramuralBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  '1st Year Intramurale',
+                  '1st Year Intramurals',
                   style: TextStyle(
                     color: Color(0xFFE84393),
                     fontWeight: FontWeight.bold,

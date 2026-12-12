@@ -68,8 +68,8 @@ class AppShell extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Text(
                   'Manage which club?',
                   style: AppTextStyles.titleMedium,

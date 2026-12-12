@@ -567,15 +567,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         // Header label
                         const Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.admin_panel_settings_outlined,
                               size: 16,
                               color: AppColors.danger,
                             ),
                             SizedBox(width: 8),
-                            const Text(
+                            Text(
                               'Admin / System Login',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.danger,

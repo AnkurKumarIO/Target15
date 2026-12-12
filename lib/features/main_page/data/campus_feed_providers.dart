@@ -266,8 +266,6 @@ final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
-  final supabase = ref.watch(supabaseClientProvider);
-  final currentUserId = supabase.auth.currentUser?.id;
 
   return repo.watchApprovedPosts().map((posts) {
     var filtered = posts;

@@ -226,6 +226,9 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
     );
     if (profile == null || !mounted) return;
 
+    // Capture the messenger before async gaps so it's safe to use after awaits.
+    final messenger = ScaffoldMessenger.of(context);
+
     // Check if this person is already head of another club
     List<String> existingHeadships = [];
     try {
@@ -292,7 +295,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       ref.invalidate(clubsWithHeadsProvider);
       ref.invalidate(overviewStatsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
                 '${profile.fullName ?? 'User'} assigned as head of ${widget.club.clubName}'),
@@ -302,7 +305,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Failed to assign head: $e'),
             backgroundColor: AppColors.danger,
@@ -428,12 +431,12 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
                 else
                   const Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded,
+                      Icon(Icons.warning_amber_rounded,
                           size: 12, color: AppColors.danger),
                       SizedBox(width: 4),
-                      const Text(
+                      Text(
                         'No head assigned',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           color: AppColors.danger,
                           fontWeight: FontWeight.w500,
@@ -459,7 +462,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
             // Remove head
             if (hasHead)
               IconButton(
-                icon: Icon(Icons.person_remove_outlined,
+                icon: const Icon(Icons.person_remove_outlined,
                     size: 18, color: AppColors.danger),
                 tooltip: 'Remove head',
                 visualDensity: VisualDensity.compact,
@@ -485,7 +488,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
                   color: AppColors.adaptiveTextSecondary(brightness)),
               tooltip: 'Deactivate club',
               visualDensity: VisualDensity.compact,
-              onPressed: () => _confirmDeactivate(context),
+              onPressed: () => _confirmDeactivate(),
             ),
           ],
         ],
@@ -493,7 +496,10 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
     );
   }
 
-  Future<void> _confirmDeactivate(BuildContext context) async {
+  Future<void> _confirmDeactivate() async {
+    // Capture the messenger before any async gap — avoids use_build_context_synchronously.
+    final messenger = ScaffoldMessenger.of(context);
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) {
@@ -547,7 +553,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       ref.invalidate(clubsWithHeadsProvider);
       ref.invalidate(overviewStatsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('${widget.club.clubName} deactivated.'),
             backgroundColor: AppColors.warning,
@@ -556,7 +562,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Failed to deactivate: $e'),
             backgroundColor: AppColors.danger,

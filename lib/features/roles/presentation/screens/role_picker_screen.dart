@@ -137,7 +137,7 @@ class RolePickerScreen extends ConsumerWidget {
     }
 
     if (rolesState.isCouncilMember) {
-      opts.add(_DashboardOption(
+      opts.add(const _DashboardOption(
         route:    AppRoutes.councilDashboard,
         icon:     Icons.how_to_reg_outlined,
         label:    'Student Council',
@@ -147,7 +147,7 @@ class RolePickerScreen extends ConsumerWidget {
     }
 
     if (rolesState.isCr) {
-      opts.add(_DashboardOption(
+      opts.add(const _DashboardOption(
         route:    AppRoutes.crDashboard,
         icon:     Icons.assignment_ind_outlined,
         label:    'Class Representative',

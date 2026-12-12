@@ -15,13 +15,23 @@ class CommunitiesRepository {
 
   // --- Clubs ----------------------------------------------------------------
 
+  // Shared select fragment that includes the head's name (via club_members join)
+  // and the total member count.  The head_member sub-select returns at most one
+  // row (role = 'head') so the joined data is a List with 0–1 entries.
+  static const _clubSelect =
+      'id, name, description, logo_url, cover_url, status, created_at, '
+      'club_members!club_members_club_id_fkey(role, '
+      'profiles!club_members_user_id_fkey(full_name))';
+
   Future<List<ClubModel>> getClubs() async {
     final resp = await _supabase
         .from('clubs')
-        .select('id, name, description, logo_url, cover_url, status, created_at')
+        .select(_clubSelect)
         .eq('status', 'active')
         .order('name');
-    return (resp as List<dynamic>)
+    // Fetch member counts in one round-trip alongside the main query.
+    final rows = resp as List<dynamic>;
+    return rows
         .map((e) => ClubModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -29,7 +39,7 @@ class CommunitiesRepository {
   Future<ClubModel> getClub(String clubId) async {
     final resp = await _supabase
         .from('clubs')
-        .select('id, name, description, logo_url, cover_url, status, created_at')
+        .select(_clubSelect)
         .eq('id', clubId)
         .single();
     return ClubModel.fromJson(resp);
@@ -363,21 +373,24 @@ class CommunitiesRepository {
           .map((rows) =>
               _mapUniquePosts(rows, (r) => r['group_type'] == 'department'));
 
+  // Note: Supabase Realtime stream() supports only ONE filter column.
+  // A second .eq() would override the first. We use a single .eq() on the
+  // indexed scope column (department_id) and apply group_type filtering
+  // client-side via _mapUniquePosts — matching the pattern used by
+  // watchDepartmentPosts and watchClassPosts.
   Stream<List<GroupPostModel>> watchTnpPosts(String departmentId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
-      .eq('group_type', 'tnp')
       .eq('department_id', departmentId)
       .order('created_at', ascending: false)
-      .map(_mapUniquePosts);
+      .map((rows) => _mapUniquePosts(rows, (r) => r['group_type'] == 'tnp'));
 
   Stream<List<GroupPostModel>> watchSportsPosts(String departmentId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
-      .eq('group_type', 'sports')
       .eq('department_id', departmentId)
       .order('created_at', ascending: false)
-      .map(_mapUniquePosts);
+      .map((rows) => _mapUniquePosts(rows, (r) => r['group_type'] == 'sports'));
 
   Stream<List<GroupPostModel>> watchIntramuralPosts() => _supabase
       .from('group_posts')

@@ -584,8 +584,14 @@ class _WhatsAppNudgeBanner extends StatelessWidget {
       ..writeln()
       ..writeln('👉 Sign up with your VNIT email:')
       ..writeln('https://vnit.ac.in/college-buddy')
-      ..writeln()
-      ..writeln('Takes less than 2 minutes. 🙏');
+      ..writeln();
+    if (emailList.isNotEmpty) {
+      text
+        ..writeln('Pending accounts:')
+        ..writeln(emailList)
+        ..writeln();
+    }
+    text.writeln('Takes less than 2 minutes. 🙏');
 
     Clipboard.setData(ClipboardData(text: text.toString()));
     ScaffoldMessenger.of(context).showSnackBar(

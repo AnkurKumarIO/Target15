@@ -46,6 +46,21 @@ class ClubModel {
   }
 
   factory ClubModel.fromJson(Map<String, dynamic> json) {
+    // club_members rows joined from the query — may include head + other members.
+    final memberRows =
+        (json['club_members'] as List<dynamic>?)?.cast<Map<String, dynamic>>() ??
+            const [];
+
+    // Extract the head's full_name from the first row whose role == 'head'.
+    String? headName;
+    for (final row in memberRows) {
+      if ((row['role'] as String?) == 'head') {
+        final profile = row['profiles'] as Map<String, dynamic>?;
+        headName = profile?['full_name'] as String?;
+        break;
+      }
+    }
+
     return ClubModel(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -56,6 +71,8 @@ class ClubModel {
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)
           : null,
+      headName: headName,
+      memberCount: memberRows.length,
     );
   }
 }

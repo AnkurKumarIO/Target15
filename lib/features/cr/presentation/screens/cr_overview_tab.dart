@@ -8,7 +8,6 @@ import 'package:college_buddy/features/adoption/presentation/adoption_controller
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
-import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/cr_providers.dart';
 
 class CrOverviewTab extends ConsumerWidget {
