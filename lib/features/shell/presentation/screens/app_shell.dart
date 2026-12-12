@@ -32,8 +32,8 @@ class AppShell extends ConsumerWidget {
     return rolesState?.managedClubIds ?? const <String>[];
   }
 
-  /// Opens the club head console. One club → straight there.
-  /// Several clubs → a chooser sheet first.
+  /// Opens Club Head view. One club → Clubs tab directly.
+  /// Several clubs → chooser sheet to pick which club to manage.
   void _openClubHeadSwitcher(
     BuildContext context,
     WidgetRef ref,
@@ -42,16 +42,16 @@ class AppShell extends ConsumerWidget {
     final clubIds = _managedClubIds(rolesState);
     if (clubIds.isEmpty) return;
 
-    void go(String clubId) {
-      ref.read(studentViewModeProvider.notifier).state = false;
-      context.go('/clubs/$clubId/manage');
-    }
+    ref.read(studentViewModeProvider.notifier).state = false;
+    ref.read(clubHeadViewModeProvider.notifier).state = true;
 
     if (clubIds.length == 1) {
-      go(clubIds.first);
+      // Single club — land on Clubs tab, manage card is visible there.
+      context.go(AppRoutes.clubs);
       return;
     }
 
+    // Multiple clubs — let head pick which one to manage.
     final clubsAsync = ref.read(clubsListProvider);
     final clubs = clubsAsync.value ?? const <ClubModel>[];
     final theme = Theme.of(context);
@@ -68,9 +68,9 @@ class AppShell extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: const Text(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Text(
                   'Manage which club?',
                   style: AppTextStyles.titleMedium,
                 ),
@@ -83,7 +83,7 @@ class AppShell extends ConsumerWidget {
                     title: Text(club?.name ?? 'Club'),
                     onTap: () {
                       Navigator.of(sheetCtx).pop();
-                      go(id);
+                      context.go('/clubs/$id/manage');
                     },
                   );
                 },
@@ -125,6 +125,7 @@ class AppShell extends ConsumerWidget {
     final mutedColor = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
     final isStudentView = ref.watch(studentViewModeProvider);
+    final isClubHeadView = ref.watch(clubHeadViewModeProvider);
     // Use unmasked roles strictly for the top-bar dashboard entry pill(s) so an
     // appointed user in Student View can always toggle back into their dashboard.
     final rolesState = ref.watch(rawUserRolesProvider).value;
@@ -149,12 +150,66 @@ class AppShell extends ConsumerWidget {
               ),
             ),
             Text(
-              _getTitleForIndex(currentIndex),
+              isClubHeadView
+                  ? 'Club Head'
+                  : _getTitleForIndex(currentIndex),
               style: AppTextStyles.titleMedium.copyWith(color: titleColor),
             ),
           ],
         ),
         actions: [
+          // ── Club Head view: show only the exit button ──────────────────
+          if (isClubHeadView) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () {
+                  ref.read(clubHeadViewModeProvider.notifier).state = false;
+                  ref.read(studentViewModeProvider.notifier).state = true;
+                  context.go(AppRoutes.mainPage);
+                },
+                icon: Icon(
+                  Icons.switch_account_outlined,
+                  size: 15,
+                  color: mutedColor,
+                ),
+                label: Text(
+                  'Student View',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: mutedColor,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'My Profile',
+              icon: profileAsync.maybeWhen(
+                data: (profile) {
+                  final initial = (profile?.fullName?.isNotEmpty ?? false)
+                      ? profile!.fullName![0].toUpperCase()
+                      : 'U';
+                  return CircleAvatar(
+                    radius: 14,
+                    backgroundColor: colorScheme.primary,
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onPrimary,
+                      ),
+                    ),
+                  );
+                },
+                orElse: () =>
+                    Icon(Icons.account_circle_outlined, color: titleColor),
+              ),
+              onPressed: () => context.push('/profile'),
+            ),
+            const SizedBox(width: 8),
+          ] else ...[
           // Admin console shortcut — only visible to admins
           if (isAdmin)
             Padding(
@@ -350,10 +405,9 @@ class AppShell extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: 10),
               child: StudentViewButton(),
             ),
-          // Club head switch — jump to the head's manage console.
-          // Visible next to the profile button for any user who leads or
-          // co-manages a club (hidden in Student Mode).
-          if (_managedClubIds(rolesState).isNotEmpty) ...[
+          // Club head switch — enters Club Head view mode.
+          // Hidden in Student Mode and in Club Head view (exit button shown instead).
+          if (!isClubHeadView && _managedClubIds(rolesState).isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: TextButton.icon(
@@ -427,49 +481,76 @@ class AppShell extends ConsumerWidget {
             onPressed: () => context.push('/settings'),
           ),
           const SizedBox(width: 8),
+          ], // end of normal (non-club-head) actions
         ],
       ),
       body: DevRoleSwitcher(child: UpdateChecker(child: navigationShell)),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: borderColor, width: 1)),
-          color: colorScheme.surface,
-        ),
-        child: NavigationBar(
-          backgroundColor: colorScheme.surface,
-          selectedIndex: currentIndex,
-          onDestinationSelected: _onDestinationSelected,
-          indicatorColor: colorScheme.primary.withValues(alpha: 0.12),
-          shadowColor: Colors.transparent,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.groups_outlined),
-              selectedIcon: Icon(Icons.groups),
-              label: 'Clubs',
+      bottomNavigationBar: isClubHeadView
+          // Club Head view: only the Clubs tab is visible.
+          ? Container(
+              decoration: BoxDecoration(
+                border:
+                    Border(top: BorderSide(color: borderColor, width: 1)),
+                color: colorScheme.surface,
+              ),
+              child: NavigationBar(
+                backgroundColor: colorScheme.surface,
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                indicatorColor:
+                    colorScheme.primary.withValues(alpha: 0.12),
+                shadowColor: Colors.transparent,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.groups_outlined),
+                    selectedIcon: Icon(Icons.groups),
+                    label: 'Clubs',
+                  ),
+                ],
+              ),
+            )
+          : Container(
+              decoration: BoxDecoration(
+                border:
+                    Border(top: BorderSide(color: borderColor, width: 1)),
+                color: colorScheme.surface,
+              ),
+              child: NavigationBar(
+                backgroundColor: colorScheme.surface,
+                selectedIndex: currentIndex,
+                onDestinationSelected: _onDestinationSelected,
+                indicatorColor:
+                    colorScheme.primary.withValues(alpha: 0.12),
+                shadowColor: Colors.transparent,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.groups_outlined),
+                    selectedIcon: Icon(Icons.groups),
+                    label: 'Clubs',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.menu_book_outlined),
+                    selectedIcon: Icon(Icons.menu_book),
+                    label: 'Academics',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home),
+                    label: 'Home',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.find_in_page_outlined),
+                    selectedIcon: Icon(Icons.find_in_page),
+                    label: 'Lost & Found',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.sports_basketball_outlined),
+                    selectedIcon: Icon(Icons.sports_basketball),
+                    label: 'Sports',
+                  ),
+                ],
+              ),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book),
-              label: 'Academics',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.find_in_page_outlined),
-              selectedIcon: Icon(Icons.find_in_page),
-              label: 'Lost & Found',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.sports_basketball_outlined),
-              selectedIcon: Icon(Icons.sports_basketball),
-              label: 'Sports',
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

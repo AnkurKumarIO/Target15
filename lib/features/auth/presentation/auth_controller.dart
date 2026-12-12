@@ -122,6 +122,7 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     try {
       await _repository.signOut();
       _ref.read(studentViewModeProvider.notifier).state = false;
+      _ref.read(clubHeadViewModeProvider.notifier).state = false;
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);

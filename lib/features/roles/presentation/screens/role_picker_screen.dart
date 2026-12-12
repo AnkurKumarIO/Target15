@@ -84,6 +84,9 @@ class RolePickerScreen extends ConsumerWidget {
                                     .read(studentViewModeProvider.notifier)
                                     .state = false;
                                 ref
+                                    .read(clubHeadViewModeProvider.notifier)
+                                    .state = opt.route == AppRoutes.clubs;
+                                ref
                                     .read(activeDashboardProvider.notifier)
                                     .state = opt.route;
                                 context.go(opt.route);
@@ -98,6 +101,7 @@ class RolePickerScreen extends ConsumerWidget {
                   const SizedBox(height: 24),
                   TextButton.icon(
                     onPressed: () {
+                      ref.read(clubHeadViewModeProvider.notifier).state = false;
                       ref.read(studentViewModeProvider.notifier).state = true;
                       context.go(AppRoutes.mainPage);
                     },

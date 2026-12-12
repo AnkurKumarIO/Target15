@@ -113,6 +113,8 @@ class _DevBanner extends ConsumerWidget {
     DevPreviewRole role,
   ) {
     ref.read(studentViewModeProvider.notifier).state = false;
+    ref.read(clubHeadViewModeProvider.notifier).state =
+        role == DevPreviewRole.clubHead;
     ref.read(devRoleProvider.notifier).setRole(role);
     ref.read(activeDashboardProvider.notifier).state = null;
 
@@ -130,8 +132,6 @@ class _DevBanner extends ConsumerWidget {
     } else if (rolesState.isSportsSec) {
       context.go(AppRoutes.sports);
     } else if (rolesState.isClubHeadAnywhere) {
-      // Club Head preview: land on the Clubs tab where "Your club — Manage"
-      // is visible on the card of the club they lead.
       context.go(AppRoutes.clubs);
     } else {
       context.go(AppRoutes.mainPage);

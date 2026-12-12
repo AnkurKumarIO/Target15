@@ -27,6 +27,8 @@ class AuthRepository {
 
   void devLogin({DevPreviewRole role = DevPreviewRole.student}) {
     _ref.read(studentViewModeProvider.notifier).state = false;
+    _ref.read(clubHeadViewModeProvider.notifier).state =
+        role == DevPreviewRole.clubHead;
     _ref.read(devRoleProvider.notifier).setRole(role);
     _ref.read(devModeProvider.notifier).loginAsDev();
   }
@@ -134,6 +136,8 @@ class AuthRepository {
       _ref.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
       _ref.read(devModeProvider.notifier).logout();
     }
+    _ref.read(studentViewModeProvider.notifier).state = false;
+    _ref.read(clubHeadViewModeProvider.notifier).state = false;
     await _supabase.auth.signOut();
   }
 }

@@ -64,8 +64,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 1. Not logged in -> redirect to login (unless already on auth route)
       if (!isLoggedIn) {
-        // Clear role choice so picker shows fresh on next login
+        // Clear role choice and view modes so picker shows fresh on next login
         ref.read(activeDashboardProvider.notifier).state = null;
+        ref.read(clubHeadViewModeProvider.notifier).state = false;
         return isAuthRoute ? null : AppRoutes.login;
       }
 
@@ -362,6 +363,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
       (_, __) => notifyListeners(),
     );
     ref.listen<bool>(studentViewModeProvider, (_, __) => notifyListeners());
+    ref.listen<bool>(clubHeadViewModeProvider, (_, __) => notifyListeners());
   }
 
   late final StreamSubscription<dynamic> _authSubscription;

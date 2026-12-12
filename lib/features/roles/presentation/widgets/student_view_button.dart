@@ -18,6 +18,7 @@ class StudentViewButton extends ConsumerWidget {
     );
     return TextButton.icon(
       onPressed: () {
+        ref.read(clubHeadViewModeProvider.notifier).state = false;
         ref.read(studentViewModeProvider.notifier).state = true;
         context.go(AppRoutes.mainPage);
       },

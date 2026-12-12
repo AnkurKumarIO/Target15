@@ -556,6 +556,11 @@ final rawUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
 /// view the app as a normal student without modifying any DB permissions.
 final studentViewModeProvider = StateProvider<bool>((ref) => false);
 
+/// True when the user is in Club Head mode — only club-related navigation
+/// is shown; Academics, Home, Lost & Found, and Sports tabs are hidden.
+/// Setting [studentViewModeProvider] to true automatically clears this.
+final clubHeadViewModeProvider = StateProvider<bool>((ref) => false);
+
 /// Which dashboard the user explicitly chose when they have multiple roles.
 /// Null means they haven't chosen yet — the router will send them to the
 /// role picker if they hold more than one elevated role.
