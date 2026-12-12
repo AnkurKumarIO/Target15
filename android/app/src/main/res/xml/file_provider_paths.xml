@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- App-private internal cache dir: getTemporaryDirectory() on Flutter.
-         No storage permission required on any Android version. -->
-    <cache-path name="apk_downloads" path="." />
-    <!-- External cache dir fallback (kept for older builds) -->
-    <external-cache-path name="apk_downloads_ext" path="." />
+    <!-- Internal cache: getTemporaryDirectory() in Flutter → /data/data/<pkg>/cache -->
+    <cache-path name="apk_cache" path="." />
+    <!-- External cache fallback -->
+    <external-cache-path name="apk_ext_cache" path="." />
 </paths>

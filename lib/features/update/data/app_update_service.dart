@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../domain/app_release_model.dart';
 
@@ -27,6 +26,9 @@ final downloadProgressProvider = StateProvider<double?>((ref) => null);
 // ── Service ───────────────────────────────────────────────────────────────────
 
 const _githubRepo = 'AnkurKumarIO/Target15';
+
+// Must match the channel name in MainActivity.kt
+const _installChannel = MethodChannel('college_buddy/install_apk');
 
 class AppUpdateService {
   const AppUpdateService();
@@ -62,41 +64,21 @@ class AppUpdateService {
     }
   }
 
-  /// Downloads the APK to the app's private cache directory and triggers the
-  /// Android system package installer.
-  ///
-  /// On Android 8+ (API 26+) the user must have granted "Install unknown apps"
-  /// for this app. This method requests that permission first and throws a
-  /// clear message if it is denied so the UI can surface it.
+  /// Downloads the APK to the app's private internal cache and launches
+  /// the system installer via a direct Android Intent (no third-party
+  /// library, no storage permissions required).
   Future<void> downloadAndInstall(
     AppReleaseModel release, {
     required void Function(double progress) onProgress,
   }) async {
-    // ── 1. Ensure "Install unknown apps" permission (Android 8+) ──────────
-    if (Platform.isAndroid) {
-      final status = await Permission.requestInstallPackages.status;
-      if (!status.isGranted) {
-        // Opens the system Settings screen for this app where the user
-        // can toggle "Allow from this source".
-        final result = await Permission.requestInstallPackages.request();
-        if (!result.isGranted) {
-          throw Exception(
-            'Please enable "Install unknown apps" for College Buddy in '
-            'Settings → Apps → College Buddy → Install unknown apps, '
-            'then tap Update Now again.',
-          );
-        }
-      }
-    }
-
-    // ── 2. Download to private internal cache (no storage permission needed) ─
+    // Save to internal cache — requires zero storage permissions
     final saveDir = await getTemporaryDirectory();
     final filePath = '${saveDir.path}/college_buddy_update.apk';
     final file = File(filePath);
 
-    // Remove any stale partial download
     if (await file.exists()) await file.delete();
 
+    // Stream download with progress
     final request = http.Request('GET', Uri.parse(release.apkUrl));
     final streamedResponse = await request.send();
 
@@ -118,17 +100,9 @@ class AppUpdateService {
     await sink.flush();
     await sink.close();
 
-    // ── 3. Launch the system installer via open_filex ──────────────────────
-    // open_filex internally uses its own FileProvider authority
-    // (<packageId>.fileProvider.com.crazecoder.openfile) which covers
-    // cache-path, so no extra FileProvider setup is needed.
-    final result = await OpenFilex.open(
-      filePath,
-      type: 'application/vnd.android.package-archive',
-    );
-
-    if (result.type != ResultType.done) {
-      throw Exception('Could not open installer: ${result.message}');
-    }
+    // Launch the system installer via MainActivity's MethodChannel.
+    // FileProvider converts the file path to a content:// URI internally —
+    // no MANAGE_EXTERNAL_STORAGE or READ_EXTERNAL_STORAGE needed.
+    await _installChannel.invokeMethod('installApk', {'path': filePath});
   }
 }
