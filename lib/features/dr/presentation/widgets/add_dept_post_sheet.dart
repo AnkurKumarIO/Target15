@@ -48,6 +48,7 @@ Future<void> showAddDeptPostSheet({
   required DrRosterData roster,
   DrPostOption? initialPost,
   int? initialYear,
+  bool? initialCanPostDeptNotices,
   DrMemberAssignment? replaceAssignment,
 }) {
   return showModalBottomSheet<void>(
@@ -59,6 +60,7 @@ Future<void> showAddDeptPostSheet({
       roster: roster,
       initialPost: initialPost,
       initialYear: initialYear,
+      initialCanPostDeptNotices: initialCanPostDeptNotices,
       replaceAssignment: replaceAssignment,
     ),
   );
@@ -71,6 +73,7 @@ class AddDeptPostSheet extends ConsumerStatefulWidget {
     required this.roster,
     this.initialPost,
     this.initialYear,
+    this.initialCanPostDeptNotices,
     this.replaceAssignment,
   });
 
@@ -78,6 +81,7 @@ class AddDeptPostSheet extends ConsumerStatefulWidget {
   final DrRosterData roster;
   final DrPostOption? initialPost;
   final int? initialYear;
+  final bool? initialCanPostDeptNotices;
   final DrMemberAssignment? replaceAssignment;
 
   @override
@@ -92,6 +96,8 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
   int? _selectedYear;
   ClassModel? _selectedSection;
   CrStudentEntry? _selectedCandidate;
+  bool _canPostDeptNotices = false;
+  bool _deptNoticeTouched = false;
   bool _saving = false;
 
   @override
@@ -99,6 +105,15 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
     super.initState();
     _selectedPost = widget.initialPost;
     _selectedYear = widget.initialYear;
+    if (widget.initialCanPostDeptNotices != null) {
+      _canPostDeptNotices = widget.initialCanPostDeptNotices!;
+      _deptNoticeTouched = true;
+    } else if (widget.replaceAssignment != null) {
+      _canPostDeptNotices = widget.replaceAssignment!.canPostDeptNotices;
+      _deptNoticeTouched = true;
+    } else if (_selectedPost == DrPostOption.adr) {
+      _canPostDeptNotices = true;
+    }
     if (_selectedYear != null && widget.replaceAssignment?.classId != null) {
       _selectedSection = widget.roster
           .classesForYear(_selectedYear!)
@@ -138,6 +153,42 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
       }
     }
     return null;
+  }
+
+  void _syncDefaultDeptNoticeFlag(Map<String, bool> defaults) {
+    if (_deptNoticeTouched) return;
+    final post = _selectedPost;
+    if (post == null) return;
+    if (post == DrPostOption.adr) {
+      _canPostDeptNotices = true;
+      return;
+    }
+    if (post == DrPostOption.cr || post == DrPostOption.acr) {
+      final y = _selectedYear;
+      if (y == null) {
+        _canPostDeptNotices = false;
+        return;
+      }
+      final yearMembers = [
+        ...widget.roster.crsForYear(y),
+        ...widget.roster.acrsForYear(y),
+      ];
+      _canPostDeptNotices = yearMembers.isNotEmpty
+          ? yearMembers.any((m) => m.canPostDeptNotices)
+          : (defaults['cr_year_$y'] ?? false);
+      return;
+    }
+    final key = post == DrPostOption.others
+        ? canonicalDeptPostKey(_customPostCtrl.text)
+        : (post.postSlug ?? '');
+    if (key.isEmpty) {
+      _canPostDeptNotices = false;
+      return;
+    }
+    final existing = widget.roster.membersForPost(key);
+    _canPostDeptNotices = existing.isNotEmpty
+        ? existing.any((m) => m.canPostDeptNotices)
+        : (defaults['post_$key'] ?? false);
   }
 
   Future<void> _submit() async {
@@ -204,6 +255,8 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
             post: finalPostKey,
             assignedClass: assignedClass,
             targetYear: _selectedYear ?? candidate.year,
+            canPostDeptNotices:
+                postOption == DrPostOption.adr ? true : _canPostDeptNotices,
             replaceAssignmentId: widget.replaceAssignment?.id,
           );
 
@@ -245,6 +298,7 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
     final statsAsync = ref.watch(drDeptStudentsStatsProvider);
+    final defaults = ref.watch(drDeptNoticeDefaultsProvider);
 
     final requiresYear = _selectedPost?.requiresYear ?? false;
     final isOthers = _selectedPost == DrPostOption.others;
@@ -337,6 +391,7 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                             _selectedCandidate = null;
                             _selectedSection = null;
                           }
+                          _syncDefaultDeptNoticeFlag(defaults);
                         });
                       },
                 validator: (value) =>
@@ -359,7 +414,9 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                         ? 'Maps to existing post: $matchedCustomLabel'
                         : 'Creates a new post in Department Council',
                   ),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() {
+                    _syncDefaultDeptNoticeFlag(defaults);
+                  }),
                   validator: (value) {
                     if (!isOthers) return null;
                     final trimmed = (value ?? '').trim();
@@ -408,6 +465,7 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                                 _selectedCandidate?.year != value) {
                               _selectedCandidate = null;
                             }
+                            _syncDefaultDeptNoticeFlag(defaults);
                           });
                         },
                   validator: (value) {
@@ -580,6 +638,58 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                     );
                   },
                 ),
+                AppSpacing.gapH8,
+                if (_selectedPost == DrPostOption.adr)
+                  Container(
+                    padding: AppSpacing.paddingSm,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusSm),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        AppSpacing.gapW8,
+                        Expanded(
+                          child: Text(
+                            'ADR automatically has Department Notices & council management rights.',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _canPostDeptNotices,
+                    onChanged: _saving
+                        ? null
+                        : (val) => setState(() {
+                              _canPostDeptNotices = val ?? false;
+                              _deptNoticeTouched = true;
+                            }),
+                    title: Text(
+                      'Can post under Department Notices',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Allows posting notices visible to the entire ${widget.scope.departmentCode} department.',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: textSecondary,
+                      ),
+                    ),
+                  ),
               ],
 
               AppSpacing.gapH20,

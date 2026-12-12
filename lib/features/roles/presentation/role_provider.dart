@@ -22,6 +22,7 @@ enum DevPreviewRole {
   adr,
   tnpRep,
   sportsSecretary,
+  techSecretary,
   clubHead,
   councilMember,
   admin;
@@ -34,6 +35,7 @@ enum DevPreviewRole {
       case DevPreviewRole.adr:             return 'ADR (Asst Dept Rep)';
       case DevPreviewRole.tnpRep:          return 'TNP Rep';
       case DevPreviewRole.sportsSecretary: return 'Sports Sec';
+      case DevPreviewRole.techSecretary:   return 'Tech Sec (Dept Council)';
       case DevPreviewRole.clubHead:        return 'Club Head';
       case DevPreviewRole.councilMember:   return 'Student Council';
       case DevPreviewRole.admin:           return 'Admin';
@@ -96,6 +98,7 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
             userId: userId,
             post: 'dr',
             canPost: true,
+            canPostDeptNotices: true,
             canManageMembers: true,
             createdAt: DateTime(2025),
           ),
@@ -114,6 +117,7 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
             userId: userId,
             post: 'adr',
             canPost: true,
+            canPostDeptNotices: true,
             canManageMembers: true,
             createdAt: DateTime(2025),
           ),
@@ -150,6 +154,25 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
             userId: userId,
             post: 'tnp_rep',
             canPost: true,
+            canManageMembers: false,
+            createdAt: DateTime(2025),
+          ),
+        ],
+      );
+
+    case DevPreviewRole.techSecretary:
+      return UserRolesState(
+        roles: const [
+          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+        ],
+        deptCouncilRoles: [
+          DeptCouncilMemberModel(
+            id: 'dev-dc-5',
+            departmentId: deptId,
+            userId: userId,
+            post: 'technical_secretary',
+            canPost: true,
+            canPostDeptNotices: true,
             canManageMembers: false,
             createdAt: DateTime(2025),
           ),
@@ -268,19 +291,26 @@ class UserRolesState {
     return deptCouncilRoles.any((r) => r.departmentId == deptId);
   }
 
-  /// Admin cannot post to department channels — only actual dept council
-  /// members with can_post = true. TNP and Sports reps use their dedicated
-  /// channels instead of the general department feed.
+  /// Admin cannot post to department channels — only DR/ADR leads or
+  /// department council members explicitly granted [canPostDeptNotices].
   bool canPostToDept(String? deptId) {
     if (deptId == null) return false;
     return deptCouncilRoles.any(
-      (r) =>
-          r.departmentId == deptId &&
-          r.canPost &&
-          !r.isTnpRep &&
-          !r.isSportsSec,
+      (r) => r.departmentId == deptId && r.canPostToDeptNotices,
     );
   }
+
+  /// True for general/custom Department Council posts beyond DR/ADR, CR/ACR,
+  /// TnP, and Sports (e.g. Technical Secretary, Cultural Secretary).
+  bool get isGeneralDeptCouncilMember =>
+      deptCouncilRoles.any((r) => r.isOtherDeptPost);
+
+  /// True if the user can open the Department Notices dashboard:
+  ///   • Any general/custom dept council member (e.g. Tech Sec, Cultural Sec), OR
+  ///   • Any non-lead member (CR, ACR, TnP, Sports) explicitly granted Dept Notices rights.
+  bool get canOpenDeptNoticesDashboard => deptCouncilRoles.any(
+        (r) => !r.isLead && (r.isOtherDeptPost || r.canPostDeptNotices),
+      );
 
   /// Admin CAN manage dept council assignments — they assign DRs/ADRs from
   /// the admin console. This is the one place admin needs a bypass.
@@ -429,6 +459,7 @@ class UserRolesState {
     if (isCr) return 'CR Mode';
     if (isTnpRep) return 'TnP Mode';
     if (isSportsSec) return 'Sports Mode';
+    if (isGeneralDeptCouncilMember) return 'Dept Council Mode';
     if (isClubHeadAnywhere) return 'Club Head Mode';
     if (clubRoles.any((m) => m.canPost || m.canManageMembers)) {
       return 'Club Mode';
@@ -598,6 +629,7 @@ final hasMultipleDashboardsProvider = Provider<bool>((ref) {
   if (rolesState.isCouncilMember)  count++;
   if (rolesState.isCr)             count++;
   if (rolesState.isDeptCouncilLead && !rolesState.isCr) count++;
+  if (rolesState.canOpenDeptNoticesDashboard) count++;
   if (rolesState.isClubHeadAnywhere) count++;
 
   return count > 1;

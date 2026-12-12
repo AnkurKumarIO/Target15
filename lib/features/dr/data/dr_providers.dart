@@ -97,6 +97,11 @@ final drDeptStudentsStatsProvider =
       );
 });
 
+/// Remembers the DR's Department Notices toggle per post/year group
+/// (e.g. `'cr_year_1'`, `'post_tnp_rep'`) even when no member is appointed yet.
+final drDeptNoticeDefaultsProvider =
+    StateProvider<Map<String, bool>>((ref) => const {});
+
 final drActionsProvider = Provider<DrActions>((ref) => DrActions(ref));
 
 class DrActions {
@@ -110,10 +115,12 @@ class DrActions {
     required String post,
     ClassModel? assignedClass,
     int? targetYear,
+    bool canPostDeptNotices = false,
     String? replaceAssignmentId,
   }) async {
     final normalizedPost = canonicalDeptPostKey(post);
     final isLeadPost = normalizedPost == 'dr' || normalizedPost == 'adr';
+    final effectiveDeptNoticeRight = isLeadPost || canPostDeptNotices;
     final isDev = _ref.read(devModeProvider);
     if (isDev) {
       _ref.read(devDrMembersProvider.notifier).update((list) {
@@ -139,6 +146,7 @@ class DrActions {
             classSection: assignedClass?.section,
             profileYear: profile.year ?? targetYear,
             canPost: true,
+            canPostDeptNotices: effectiveDeptNoticeRight,
             canManageMembers: isLeadPost,
           ),
         );
@@ -148,20 +156,52 @@ class DrActions {
       return;
     }
 
-    // Determine permissions for the post being assigned:
-    //   • DR / ADR   — can post to department feed & manage council members
-    //   • CR / ACR   — can post to their class feed, cannot manage members
-    //   • TNP Rep    — can post to the TNP channel, cannot manage members
-    //   • Sports Sec — can post to the Sports channel, cannot manage members
-    //   • Tech / Other dept council posts — canPost = true, cannot manage
     await _ref.read(drRepositoryProvider).assignMember(
           departmentId: departmentId,
           userId: profile.id,
           post: post,
           classId: assignedClass?.id,
           canPost: true,
+          canPostDeptNotices: effectiveDeptNoticeRight,
           canManageMembers: isLeadPost,
           replaceAssignmentId: replaceAssignmentId,
+        );
+    _ref.invalidate(drRosterProvider);
+    _ref.invalidate(currentUserRolesProvider);
+  }
+
+  /// Toggles Department Notices permission (`can_post_dept_notices`) for an
+  /// entire post group or CR/ACR year cohort.
+  Future<void> setGroupDeptNoticePermission({
+    required String groupKey,
+    required List<DrMemberAssignment> members,
+    required bool enabled,
+  }) async {
+    _ref.read(drDeptNoticeDefaultsProvider.notifier).update(
+      (map) => {...map, groupKey: enabled},
+    );
+
+    if (members.isEmpty) return;
+
+    final memberIds = members.map((m) => m.id).toSet();
+    final isDev = _ref.read(devModeProvider);
+    if (isDev) {
+      _ref.read(devDrMembersProvider.notifier).update(
+        (list) => list
+            .map(
+              (m) => memberIds.contains(m.id)
+                  ? m.copyWith(canPostDeptNotices: enabled)
+                  : m,
+            )
+            .toList(),
+      );
+      _ref.invalidate(drRosterProvider);
+      return;
+    }
+
+    await _ref.read(drRepositoryProvider).updateMembersDeptNoticePermission(
+          memberIds: memberIds.toList(),
+          canPostDeptNotices: enabled,
         );
     _ref.invalidate(drRosterProvider);
     _ref.invalidate(currentUserRolesProvider);

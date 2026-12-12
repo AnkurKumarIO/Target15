@@ -2,6 +2,7 @@ import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/dr/data/dr_providers.dart';
 import 'package:college_buddy/features/dr/data/dr_repository.dart';
+import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/profile/domain/class_model.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/roles/domain/dept_council_member_model.dart';
@@ -292,10 +293,109 @@ void main() {
 
       final roster = await container.read(drRosterProvider.future);
       expect(roster.adrs.single.canManageMembers, isTrue);
+      expect(roster.adrs.single.canPostDeptNotices, isTrue);
       expect(
         roster.customPostGroups.single.members.single.canManageMembers,
         isFalse,
       );
+      expect(
+        roster.customPostGroups.single.members.single.canPostDeptNotices,
+        isFalse,
+      );
+    });
+
+    test('setGroupDeptNoticePermission toggles canPostDeptNotices across a cohort/post',
+        () async {
+      final mockSupabase = _MockSupabaseClient();
+      final mockAuth = _MockGoTrueClient();
+      when(() => mockSupabase.auth).thenReturn(mockAuth);
+      when(() => mockAuth.currentUser).thenReturn(null);
+      when(() => mockAuth.onAuthStateChange).thenAnswer(
+        (_) => const Stream<AuthState>.empty(),
+      );
+
+      final container = ProviderContainer(
+        overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
+      );
+      addTearDown(container.dispose);
+
+      container.read(devModeProvider.notifier).loginAsDev();
+      container.read(devRoleProvider.notifier).setRole(DevPreviewRole.dr);
+
+      final initial = await container.read(drRosterProvider.future);
+      expect(initial.tnpCoordinators.single.canPostDeptNotices, isFalse);
+
+      await container.read(drActionsProvider).setGroupDeptNoticePermission(
+            groupKey: 'post_tnp_rep',
+            members: initial.tnpCoordinators,
+            enabled: true,
+          );
+
+      final updated = await container.read(drRosterProvider.future);
+      expect(updated.tnpCoordinators.single.canPostDeptNotices, isTrue);
+      expect(container.read(drDeptNoticeDefaultsProvider)['post_tnp_rep'], isTrue);
+    });
+
+    test('non-DR/ADR dept council members can only post to Dept Notices when granted',
+        () async {
+      final techSecNoPerm = DeptCouncilMemberModel(
+        id: 'dc-tech-1',
+        departmentId: 'dept-cse',
+        userId: 'u-tech',
+        post: 'technical_secretary',
+        canPost: true,
+        canPostDeptNotices: false,
+        canManageMembers: false,
+        createdAt: DateTime(2026),
+      );
+      final techSecGranted = DeptCouncilMemberModel.fromJson({
+        'id': 'dc-tech-2',
+        'department_id': 'dept-cse',
+        'user_id': 'u-tech',
+        'post': 'technical_secretary',
+        'can_post': true,
+        'can_post_dept_notices': true,
+        'can_manage_members': false,
+        'created_at': DateTime(2026).toIso8601String(),
+      });
+
+      final noPermState = UserRolesState(
+        roles: const [],
+        deptCouncilRoles: [techSecNoPerm],
+      );
+      expect(noPermState.canOpenDeptNoticesDashboard, isTrue);
+      expect(noPermState.canPostToDept('dept-cse'), isFalse);
+      expect(noPermState.canManageDeptCouncilOf('dept-cse'), isFalse);
+      expect(noPermState.isCr, isFalse);
+      expect(noPermState.isTnpRep, isFalse);
+      expect(noPermState.isSportsSec, isFalse);
+      expect(noPermState.canTrackAdoption, isFalse);
+
+      final grantedState = UserRolesState(
+        roles: const [],
+        deptCouncilRoles: [techSecGranted],
+      );
+      expect(grantedState.canOpenDeptNoticesDashboard, isTrue);
+      expect(grantedState.canPostToDept('dept-cse'), isTrue);
+      expect(grantedState.canPostToDept('dept-ece'), isFalse);
+
+      // General dept council role (DevPreviewRole.techSecretary) has NO Campus post button
+      final mockSupabase = _MockSupabaseClient();
+      final mockAuth = _MockGoTrueClient();
+      when(() => mockSupabase.auth).thenReturn(mockAuth);
+      when(() => mockAuth.currentUser).thenReturn(null);
+      when(() => mockAuth.onAuthStateChange).thenAnswer(
+        (_) => const Stream<AuthState>.empty(),
+      );
+      final container = ProviderContainer(
+        overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
+      );
+      addTearDown(container.dispose);
+      container.read(devModeProvider.notifier).loginAsDev();
+      container
+          .read(devRoleProvider.notifier)
+          .setRole(DevPreviewRole.techSecretary);
+      expect(container.read(canCreateCampusPostProvider), isFalse);
     });
   });
 }

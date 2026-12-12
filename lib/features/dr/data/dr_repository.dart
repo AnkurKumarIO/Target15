@@ -37,6 +37,7 @@ class DrMemberAssignment {
     this.classSection,
     this.profileYear,
     this.canPost = true,
+    this.canPostDeptNotices = false,
     this.canManageMembers = false,
   });
 
@@ -52,21 +53,47 @@ class DrMemberAssignment {
   final String? classSection;
   final int? profileYear;
   final bool canPost;
+  final bool canPostDeptNotices;
   final bool canManageMembers;
 
   /// Prefers explicit class year, falling back to the student's profile year.
   int? get effectiveYear => classYear ?? profileYear;
+
+  DrMemberAssignment copyWith({
+    bool? canPost,
+    bool? canPostDeptNotices,
+    bool? canManageMembers,
+  }) {
+    return DrMemberAssignment(
+      id: id,
+      departmentId: departmentId,
+      userId: userId,
+      post: post,
+      fullName: fullName,
+      rollNo: rollNo,
+      email: email,
+      classId: classId,
+      classYear: classYear,
+      classSection: classSection,
+      profileYear: profileYear,
+      canPost: canPost ?? this.canPost,
+      canPostDeptNotices: canPostDeptNotices ?? this.canPostDeptNotices,
+      canManageMembers: canManageMembers ?? this.canManageMembers,
+    );
+  }
 
   factory DrMemberAssignment.fromJson(Map<String, dynamic> json) {
     final profile = json['profiles'] as Map<String, dynamic>? ?? {};
     final classMap = json['classes'] as Map<String, dynamic>?;
     final rawName = (profile['full_name'] as String?)?.trim();
     final email = (profile['email'] as String?)?.trim() ?? '';
+    final postVal = json['post'] as String;
+    final normalizedPost = postVal.trim().toLowerCase();
     return DrMemberAssignment(
       id: json['id'] as String,
       departmentId: json['department_id'] as String,
       userId: json['user_id'] as String,
-      post: json['post'] as String,
+      post: postVal,
       classId: json['class_id'] as String?,
       classYear: classMap?['year'] as int?,
       classSection: (classMap?['section'] as String?)?.trim(),
@@ -79,6 +106,8 @@ class DrMemberAssignment {
           : '—',
       email: email,
       canPost: (json['can_post'] as bool?) ?? true,
+      canPostDeptNotices: (json['can_post_dept_notices'] as bool?) ??
+          (normalizedPost == 'dr' || normalizedPost == 'adr'),
       canManageMembers: (json['can_manage_members'] as bool?) ?? false,
     );
   }
@@ -387,7 +416,7 @@ class DrRepository {
     final res = await _supabase
         .from('department_council_members')
         .select(
-          'id, department_id, user_id, post, class_id, can_post, can_manage_members, '
+          'id, department_id, user_id, post, class_id, can_post, can_post_dept_notices, can_manage_members, '
           'profiles!department_council_members_user_id_fkey(full_name, roll_no, email, year), '
           'classes(year, section)',
         )
@@ -405,6 +434,7 @@ class DrRepository {
     required String post,
     String? classId,
     bool canPost = true,
+    bool canPostDeptNotices = false,
     bool canManageMembers = false,
     String? replaceAssignmentId,
   }) async {
@@ -421,9 +451,21 @@ class DrRepository {
       'post': post,
       'class_id': classId,
       'can_post': canPost,
+      'can_post_dept_notices': canPostDeptNotices,
       'can_manage_members': canManageMembers,
       'granted_by': _supabase.auth.currentUser?.id,
     }, onConflict: 'department_id,user_id,post');
+  }
+
+  Future<void> updateMembersDeptNoticePermission({
+    required List<String> memberIds,
+    required bool canPostDeptNotices,
+  }) async {
+    if (memberIds.isEmpty) return;
+    await _supabase
+        .from('department_council_members')
+        .update({'can_post_dept_notices': canPostDeptNotices})
+        .inFilter('id', memberIds);
   }
 
   Future<void> removeMember(String assignmentId) async {

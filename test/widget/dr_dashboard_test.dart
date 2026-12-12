@@ -7,8 +7,10 @@ import 'package:college_buddy/features/communities/data/communities_providers.da
 import 'package:college_buddy/features/communities/data/communities_repository.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/communities/presentation/screens/dept_notices_feed_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
+import 'package:college_buddy/features/dr/data/dr_providers.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_dashboard_screen.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_department_council_tab.dart';
@@ -16,6 +18,7 @@ import 'package:college_buddy/features/dr/presentation/screens/dr_overview_tab.d
 import 'package:college_buddy/features/dr/presentation/widgets/add_dept_post_sheet.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/profile/presentation/screens/profile_screen.dart';
+import 'package:college_buddy/features/roles/domain/dept_council_member_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
@@ -138,13 +141,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Expand CR / ACR slidedown -> sees all 4 years inside
+    // Expand CR / ACR slidedown -> sees all 4 years inside + per-year Dept Notices checkbox
     await tester.tap(find.text('CR / ACR'));
     await tester.pumpAndSettle();
 
     expect(find.text('1st Year'), findsOneWidget);
+    expect(find.byKey(const ValueKey('year_dept_notice_cb_1')), findsOneWidget);
     expect(find.text('CR 1'), findsAtLeastNWidgets(1));
     expect(find.text('ACR 1'), findsAtLeastNWidgets(1));
+
+    // Toggle 1st Year Dept Notices checkbox on
+    await tester.tap(find.byKey(const ValueKey('year_dept_notice_cb_1')));
+    await tester.pumpAndSettle();
+    expect(container.read(drDeptNoticeDefaultsProvider)['cr_year_1'], isTrue);
 
     await tester.scrollUntilVisible(
       find.text('4th Year'),
@@ -172,7 +181,8 @@ void main() {
     await tester.tap(find.text('CR / ACR'));
     await tester.pumpAndSettle();
 
-    // Expand TnP Secretary slidedown -> flat list (not yearwise)
+    // Expand TnP Secretary slidedown -> flat list (not yearwise) + whole-post Dept Notices checkbox
+    expect(find.text('Can post under Dept Notices'), findsAtLeastNWidgets(2));
     await tester.tap(find.text('TnP Secretary'));
     await tester.pumpAndSettle();
     expect(find.text('Bhavna Deshmukh'), findsOneWidget);
@@ -267,6 +277,11 @@ void main() {
     await tester.tap(find.textContaining('Meera Nair').last);
     await tester.pumpAndSettle();
 
+    // Verify checkbox exists inside Add Post sheet and check it for Cultural Secretary
+    await tester.ensureVisible(find.text('Can post under Department Notices'));
+    await tester.tap(find.text('Can post under Department Notices'));
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(find.text('Save Position'));
     await tester.tap(find.text('Save Position'));
     await tester.pumpAndSettle();
@@ -319,6 +334,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Meera Nair'), findsOneWidget);
     expect(find.text('Karan Joshi'), findsOneWidget);
+
+    final updatedRoster = await container.read(drRosterProvider.future);
+    expect(
+      updatedRoster.customPostGroups.single.members.any(
+        (m) => m.canPostDeptNotices,
+      ),
+      isTrue,
+    );
   });
 
   testWidgets(
@@ -590,5 +613,78 @@ void main() {
     expect(find.text('Meera Nair'), findsOneWidget);
     expect(find.text('bt25cse001@students.vnit.ac.in'), findsOneWidget);
     expect(find.text('BT26CSE001'), findsNothing);
+  });
+
+  testWidgets(
+      'DeptNoticesFeedScreen shows Post button when DR enables Dept Notices and read-only when disabled',
+      (tester) async {
+    // 1. Permitted Technical Secretary sees Post FAB and Department Notices banner
+    final container = ProviderContainer(
+      overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
+    );
+    addTearDown(container.dispose);
+    container.read(devModeProvider.notifier).loginAsDev();
+    container
+        .read(devRoleProvider.notifier)
+        .setRole(DevPreviewRole.techSecretary);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: DeptNoticesFeedScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Department Notices'), findsOneWidget);
+    expect(find.text('Technical Secretary'), findsOneWidget);
+    expect(find.text('Post'), findsOneWidget);
+    expect(find.byType(StudentViewButton), findsOneWidget);
+
+    // 2. Non-permitted custom post sees view-only banner and no Post button
+    final roContainer = ProviderContainer(
+      overrides: [
+        supabaseClientProvider.overrideWithValue(mockSupabase),
+        effectiveUserRolesProvider.overrideWithValue(
+          AsyncValue.data(
+            UserRolesState(
+              roles: const [],
+              deptCouncilRoles: [
+                DeptCouncilMemberModel(
+                  id: 'dc-cult-1',
+                  departmentId: 'dept-cse',
+                  userId: 'u-1',
+                  post: 'cultural_secretary',
+                  canPost: true,
+                  canPostDeptNotices: false,
+                  canManageMembers: false,
+                  createdAt: DateTime(2026),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(roContainer.dispose);
+    roContainer.read(devModeProvider.notifier).loginAsDev();
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: roContainer,
+        child: const MaterialApp(
+          key: ValueKey('ro_dept_notices'),
+          home: DeptNoticesFeedScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cultural Secretary'), findsOneWidget);
+    expect(find.text('Post'), findsNothing);
+    expect(
+      find.textContaining('View-only mode'),
+      findsOneWidget,
+    );
   });
 }

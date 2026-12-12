@@ -20,9 +20,46 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
 
   final DrScopeInfo scope;
 
+  bool _isGroupChecked(
+    List<DrMemberAssignment> members,
+    String groupKey,
+    Map<String, bool> defaults,
+  ) {
+    if (members.isNotEmpty) {
+      return members.any((m) => m.canPostDeptNotices);
+    }
+    return defaults[groupKey] ?? false;
+  }
+
+  Future<void> _toggleDeptNotices(
+    BuildContext context,
+    WidgetRef ref, {
+    required String groupKey,
+    required List<DrMemberAssignment> members,
+    required bool enabled,
+  }) async {
+    try {
+      await ref.read(drActionsProvider).setGroupDeptNoticePermission(
+            groupKey: groupKey,
+            members: members,
+            enabled: enabled,
+          );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not update permission: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rosterAsync = ref.watch(drRosterProvider);
+    final defaults = ref.watch(drDeptNoticeDefaultsProvider);
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final primaryColor = theme.colorScheme.primary;
@@ -122,6 +159,18 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
                 title: 'TnP Secretary',
                 subtitle: 'Can post in Academics -> TNP',
                 count: tnps.length,
+                deptNoticeChecked: _isGroupChecked(
+                  tnps,
+                  'post_tnp_rep',
+                  defaults,
+                ),
+                onDeptNoticeChanged: (enabled) => _toggleDeptNotices(
+                  context,
+                  ref,
+                  groupKey: 'post_tnp_rep',
+                  members: tnps,
+                  enabled: enabled,
+                ),
                 child: _FlatPostMembersList(
                   members: tnps,
                   postLabel: 'TnP Secretary',
@@ -144,6 +193,18 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
                 title: 'Sports Secretary',
                 subtitle: 'Can post in Sports',
                 count: sports.length,
+                deptNoticeChecked: _isGroupChecked(
+                  sports,
+                  'post_sports_secretary',
+                  defaults,
+                ),
+                onDeptNoticeChanged: (enabled) => _toggleDeptNotices(
+                  context,
+                  ref,
+                  groupKey: 'post_sports_secretary',
+                  members: sports,
+                  enabled: enabled,
+                ),
                 child: _FlatPostMembersList(
                   members: sports,
                   postLabel: 'Sports Secretary',
@@ -159,12 +220,13 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
               ),
               AppSpacing.gapH12,
 
-              // 4. ADR slidedown (flat)
+              // 4. ADR slidedown (flat — leads always have Dept Notices rights)
               _CouncilSlidedownCard(
                 icon: Icons.admin_panel_settings_outlined,
                 accentColor: primaryColor,
                 title: 'ADR',
-                subtitle: 'Additional Department Representatives',
+                subtitle:
+                    'Additional Department Representatives · Always can post Dept Notices',
                 count: adrs.length,
                 child: _FlatPostMembersList(
                   members: adrs,
@@ -188,6 +250,18 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
                 title: 'Technical Secretary',
                 subtitle: 'Department technical leads & coordinators',
                 count: techs.length,
+                deptNoticeChecked: _isGroupChecked(
+                  techs,
+                  'post_technical_secretary',
+                  defaults,
+                ),
+                onDeptNoticeChanged: (enabled) => _toggleDeptNotices(
+                  context,
+                  ref,
+                  groupKey: 'post_technical_secretary',
+                  members: techs,
+                  enabled: enabled,
+                ),
                 child: _FlatPostMembersList(
                   members: techs,
                   postLabel: 'Technical Secretary',
@@ -211,6 +285,18 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
                   title: group.displayLabel,
                   subtitle: 'Department council post',
                   count: group.members.length,
+                  deptNoticeChecked: _isGroupChecked(
+                    group.members,
+                    'post_${group.postKey}',
+                    defaults,
+                  ),
+                  onDeptNoticeChanged: (enabled) => _toggleDeptNotices(
+                    context,
+                    ref,
+                    groupKey: 'post_${group.postKey}',
+                    members: group.members,
+                    enabled: enabled,
+                  ),
                   child: _FlatPostMembersList(
                     members: group.members,
                     postLabel: group.displayLabel,
@@ -240,6 +326,8 @@ class _CouncilSlidedownCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.count,
+    this.deptNoticeChecked,
+    this.onDeptNoticeChanged,
     required this.child,
   });
 
@@ -248,6 +336,8 @@ class _CouncilSlidedownCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final int count;
+  final bool? deptNoticeChecked;
+  final ValueChanged<bool>? onDeptNoticeChanged;
   final Widget child;
 
   @override
@@ -265,64 +355,106 @@ class _CouncilSlidedownCard extends StatelessWidget {
         side: BorderSide(color: borderColor),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          childrenPadding: const EdgeInsets.fromLTRB(
-            AppSpacing.sm,
-            0,
-            AppSpacing.sm,
-            AppSpacing.sm,
-          ),
-          leading: Container(
-            padding: AppSpacing.paddingXs,
-            decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            ),
-            child: Icon(icon, size: 20, color: accentColor),
-          ),
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppTextStyles.titleSmall.copyWith(color: textPrimary),
-                ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: 2,
-                ),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                0,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
+              leading: Container(
+                padding: AppSpacing.paddingXs,
                 decoration: BoxDecoration(
                   color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 ),
-                child: Text(
-                  '$count',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: accentColor,
-                    fontWeight: FontWeight.w700,
+                child: Icon(icon, size: 20, color: accentColor),
+              ),
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style:
+                          AppTextStyles.titleSmall.copyWith(color: textPrimary),
+                    ),
                   ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusFull),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: accentColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              subtitle: Text(
+                subtitle,
+                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+              ),
+              children: [
+                Divider(height: 1, color: borderColor),
+                AppSpacing.gapH8,
+                child,
+              ],
+            ),
+          ),
+          if (deptNoticeChecked != null && onDeptNoticeChanged != null) ...[
+            Divider(height: 1, color: borderColor),
+            InkWell(
+              onTap: () => onDeptNoticeChanged!(!deptNoticeChecked!),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Checkbox(
+                        value: deptNoticeChecked,
+                        onChanged: (v) => onDeptNoticeChanged!(v ?? false),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    AppSpacing.gapW8,
+                    Expanded(
+                      child: Text(
+                        'Can post under Dept Notices',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          subtitle: Text(
-            subtitle,
-            style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
-          ),
-          children: [
-            Divider(height: 1, color: borderColor),
-            AppSpacing.gapH8,
-            child,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -365,6 +497,13 @@ class _YearRepsCard extends ConsumerWidget {
     final classes = roster.classesForYear(year);
     final crs = roster.crsForYear(year);
     final acrs = roster.acrsForYear(year);
+    final yearMembers = [...crs, ...acrs];
+    final defaults = ref.watch(drDeptNoticeDefaultsProvider);
+    final yearKey = 'cr_year_$year';
+    final yearDeptNoticeChecked = yearMembers.isNotEmpty
+        ? yearMembers.any((m) => m.canPostDeptNotices)
+        : (defaults[yearKey] ?? false);
+
     final crSlotCount = crs.length > DrRosterData.maxCrPerYear
         ? crs.length
         : DrRosterData.maxCrPerYear;
@@ -372,6 +511,25 @@ class _YearRepsCard extends ConsumerWidget {
         ? acrs.length
         : DrRosterData.maxAcrPerYear;
     final filledTotal = crs.length + acrs.length;
+
+    Future<void> toggleYearDeptNotice(bool enabled) async {
+      try {
+        await ref.read(drActionsProvider).setGroupDeptNoticePermission(
+              groupKey: yearKey,
+              members: yearMembers,
+              enabled: enabled,
+            );
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not update permission: $e'),
+              backgroundColor: AppColors.danger,
+            ),
+          );
+        }
+      }
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -387,22 +545,66 @@ class _YearRepsCard extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
             child: Row(
               children: [
-                Text(
-                  _yearTitle(year),
-                  style: AppTextStyles.titleSmall.copyWith(
-                    color: AppColors.adaptiveTextPrimary(brightness),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Text(
+                        _yearTitle(year),
+                        style: AppTextStyles.titleSmall.copyWith(
+                          color: AppColors.adaptiveTextPrimary(brightness),
+                        ),
+                      ),
+                      if (classes.isNotEmpty) ...[
+                        AppSpacing.gapW8,
+                        Flexible(
+                          child: Text(
+                            '(${classes.map((c) => 'Sec ${c.section}').join(', ')})',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: AppColors.adaptiveTextMuted(brightness),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (classes.isNotEmpty) ...[
-                  AppSpacing.gapW8,
-                  Text(
-                    '(${classes.map((c) => 'Sec ${c.section}').join(', ')})',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.adaptiveTextMuted(brightness),
+                InkWell(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
+                  onTap: () => toggleYearDeptNotice(!yearDeptNoticeChecked),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: Checkbox(
+                            key: ValueKey('year_dept_notice_cb_$year'),
+                            value: yearDeptNoticeChecked,
+                            onChanged: (v) =>
+                                toggleYearDeptNotice(v ?? false),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Dept Notices',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.adaptiveTextSecondary(brightness),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-                const Spacer(),
+                ),
+                AppSpacing.gapW8,
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xs,
@@ -439,6 +641,7 @@ class _YearRepsCard extends ConsumerWidget {
                     roleLabel: '${_yearTitle(year)} CR ${i + 1}',
                     postOption: DrPostOption.cr,
                     accentColor: infoColor,
+                    yearDeptNoticeChecked: yearDeptNoticeChecked,
                     assignment: i < crs.length ? crs[i] : null,
                   ),
                 ],
@@ -455,6 +658,7 @@ class _YearRepsCard extends ConsumerWidget {
                     roleLabel: '${_yearTitle(year)} ACR ${i + 1}',
                     postOption: DrPostOption.acr,
                     accentColor: successColor,
+                    yearDeptNoticeChecked: yearDeptNoticeChecked,
                     assignment: i < acrs.length ? acrs[i] : null,
                   ),
                 ],
@@ -473,6 +677,7 @@ class _YearRepsCard extends ConsumerWidget {
     required String roleLabel,
     required DrPostOption postOption,
     required Color accentColor,
+    required bool yearDeptNoticeChecked,
     required DrMemberAssignment? assignment,
   }) {
     return MemberAppointmentRow(
@@ -485,6 +690,8 @@ class _YearRepsCard extends ConsumerWidget {
         roster: roster,
         initialPost: postOption,
         initialYear: year,
+        initialCanPostDeptNotices:
+            assignment?.canPostDeptNotices ?? yearDeptNoticeChecked,
         replaceAssignment: assignment,
       ),
       onRemove: assignment == null

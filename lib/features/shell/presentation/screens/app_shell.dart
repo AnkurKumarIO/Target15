@@ -131,7 +131,9 @@ class AppShell extends ConsumerWidget {
     final rolesState = ref.watch(rawUserRolesProvider).value;
     final isAdmin = rolesState?.isAdmin ?? false;
     final isSpecializedRep =
-        (rolesState?.isTnpRep ?? false) || (rolesState?.isSportsSec ?? false);
+        (rolesState?.isTnpRep ?? false) ||
+        (rolesState?.isSportsSec ?? false) ||
+        (rolesState?.canOpenDeptNoticesDashboard ?? false);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -381,6 +383,37 @@ class AppShell extends ConsumerWidget {
                     size: 15, color: colorScheme.primary),
                 label: Text(
                   'Sports',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      colorScheme.primary.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
+          if (!isAdmin && (rolesState?.canOpenDeptNoticesDashboard ?? false))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.push(AppRoutes.deptNoticesFeed);
+                },
+                icon: Icon(Icons.campaign_outlined,
+                    size: 15, color: colorScheme.primary),
+                label: Text(
+                  'Notices',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,

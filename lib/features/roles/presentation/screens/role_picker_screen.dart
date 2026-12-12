@@ -161,8 +161,18 @@ class RolePickerScreen extends ConsumerWidget {
         route:    AppRoutes.drDashboard,
         icon:     Icons.business_outlined,
         label:    'Department Representative',
-        subtitle: 'Appoint CRs, ACRs, TnP & Sports and post dept notices',
+        subtitle: 'Manage department council and publish branch notices',
         color:    AppColors.warning,
+      ));
+    }
+
+    if (rolesState.canOpenDeptNoticesDashboard) {
+      opts.add(const _DashboardOption(
+        route:    AppRoutes.deptNoticesFeed,
+        icon:     Icons.campaign_outlined,
+        label:    'Department Notices',
+        subtitle: 'View and post notices for your department',
+        color:    AppColors.info,
       ));
     }
 

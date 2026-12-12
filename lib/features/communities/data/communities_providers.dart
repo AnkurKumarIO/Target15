@@ -339,7 +339,7 @@ final canPostClassProvider = Provider<bool>((ref) {
 });
 
 /// Can the current user post to their department's group feed?
-/// True for: any dept council member with can_post = true for that dept.
+/// True for: DR/ADR leads, or any dept council member with can_post_dept_notices = true.
 final canPostDeptProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
@@ -347,9 +347,10 @@ final canPostDeptProvider = Provider<bool>((ref) {
   if (rolesState == null) return false;
   final deptId = profile?.departmentId ??
       rolesState.deptCouncilRoles
-          .where((r) => r.isLead)
+          .where((r) => r.canPostToDeptNotices)
           .firstOrNull
-          ?.departmentId;
+          ?.departmentId ??
+      rolesState.deptCouncilRoles.firstOrNull?.departmentId;
   return rolesState.canPostToDept(deptId);
 });
 

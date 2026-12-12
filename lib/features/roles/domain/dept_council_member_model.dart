@@ -12,6 +12,7 @@ class DeptCouncilMemberModel {
     required this.post,
     this.classId,
     required this.canPost,
+    this.canPostDeptNotices = false,
     required this.canManageMembers,
     this.grantedBy,
     required this.createdAt,
@@ -31,8 +32,12 @@ class DeptCouncilMemberModel {
   /// Non-null only when [post] == 'cr'. Scopes the CR to a specific class.
   final String? classId;
 
-  /// Can this member publish to the department's group feed?
+  /// Can this member publish to their primary channel (e.g. TNP/Sports/Class)?
   final bool canPost;
+
+  /// Explicit DR-controlled permission to post under Department Notices
+  /// (`group_type = 'department'`). Always effective for DR/ADR leads.
+  final bool canPostDeptNotices;
 
   /// Can this member add / remove other dept council members?
   final bool canManageMembers;
@@ -56,6 +61,16 @@ class DeptCouncilMemberModel {
   bool get isTnpRep        => post == 'tnp_rep';
   bool get isSportsSec     => post == 'sports_secretary';
   bool get isTechSec       => post == 'technical_secretary';
+
+  /// True for general/custom department council positions beyond DR/ADR,
+  /// CR/ACR, TnP, and Sports (e.g. Technical Secretary, Cultural Secretary).
+  /// These positions have no special rights outside Department Notices.
+  bool get isOtherDeptPost =>
+      !isLead && !isClassLead && !isTnpRep && !isSportsSec;
+
+  /// DR and ADR always retain Department Notices rights; all other posts
+  /// require explicit [canPostDeptNotices] approval from the DR.
+  bool get canPostToDeptNotices => isLead || canPostDeptNotices;
 
   /// Human-readable label for display in the UI.
   String get displayPost {
@@ -88,29 +103,34 @@ class DeptCouncilMemberModel {
   // ── Serialisation ───────────────────────────────────────────────────────────
 
   factory DeptCouncilMemberModel.fromJson(Map<String, dynamic> json) {
+    final postVal = json['post'] as String;
+    final normalizedPost = postVal.trim().toLowerCase();
     return DeptCouncilMemberModel(
-      id:               json['id']             as String,
-      departmentId:     json['department_id']  as String,
-      userId:           json['user_id']        as String,
-      post:             json['post']           as String,
-      classId:          json['class_id']       as String?,
-      canPost:          (json['can_post']          as bool?) ?? true,
-      canManageMembers: (json['can_manage_members'] as bool?) ?? false,
-      grantedBy:        json['granted_by']     as String?,
+      id:                 json['id']             as String,
+      departmentId:       json['department_id']  as String,
+      userId:             json['user_id']        as String,
+      post:               postVal,
+      classId:            json['class_id']       as String?,
+      canPost:            (json['can_post']             as bool?) ?? true,
+      canPostDeptNotices: (json['can_post_dept_notices'] as bool?) ??
+          (normalizedPost == 'dr' || normalizedPost == 'adr'),
+      canManageMembers:   (json['can_manage_members']   as bool?) ?? false,
+      grantedBy:          json['granted_by']     as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'id':                id,
-    'department_id':     departmentId,
-    'user_id':           userId,
-    'post':              post,
-    'class_id':          classId,
-    'can_post':          canPost,
-    'can_manage_members': canManageMembers,
-    'granted_by':        grantedBy,
-    'created_at':        createdAt.toIso8601String(),
+    'id':                   id,
+    'department_id':        departmentId,
+    'user_id':              userId,
+    'post':                 post,
+    'class_id':             classId,
+    'can_post':             canPost,
+    'can_post_dept_notices': canPostDeptNotices,
+    'can_manage_members':   canManageMembers,
+    'granted_by':           grantedBy,
+    'created_at':           createdAt.toIso8601String(),
   };
 
   // ── Equality ────────────────────────────────────────────────────────────────
@@ -126,6 +146,7 @@ class DeptCouncilMemberModel {
           post == other.post &&
           classId == other.classId &&
           canPost == other.canPost &&
+          canPostDeptNotices == other.canPostDeptNotices &&
           canManageMembers == other.canManageMembers;
 
   @override
@@ -136,10 +157,12 @@ class DeptCouncilMemberModel {
       post.hashCode ^
       classId.hashCode ^
       canPost.hashCode ^
+      canPostDeptNotices.hashCode ^
       canManageMembers.hashCode;
 
   @override
   String toString() =>
       'DeptCouncilMemberModel(post: $post, dept: $departmentId, '
-      'canPost: $canPost, canManage: $canManageMembers)';
+      'canPost: $canPost, canPostDeptNotices: $canPostDeptNotices, '
+      'canManage: $canManageMembers)';
 }
