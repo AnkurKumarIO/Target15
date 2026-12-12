@@ -68,17 +68,6 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
     final colorScheme = theme.colorScheme;
     final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
 
-    // TNP Reps navigating here via the TNP badge see only the TNP channel.
-    // Showing Class / Department tabs alongside would imply they can interact
-    // with those channels, which they cannot.
-    final isTnpRepView = (rolesState?.isTnpRep ?? false) &&
-        !(rolesState?.isCr ?? false) &&
-        !(rolesState?.isDeptCouncilLead ?? false);
-
-    if (isTnpRepView) {
-      return _TnpTab(departmentId: effectiveDeptId);
-    }
-
     return Column(
       children: [
         Container(

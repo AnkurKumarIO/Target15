@@ -9,6 +9,7 @@ abstract final class AppRoutes {
   static const String clubs = '/clubs';
   static const String clubManage = '/clubs/:id/manage';
   static const String academics = '/academics';
+  static const String tnpFeed   = '/tnp';
   static const String mainPage = '/main-page';
   static const String lostFound = '/lost-found';
   static const String sports = '/sports';

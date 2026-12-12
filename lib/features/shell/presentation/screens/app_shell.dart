@@ -344,7 +344,7 @@ class AppShell extends ConsumerWidget {
               child: TextButton.icon(
                 onPressed: () {
                   ref.read(studentViewModeProvider.notifier).state = false;
-                  context.go('${AppRoutes.academics}?tab=tnp');
+                  context.push(AppRoutes.tnpFeed);
                 },
                 icon: Icon(Icons.work_outline,
                     size: 15, color: colorScheme.primary),
