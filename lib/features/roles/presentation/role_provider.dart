@@ -24,6 +24,7 @@ enum DevPreviewRole {
   sportsSecretary,
   techSecretary,
   clubHead,
+  clubCoreMember,
   councilMember,
   admin;
 
@@ -37,6 +38,7 @@ enum DevPreviewRole {
       case DevPreviewRole.sportsSecretary: return 'Sports Sec';
       case DevPreviewRole.techSecretary:   return 'Tech Sec (Dept Council)';
       case DevPreviewRole.clubHead:        return 'Club Head';
+      case DevPreviewRole.clubCoreMember:  return 'Core Member';
       case DevPreviewRole.councilMember:   return 'Student Council';
       case DevPreviewRole.admin:           return 'Admin';
     }
@@ -211,6 +213,31 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
         ],
       );
 
+    case DevPreviewRole.clubCoreMember:
+      // Core member with can_manage_members = true (delegated by head)
+      // and can_post = true. Cannot promote/demote/remove — head-only actions.
+      return const UserRolesState(
+        roles: [
+          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+          UserRoleModel(
+            id: 'dev-r-2',
+            userId: userId,
+            role: AppRole.clubMember,
+            scopeId: clubId,
+          ),
+        ],
+        clubRoles: [
+          ClubMemberModel(
+            id: 'dev-cm-2',
+            clubId: clubId,
+            userId: userId,
+            role: 'core_member',
+            canPost: true,
+            canManageMembers: true,
+          ),
+        ],
+      );
+
     case DevPreviewRole.admin:
       return const UserRolesState(
         roles: [
@@ -377,7 +404,16 @@ class UserRolesState {
 
   bool isClubHeadOf(String? clubId) {
     if (clubId == null) return false;
+    // Admin is NOT treated as a club head — club operations are self-governed.
+    // Admin manages clubs structurally (activate/deactivate, assign heads)
+    // from the admin console, not by acting as a head inside a club.
     return clubRoles.any((m) => m.clubId == clubId && m.isHead);
+  }
+
+  /// True if the user is a core member (not head) of this club.
+  bool isClubCoreMemberOf(String? clubId) {
+    if (clubId == null) return false;
+    return clubRoles.any((m) => m.clubId == clubId && m.isCoreMember);
   }
 
   bool get isClubHeadAnywhere => clubRoles.any((m) => m.isHead);

@@ -114,7 +114,8 @@ class _DevBanner extends ConsumerWidget {
   ) {
     ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(clubHeadViewModeProvider.notifier).state =
-        role == DevPreviewRole.clubHead;
+        role == DevPreviewRole.clubHead ||
+        role == DevPreviewRole.clubCoreMember;
     ref.read(devRoleProvider.notifier).setRole(role);
     ref.read(activeDashboardProvider.notifier).state = null;
 

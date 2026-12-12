@@ -41,7 +41,7 @@ void main() {
 
     expect(
       find.text(
-        'Only the club head (or a delegated core member) can manage this club.',
+        'Only the club head or a delegated core member can access this screen.',
       ),
       findsOneWidget,
     );
@@ -58,9 +58,27 @@ void main() {
 
     expect(
       find.text(
-        'Only the club head (or a delegated core member) can manage this club.',
+        'Only the club head or a delegated core member can access this screen.',
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Core member sees scope banner and Add Member, not action sheets',
+      (tester) async {
+    await pumpScreen(tester, devRole: DevPreviewRole.clubCoreMember);
+
+    // Screen opens (they have canManage = true via can_manage_members)
+    expect(
+      find.text('Only the club head or a delegated core member can access this screen.'),
+      findsNothing,
+    );
+    // Scope banner is visible
+    expect(find.text('You can add new members from the club\'s followers. '
+        'Only the club head can promote, demote, or remove members.'), findsOneWidget);
+    // Add Member FAB is present
+    expect(find.text('Add Member'), findsOneWidget);
+    // No chevron on member tiles (no action sheet)
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
 }

@@ -243,6 +243,7 @@ void main() {
       find.text('Dev Club Head Login ($devClubHeadEmail)'),
       findsOneWidget,
     );
+    expect(find.text('Dev Core Member Login'), findsOneWidget);
     expect(find.text('Dev Login (Test Account)'), findsNothing);
     expect(find.textContaining('Dev CR Login'), findsNothing);
     expect(find.textContaining('Dev Sports Sec Login'), findsNothing);

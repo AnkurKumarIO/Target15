@@ -104,6 +104,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
+  Future<void> _handleDevCoreMemberLogin() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .devLogin(role: DevPreviewRole.clubCoreMember);
+
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Logged in as Dev Core Member'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      if (mounted) context.go(AppRoutes.clubs);
+    } else if (mounted) {
+      _showErrorSnackBar('Failed to log in with dev Core Member account.');
+    }
+  }
+
+  Future<void> _handleDevSportsSecLogin() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .devLogin(role: DevPreviewRole.sportsSecretary);
+
+    if (mounted && success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Logged in with Dev Sports Sec Account ($devSportsSecEmail)',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      if (mounted) context.go(AppRoutes.academics);
+    } else if (mounted) {
+      _showErrorSnackBar('Failed to log in with dev Sports Sec account.');
+    }
+  }
+
   // ─── Forgot Password ───────────────────────────────────────────────────────
   Future<void> _handleForgotPassword() async {
     final resetEmailController = TextEditingController(
@@ -321,6 +359,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       'Dev Club Head Login ($devClubHeadEmail)',
                       style: TextStyle(color: colorScheme.onSurface),
                     ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.onSurface,
+                      side: BorderSide(color: borderColor),
+                      backgroundColor: colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                    ),
+                  ),
+                  AppSpacing.gapH8,
+                  OutlinedButton.icon(
+                    onPressed: isLoading ? null : _handleDevCoreMemberLogin,
+                    icon: Icon(Icons.star_outline,
+                        size: 18, color: colorScheme.onSurface),
+                    label: const Text('Dev Core Member Login'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: colorScheme.onSurface,
                       side: BorderSide(color: borderColor),

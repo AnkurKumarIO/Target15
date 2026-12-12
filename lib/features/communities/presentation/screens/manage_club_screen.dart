@@ -201,18 +201,20 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(canManageClubProvider(widget.clubId));
+    final isHead = ref.watch(isClubHeadProvider(widget.clubId));
     final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
     final membersAsync = ref.watch(clubMembersProvider(widget.clubId));
     final club = _club();
     final theme = Theme.of(context);
-    final textPrimary = AppColors.adaptiveTextPrimary(theme.brightness);
+    final brightness = theme.brightness;
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
 
     if (!canManage) {
       return Scaffold(
         appBar: AppBar(title: const Text('Manage Club')),
         body: const ErrorView(
           message:
-              'Only the club head (or a delegated core member) can manage this club.',
+              'Only the club head or a delegated core member can access this screen.',
         ),
       );
     }
@@ -237,7 +239,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Post to club feed
+          // Post to club feed — head and core members with can_post
           if (canPostClub)
             FloatingActionButton.extended(
               heroTag: 'fab_post_club',
@@ -256,13 +258,11 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
               label: const Text('Post'),
             ),
           if (canPostClub) const SizedBox(height: 12),
-          // Add member
+          // Add member — head and delegated core members
           FloatingActionButton.extended(
             heroTag: 'fab_add_member',
-            backgroundColor:
-                Theme.of(context).colorScheme.secondaryContainer,
-            foregroundColor:
-                Theme.of(context).colorScheme.onSecondaryContainer,
+            backgroundColor: theme.colorScheme.secondaryContainer,
+            foregroundColor: theme.colorScheme.onSecondaryContainer,
             onPressed: () {
               final members = membersAsync.value;
               if (members != null) _openAddMemberSheet(members);
@@ -276,11 +276,19 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(message: e.toString()),
         data: (members) {
+          final items = <Widget>[
+            // Stats card — head only (core members see a scope banner instead)
+            if (isHead)
+              _ClubStatsCard(clubId: widget.clubId)
+            else
+              _CoreMemberScopeBanner(brightness: brightness),
+          ];
+
           if (members.isEmpty) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _ClubStatsCard(clubId: widget.clubId),
+                ...items,
                 const Expanded(
                   child: EmptyView(
                     icon: Icons.groups_outlined,
@@ -292,24 +300,71 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
               ],
             );
           }
+
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            itemCount: members.length + 1,
+            itemCount: members.length + items.length,
             itemBuilder: (context, i) {
-              if (i == 0) return _ClubStatsCard(clubId: widget.clubId);
-              final member = members[i - 1];
+              if (i < items.length) return items[i];
+              final member = members[i - items.length];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _MemberTile(
                   member: member,
                   busy: _busy,
-                  canManage: canManage,
-                  onTap: () => _openMemberSheet(member, canManage),
+                  // Core members see the roster but cannot tap to manage.
+                  canManage: isHead,
+                  onTap: isHead
+                      ? () => _openMemberSheet(member, isHead)
+                      : null,
                 ),
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+// ── Core member scope banner ─────────────────────────────────────────────────
+
+/// Shown instead of the stats card when the user is a core member (not head).
+/// Makes their limited scope explicit so they don't wonder why tapping roster
+/// rows does nothing.
+class _CoreMemberScopeBanner extends StatelessWidget {
+  const _CoreMemberScopeBanner({required this.brightness});
+  final Brightness brightness;
+
+  @override
+  Widget build(BuildContext context) {
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Container(
+        decoration: BoxDecoration(
+          color: infoColor.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: Border.all(color: infoColor.withValues(alpha: 0.2)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, size: 18, color: infoColor),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'You can add new members from the club\'s followers. '
+                'Only the club head can promote, demote, or remove members.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.adaptiveTextSecondary(brightness),
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -523,7 +578,7 @@ class _MemberTile extends StatelessWidget {
   final ClubMemberModel member;
   final bool busy;
   final bool canManage;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -556,7 +611,7 @@ class _MemberTile extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          onTap: canManage && !member.isHead ? onTap : (canManage ? onTap : null),
+          onTap: onTap,
           leading: CircleAvatar(
             backgroundColor: roleColor(surfaceVariant),
             child: Text(
@@ -632,7 +687,9 @@ class _MemberTile extends StatelessWidget {
           trailing: member.isHead
               ? Icon(Icons.workspace_premium_outlined,
                   color: colorScheme.primary)
-              : const Icon(Icons.chevron_right),
+              : onTap != null
+                  ? const Icon(Icons.chevron_right)
+                  : null,
         ),
       ),
     );

@@ -36,6 +36,7 @@ final devClubMembersProvider =
             userId: 'dev-user-002',
             role: 'core_member',
             canPost: true,
+            canManageMembers: true,
             fullName: 'Arjun Mehta',
             rollNo: 'BT22CSE010',
             email: 'arjun@students.vnit.ac.in',
@@ -395,6 +396,15 @@ final canManageClubProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   return rolesState?.canManageClubMembersOf(clubId) ?? false;
+});
+
+/// True when the current user is specifically the club head (or admin) —
+/// not just a delegated core member. Used to gate head-only actions
+/// (promote/demote, remove, change flags).
+final isClubHeadProvider = Provider.family<bool, String>((ref, clubId) {
+  if (ref.watch(studentViewModeProvider)) return false;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  return rolesState?.isClubHeadOf(clubId) ?? false;
 });
 
 /// The roster of a club, with profile info. Live in dev mode.

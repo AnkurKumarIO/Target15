@@ -28,7 +28,8 @@ class AuthRepository {
   void devLogin({DevPreviewRole role = DevPreviewRole.student}) {
     _ref.read(studentViewModeProvider.notifier).state = false;
     _ref.read(clubHeadViewModeProvider.notifier).state =
-        role == DevPreviewRole.clubHead;
+        role == DevPreviewRole.clubHead ||
+        role == DevPreviewRole.clubCoreMember;
     _ref.read(devRoleProvider.notifier).setRole(role);
     _ref.read(devModeProvider.notifier).loginAsDev();
   }
