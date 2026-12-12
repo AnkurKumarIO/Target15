@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/theme/app_theme.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/auth/data/role_id_mapper.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:college_buddy/features/auth/presentation/widgets/role_login_form.dart';
@@ -230,5 +231,20 @@ void main() {
     expect(find.byType(RoleLoginForm), findsOneWidget);
     expect(find.text('Enter ID'), findsOneWidget);
     expect(find.text('Enter Password'), findsOneWidget);
+  });
+
+  testWidgets(
+      'LoginScreen only shows Club dev login and hides all other dev login accounts',
+      (tester) async {
+    await tester.pumpWidget(buildLoginApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Dev Club Head Login ($devClubHeadEmail)'),
+      findsOneWidget,
+    );
+    expect(find.text('Dev Login (Test Account)'), findsNothing);
+    expect(find.textContaining('Dev CR Login'), findsNothing);
+    expect(find.textContaining('Dev Sports Sec Login'), findsNothing);
   });
 }

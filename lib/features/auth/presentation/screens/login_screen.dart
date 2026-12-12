@@ -84,41 +84,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  // ─── Dev Login ─────────────────────────────────────────────────────────────
-  Future<void> _handleDevLogin() async {
-    final success =
-        await ref.read(authControllerProvider.notifier).devLogin();
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Logged in with Dev Account (testuser@students.vnit.ac.in)'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev account.');
-    }
-  }
-
-  Future<void> _handleDevCrLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin(role: DevPreviewRole.cr);
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Logged in with Dev CR Account ($devCrEmail)'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev CR account.');
-    }
-  }
-
+  // ─── Dev Club Login ────────────────────────────────────────────────────────
   Future<void> _handleDevClubHeadLogin() async {
     final success = await ref
         .read(authControllerProvider.notifier)
@@ -135,26 +101,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       if (mounted) context.go(AppRoutes.clubs);
     } else if (mounted) {
       _showErrorSnackBar('Failed to log in with dev Club Head account.');
-    }
-  }
-
-  Future<void> _handleDevSportsSecLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin(role: DevPreviewRole.sportsSecretary);
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Logged in with Dev Sports Sec Account ($devSportsSecEmail)',
-          ),
-          backgroundColor: AppColors.success,
-        ),
-      );
-      if (mounted) context.go(AppRoutes.academics);
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev Sports Sec account.');
     }
   }
 
@@ -366,109 +312,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   ),
                   const SizedBox(height: 28),
 
-                  // ── Dev login ────────────────────────────────────────────
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevLogin,
-                    icon: Icon(Icons.developer_mode,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev Login (Test Account)',
-                      style:
-                          TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevSportsSecLogin,
-                    icon: Icon(Icons.sports_outlined,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev Sports Sec Login ($devSportsSecEmail)',
-                      style: TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevCrLogin,
-                    icon: Icon(Icons.assignment_ind_outlined,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev CR Login ($devCrEmail)',
-                      style: TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevSportsSecLogin,
-                    icon: Icon(Icons.sports_outlined,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev Sports Sec Login ($devSportsSecEmail)',
-                      style: TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
+                  // ── Club dev login ─────────────────────────────────────────
                   OutlinedButton.icon(
                     onPressed: isLoading ? null : _handleDevClubHeadLogin,
                     icon: Icon(Icons.workspace_premium_outlined,
                         size: 18, color: colorScheme.onSurface),
                     label: Text(
                       'Dev Club Head Login ($devClubHeadEmail)',
-                      style: TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevSportsSecLogin,
-                    icon: Icon(Icons.sports_outlined,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev Sports Sec Login ($devSportsSecEmail)',
                       style: TextStyle(color: colorScheme.onSurface),
                     ),
                     style: OutlinedButton.styleFrom(
