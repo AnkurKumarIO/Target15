@@ -8,10 +8,12 @@ import 'package:college_buddy/features/communities/data/communities_providers.da
 import 'package:college_buddy/features/communities/data/communities_repository.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/communities/presentation/screens/dept_council_directory_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/dept_notices_feed_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
 import 'package:college_buddy/features/dr/data/dr_providers.dart';
+import 'package:college_buddy/features/dr/data/dr_repository.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_dashboard_screen.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_department_council_tab.dart';
@@ -737,5 +739,149 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(SignOutButton), findsOneWidget);
+  });
+
+  testWidgets(
+      'Student tapping Department Council in Academics sees DR, ADR, council posts & only same-year CRs',
+      (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        supabaseClientProvider.overrideWithValue(mockSupabase),
+        devDrMembersProvider.overrideWith(
+          (ref) => const [
+            DrMemberAssignment(
+              id: 'm-dr',
+              departmentId: 'dept-cse',
+              userId: 'u-dr',
+              post: 'dr',
+              fullName: 'Raghav DR',
+              rollNo: 'BT23CSE001',
+              email: 'dr@students.vnit.ac.in',
+            ),
+            DrMemberAssignment(
+              id: 'm-adr',
+              departmentId: 'dept-cse',
+              userId: 'u-adr',
+              post: 'adr',
+              fullName: 'Sneha ADR',
+              rollNo: 'BT24CSE002',
+              email: 'adr@students.vnit.ac.in',
+            ),
+            DrMemberAssignment(
+              id: 'm-cr-y1',
+              departmentId: 'dept-cse',
+              userId: 'u-cr1',
+              post: 'cr',
+              fullName: 'First Year CR',
+              rollNo: 'BT26CSE001',
+              email: 'cr1@students.vnit.ac.in',
+              classYear: 1,
+              profileYear: 1,
+            ),
+            DrMemberAssignment(
+              id: 'm-cr-y3',
+              departmentId: 'dept-cse',
+              userId: 'u-cr3',
+              post: 'cr',
+              fullName: 'Third Year CR',
+              rollNo: 'BT24CSE010',
+              email: 'cr3@students.vnit.ac.in',
+              classYear: 3,
+              classSection: 'A',
+              profileYear: 3,
+            ),
+            DrMemberAssignment(
+              id: 'm-acr-y3',
+              departmentId: 'dept-cse',
+              userId: 'u-acr3',
+              post: 'acr',
+              fullName: 'Third Year ACR',
+              rollNo: 'BT24CSE011',
+              email: 'acr3@students.vnit.ac.in',
+              classYear: 3,
+              profileYear: 3,
+            ),
+            DrMemberAssignment(
+              id: 'm-cr-y4',
+              departmentId: 'dept-cse',
+              userId: 'u-cr4',
+              post: 'cr',
+              fullName: 'Fourth Year CR',
+              rollNo: 'BT23CSE020',
+              email: 'cr4@students.vnit.ac.in',
+              classYear: 4,
+              profileYear: 4,
+            ),
+            DrMemberAssignment(
+              id: 'm-tnp',
+              departmentId: 'dept-cse',
+              userId: 'u-tnp',
+              post: 'tnp_rep',
+              fullName: 'Bhavna TnP',
+              rollNo: 'BT23CSE030',
+              email: 'tnp@students.vnit.ac.in',
+            ),
+            DrMemberAssignment(
+              id: 'm-cult',
+              departmentId: 'dept-cse',
+              userId: 'u-cult',
+              post: 'cultural_secretary',
+              fullName: 'Meera Cultural',
+              rollNo: 'BT24CSE040',
+              email: 'cult@students.vnit.ac.in',
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // Log in as Year 3 normal student in dept-cse
+    container.read(devModeProvider.notifier).loginAsDev();
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: AcademicsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Open Academics -> Department tab
+    await tester.tap(find.text('Department'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Department Council'), findsOneWidget);
+    await tester.tap(find.text('Department Council'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeptCouncilDirectoryScreen), findsOneWidget);
+    expect(find.text('Department Leads'), findsNothing);
+    expect(find.text('DR'), findsOneWidget);
+    expect(find.text('ADR'), findsOneWidget);
+    expect(find.text('Raghav DR'), findsOneWidget);
+    expect(find.text('Sneha ADR'), findsOneWidget);
+    expect(find.text('3rd Year CRs & ACRs'), findsOneWidget);
+    expect(find.text('Third Year CR'), findsOneWidget);
+    expect(find.text('Third Year ACR'), findsOneWidget);
+
+    // Other years' CRs are hidden
+    expect(find.text('First Year CR'), findsNothing);
+    expect(find.text('Fourth Year CR'), findsNothing);
+
+    // Scroll down to verify other council posts (TnP & Cultural Secretary)
+    await tester.scrollUntilVisible(
+      find.text('Meera Cultural'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(DeptCouncilDirectoryScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Bhavna TnP'), findsOneWidget);
+    expect(find.text('Meera Cultural'), findsOneWidget);
   });
 }

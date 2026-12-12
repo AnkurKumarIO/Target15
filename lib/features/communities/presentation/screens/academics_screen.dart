@@ -9,6 +9,7 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/group_feed.dart';
+import 'dept_council_directory_screen.dart';
 
 class AcademicsScreen extends ConsumerStatefulWidget {
   const AcademicsScreen({
@@ -64,6 +65,10 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
     final effectiveDeptId = profile?.departmentId ??
         ((rolesState?.isCr ?? false) ? cohort?.departmentId : null) ??
         drDeptId;
+    final effectiveDeptCode =
+        profile?.department?.code ?? cohort?.departmentCode;
+    final effectiveStudentYear =
+        profile?.year ?? profile?.classModel?.year ?? cohort?.year;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
@@ -92,7 +97,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
               // Class announcements
               _ClassTab(classId: effectiveClassId),
               // Department news
-              _DepartmentTab(departmentId: effectiveDeptId),
+              _DepartmentTab(
+                departmentId: effectiveDeptId,
+                departmentCode: effectiveDeptCode,
+                studentYear: effectiveStudentYear,
+              ),
               // TNP notices
               _TnpTab(departmentId: effectiveDeptId),
             ],
@@ -317,8 +326,15 @@ class _CrDeptStudentsBanner extends ConsumerWidget {
 }
 
 class _DepartmentTab extends ConsumerWidget {
-  const _DepartmentTab({required this.departmentId});
+  const _DepartmentTab({
+    required this.departmentId,
+    this.departmentCode,
+    this.studentYear,
+  });
+
   final String? departmentId;
+  final String? departmentCode;
+  final int? studentYear;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -349,11 +365,20 @@ class _DepartmentTab extends ConsumerWidget {
       emptyTitle: 'No Department News',
       emptySubtitle: 'Council events and department notices will appear here.',
       emptyIcon: Icons.business_outlined,
-      headerWidget: const _SectionBanner(
+      headerWidget: _SectionBanner(
         icon: Icons.business_outlined,
-        title: 'Department',
-        subtitle: 'Council events · General department information',
-        color: Color(0xFF00B894),
+        title: 'Department Council',
+        subtitle: 'Tap to view council members & your year CRs',
+        color: const Color(0xFF00B894),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DeptCouncilDirectoryScreen(
+              departmentId: departmentId!,
+              departmentCode: departmentCode,
+              studentYear: studentYear,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -394,17 +419,18 @@ class _SectionBanner extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.color,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    final content = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -436,8 +462,25 @@ class _SectionBanner extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
         ],
       ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: onTap == null
+          ? content
+          : Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                child: content,
+              ),
+            ),
     );
   }
 }

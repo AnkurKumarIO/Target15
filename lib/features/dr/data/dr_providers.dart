@@ -82,6 +82,20 @@ final drRosterProvider = FutureProvider<DrRosterData>((ref) async {
   return DrRosterData(classes: classes, members: members);
 });
 
+/// Public read-only Department Council directory for students in [departmentId].
+final deptCouncilDirectoryProvider =
+    FutureProvider.family<List<DrMemberAssignment>, String>(
+        (ref, departmentId) async {
+  final isDev = ref.watch(devModeProvider);
+  if (isDev) {
+    return ref
+        .watch(devDrMembersProvider)
+        .where((m) => m.departmentId == departmentId)
+        .toList();
+  }
+  return ref.watch(drRepositoryProvider).getDeptRosterMembers(departmentId);
+});
+
 /// Total and year-wise (1st–4th year) students in the DR's department,
 /// sorted naturally by roll number.
 final drDeptStudentsStatsProvider =
