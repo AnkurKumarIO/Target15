@@ -67,7 +67,7 @@ class CouncilOverviewTab extends ConsumerWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => context.push(AppRoutes.adoptionDashboard),
+                onPressed: () => context.push(AppRoutes.councilAdoption),
                 child: Text(
                   'Full View',
                   style: TextStyle(fontSize: 12, color: colorScheme.primary),
