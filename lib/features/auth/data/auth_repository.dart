@@ -19,20 +19,20 @@ class AuthRepository {
 
   Stream<AuthState> get authStateChanges => _supabase.auth.onAuthStateChange;
 
-  // ─── Send magic link (sign up or sign in) ─────────────────────────────────
+  // ─── Send magic link ──────────────────────────────────────────────────────
   Future<void> sendMagicLink({required String email, bool createUser = true}) async {
-    final validationError = Validators.validateCollegeEmail(email);
-    if (validationError != null) throw FormatException(validationError);
+    final err = Validators.validateCollegeEmail(email);
+    if (err != null) throw FormatException(err);
     await _supabase.auth.signInWithOtp(
       email: email.trim().toLowerCase(),
       shouldCreateUser: createUser,
     );
   }
 
-  // ─── Set password after magic link sign-in ────────────────────────────────
+  // ─── Set password ─────────────────────────────────────────────────────────
   Future<void> setPassword({required String password}) async {
-    final validationError = Validators.validatePassword(password);
-    if (validationError != null) throw FormatException(validationError);
+    final err = Validators.validatePassword(password);
+    if (err != null) throw FormatException(err);
     await _supabase.auth.updateUser(UserAttributes(password: password));
   }
 
@@ -43,8 +43,8 @@ class AuthRepository {
     bool validateStudentDomain = true,
   }) async {
     if (validateStudentDomain) {
-      final validationError = Validators.validateCollegeEmail(email);
-      if (validationError != null) throw FormatException(validationError);
+      final err = Validators.validateCollegeEmail(email);
+      if (err != null) throw FormatException(err);
     }
     return await _supabase.auth.signInWithPassword(
       email: email.trim().toLowerCase(),
