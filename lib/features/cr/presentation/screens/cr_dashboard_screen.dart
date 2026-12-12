@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
@@ -112,6 +113,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
               ),
               onPressed: () => context.push(AppRoutes.notifications),
             ),
+            const SignOutIconButton(),
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: GestureDetector(

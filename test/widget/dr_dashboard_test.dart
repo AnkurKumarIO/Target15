@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/data/communities_repository.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
@@ -686,5 +687,55 @@ void main() {
       find.textContaining('View-only mode'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'Role dashboard and ProfileScreen expose Sign Out without entering Student View',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.drDashboard,
+      routes: [
+        GoRoute(
+          path: AppRoutes.drDashboard,
+          builder: (_, __) => const DrDashboardScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.mainPage,
+          builder: (_, __) => const Scaffold(body: Text('Logged Out')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignOutIconButton), findsOneWidget);
+    await tester.tap(find.byType(SignOutIconButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm Sign Out'), findsOneWidget);
+    await tester.tap(find.text('Sign Out').last);
+    await tester.pumpAndSettle();
+    expect(container.read(devModeProvider), isFalse);
+
+    // ProfileScreen also includes Sign Out button
+    container.read(devModeProvider.notifier).loginAsDev();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SignOutButton), findsOneWidget);
   });
 }

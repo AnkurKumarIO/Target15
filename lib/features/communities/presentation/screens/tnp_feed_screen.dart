@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -84,6 +85,7 @@ class TnpFeedScreen extends ConsumerWidget {
             ),
             onPressed: () => context.push(AppRoutes.notifications),
           ),
+          const SignOutIconButton(),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: GestureDetector(

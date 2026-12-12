@@ -6,6 +6,7 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
@@ -138,31 +139,32 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
           ],
         ),
         actions: [
-          // Quick stats pill
-          statsAsync.maybeWhen(
-            data: (s) => Container(
-              margin: const EdgeInsets.symmetric(vertical: 10),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                    color:
-                        colorScheme.primary.withValues(alpha: 0.2)),
-              ),
-              child: Text(
-                '${s.totalStudents} students  •  '
-                '${s.onboardingRate.toStringAsFixed(0)}% onboarded',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.primary,
+          // Quick stats pill (shown on wider layouts so mobile AppBar stays roomy)
+          if (MediaQuery.sizeOf(context).width >= 440)
+            statsAsync.maybeWhen(
+              data: (s) => Container(
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                      color:
+                          colorScheme.primary.withValues(alpha: 0.2)),
+                ),
+                child: Text(
+                  '${s.totalStudents} students  •  '
+                  '${s.onboardingRate.toStringAsFixed(0)}% onboarded',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.primary,
+                  ),
                 ),
               ),
+              orElse: () => const SizedBox.shrink(),
             ),
-            orElse: () => const SizedBox.shrink(),
-          ),
 
           // Switch to normal student view
           const StudentViewButton(),
@@ -182,6 +184,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
             ),
             onPressed: () => context.push(AppRoutes.notifications),
           ),
+
+          // Sign Out
+          const SignOutIconButton(),
 
           // Profile
           IconButton(

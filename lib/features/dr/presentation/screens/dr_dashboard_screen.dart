@@ -6,6 +6,7 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
@@ -129,6 +130,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
               ),
               onPressed: () => context.push(AppRoutes.notifications),
             ),
+            const SignOutIconButton(),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: GestureDetector(

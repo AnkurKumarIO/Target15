@@ -6,6 +6,7 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
+import '../../../auth/presentation/widgets/sign_out_action.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../profile_controller.dart';
 
@@ -171,6 +172,8 @@ class ProfileScreen extends ConsumerWidget {
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   onPressed: () => context.push(AppRoutes.editProfile),
                 ),
+                AppSpacing.gapH12,
+                const SignOutButton(),
               ],
             ),
           );

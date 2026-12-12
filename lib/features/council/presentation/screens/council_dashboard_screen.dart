@@ -6,6 +6,7 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/council_approvals_screen.dart'
     show CouncilApprovalsBody;
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
@@ -126,6 +127,9 @@ class _CouncilDashboardScreenState
             ),
             onPressed: () => context.push(AppRoutes.notifications),
           ),
+
+          // Sign Out
+          const SignOutIconButton(),
 
           // Profile avatar
           IconButton(

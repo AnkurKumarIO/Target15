@@ -6,6 +6,7 @@ import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
 import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/communities_providers.dart';
@@ -228,6 +229,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
         iconTheme: IconThemeData(color: textPrimary),
         actions: const [
           StudentViewButton(),
+          SignOutIconButton(),
           SizedBox(width: 8),
         ],
       ),

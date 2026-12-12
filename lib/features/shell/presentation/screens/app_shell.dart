@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
+import '../../../auth/presentation/widgets/sign_out_action.dart';
 import '../../../notifications/presentation/notifications_controller.dart';
 import '../../../profile/presentation/profile_controller.dart';
 import '../../../roles/presentation/role_provider.dart';
@@ -210,6 +211,7 @@ class AppShell extends ConsumerWidget {
               ),
               onPressed: () => context.push('/profile'),
             ),
+            const SignOutIconButton(),
             const SizedBox(width: 8),
           ] else ...[
           // Admin console shortcut — only visible to admins

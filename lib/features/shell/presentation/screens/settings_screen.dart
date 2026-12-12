@@ -4,38 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/theme/theme_provider.dart';
-import 'package:college_buddy/core/widgets/app_button.dart';
-import '../../../auth/presentation/auth_controller.dart';
+import '../../../auth/presentation/widgets/sign_out_action.dart';
 import '../../../roles/presentation/role_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _handleSignOut(BuildContext context, WidgetRef ref) async {
-    final shouldSignOut = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Sign Out'),
-        content: const Text(
-            'Are you sure you want to sign out of College Buddy? You will need to sign in again via magic link.'),
-        actions: [
-          TextButton(
-            onPressed: () => ctx.pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => ctx.pop(true),
-            child: const Text('Sign Out'),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldSignOut == true) {
-      await ref.read(authControllerProvider.notifier).signOut();
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -236,12 +209,7 @@ class SettingsScreen extends ConsumerWidget {
           AppSpacing.gapH32,
 
           // Sign Out Button
-          AppButton(
-            label: 'Sign Out',
-            variant: AppButtonVariant.secondary,
-            icon: const Icon(Icons.logout, size: 18, color: AppColors.error),
-            onPressed: () => _handleSignOut(context, ref),
-          ),
+          const SignOutButton(),
         ],
       ),
     );
