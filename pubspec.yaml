@@ -1,7 +1,7 @@
 name: college_buddy
 description: "A VNIT Nagpur campus app replacing WhatsApp announcements."
 publish_to: "none"
-version: 1.0.3+7
+version: 1.0.3+8
 
 environment:
   sdk: ^3.6.0
@@ -22,6 +22,7 @@ dependencies:
   package_info_plus: ^8.1.3   # reads versionCode / versionName at runtime
   http: ^1.3.0                 # downloads the APK file
   path_provider: ^2.1.5        # gets the temp downloads directory
+  permission_handler: ^11.3.1  # notification + install-unknown-apps prompts
   shared_preferences: ^2.3.3  # persists theme choice across restarts
 
 dev_dependencies:
