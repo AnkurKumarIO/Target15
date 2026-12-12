@@ -153,5 +153,28 @@ void main() {
       final afterRemove = await container.read(drRosterProvider.future);
       expect(afterRemove.tnpCoordinators.length, 1);
     });
+
+    test('DrDeptStudentsStats groups all 4 years and sorts each year naturally by roll number',
+        () {
+      final stats = DrDeptStudentsStats.fromRows(
+        DrRepository.devSampleDeptRows,
+      );
+
+      expect(stats.totalCount, 8);
+      expect(stats.studentsForYear(1).length, 3);
+      expect(stats.studentsForYear(2).length, 2);
+      expect(stats.studentsForYear(3).length, 2);
+      expect(stats.studentsForYear(4).length, 1);
+
+      expect(
+        stats.studentsForYear(1).map((s) => s.rollNo).toList(),
+        ['BT26CSE001', 'BT26CSE002', 'BT26CSE010'],
+      );
+      expect(stats.studentsForYear(1).first.fullName, 'Ananya Patil');
+      expect(
+        stats.studentsForYear(1).first.email,
+        'bt26cse001@students.vnit.ac.in',
+      );
+    });
   });
 }

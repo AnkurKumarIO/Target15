@@ -82,6 +82,21 @@ final drRosterProvider = FutureProvider<DrRosterData>((ref) async {
   return DrRosterData(classes: classes, members: members);
 });
 
+/// Total and year-wise (1st–4th year) students in the DR's department,
+/// sorted naturally by roll number.
+final drDeptStudentsStatsProvider =
+    FutureProvider<DrDeptStudentsStats>((ref) async {
+  final scope = await ref.watch(drScopeProvider.future);
+  if (scope == null) {
+    return const DrDeptStudentsStats(totalCount: 0, byYear: {});
+  }
+  final isDev = ref.watch(devModeProvider);
+  return ref.watch(drRepositoryProvider).getDepartmentStudentStatistics(
+        scope.departmentId,
+        isDev: isDev,
+      );
+});
+
 final drActionsProvider = Provider<DrActions>((ref) => DrActions(ref));
 
 class DrActions {

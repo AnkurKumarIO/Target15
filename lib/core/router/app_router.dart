@@ -29,6 +29,7 @@ import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
 import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
+import '../../features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
 import '../../features/roles/presentation/screens/role_picker_screen.dart';
@@ -159,8 +160,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           if (!hasMultiple) return AppRoutes.mainPage;
         }
 
-        // /dr/dashboard — Department Representatives (DR / ADR) only.
-        if (currentLoc == AppRoutes.drDashboard &&
+        // /dr/dashboard and /dr/student-stats — Department Representatives (DR / ADR) only.
+        if ((currentLoc == AppRoutes.drDashboard ||
+                currentLoc == AppRoutes.drStudentStats) &&
             !rolesState.isDeptCouncilLead) {
           return AppRoutes.mainPage;
         }
@@ -236,6 +238,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.drDashboard,
         builder: (context, state) => const DrDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.drStudentStats,
+        builder: (context, state) => const DeptStudentStatisticsScreen(),
       ),
       GoRoute(
         path: AppRoutes.crDashboard,

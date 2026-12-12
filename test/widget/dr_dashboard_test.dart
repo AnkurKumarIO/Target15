@@ -9,8 +9,10 @@ import 'package:college_buddy/features/communities/domain/group_post_model.dart'
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
+import 'package:college_buddy/features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_class_reps_tab.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_dashboard_screen.dart';
+import 'package:college_buddy/features/dr/presentation/screens/dr_overview_tab.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/profile/presentation/screens/profile_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -344,5 +346,77 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(createCalls, 1);
+  });
+
+  testWidgets(
+      'DR opens Department Student Statistics, sees total, year-wise counts & roll-sorted students',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.drDashboard,
+      routes: [
+        GoRoute(
+          path: AppRoutes.drDashboard,
+          builder: (_, __) => const DrDashboardScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.drStudentStats,
+          builder: (_, __) => const DeptStudentStatisticsScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Department Onboarding Adoption'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Department Student Statistics'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(DrOverviewTab),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Department Student Statistics'), findsOneWidget);
+
+    await tester.tap(find.text('Department Student Statistics'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeptStudentStatisticsScreen), findsOneWidget);
+    expect(find.text('Total Students in CSE'), findsOneWidget);
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('1st Year Students'), findsOneWidget);
+
+    // Year 1 natural roll order: BT26CSE001 < BT26CSE002 < BT26CSE010
+    expect(find.text('BT26CSE001'), findsOneWidget);
+    expect(find.text('Ananya Patil'), findsOneWidget);
+    expect(find.text('bt26cse001@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('BT26CSE002'), findsOneWidget);
+
+    final y1 = tester.getTopLeft(find.text('BT26CSE001')).dy;
+    final y2 = tester.getTopLeft(find.text('BT26CSE002')).dy;
+    expect(y1, lessThan(y2));
+
+    // Filter to 2nd Year and verify 2nd year students appear
+    await tester.tap(find.text('2nd Year (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2nd Year Students'), findsOneWidget);
+    expect(find.text('BT25CSE001'), findsOneWidget);
+    expect(find.text('Meera Nair'), findsOneWidget);
+    expect(find.text('bt25cse001@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('BT26CSE001'), findsNothing);
   });
 }

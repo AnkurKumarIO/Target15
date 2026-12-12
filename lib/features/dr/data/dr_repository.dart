@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/cr/data/cr_repository.dart';
 import 'package:college_buddy/features/profile/domain/class_model.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -274,5 +275,157 @@ class DrRepository {
         .from('department_council_members')
         .delete()
         .eq('id', assignmentId);
+  }
+
+  static const List<Map<String, dynamic>> devSampleDeptRows = [
+    // Year 1 (intentionally out of order to prove natural roll sort)
+    {
+      'id': 'dev-y1-10',
+      'full_name': 'Karan Joshi',
+      'email': 'bt26cse010@students.vnit.ac.in',
+      'roll_no': 'BT26CSE010',
+      'year': 1,
+      'class_id': 'cls-cse-1a',
+      'is_onboarded': true,
+      'classes': {'section': 'A'},
+    },
+    {
+      'id': 'dev-y1-1',
+      'full_name': 'Ananya Patil',
+      'email': 'bt26cse001@students.vnit.ac.in',
+      'roll_no': 'BT26CSE001',
+      'year': 1,
+      'class_id': 'cls-cse-1a',
+      'is_onboarded': true,
+      'classes': {'section': 'A'},
+    },
+    {
+      'id': 'dev-y1-2',
+      'full_name': 'Rohan Iyer',
+      'email': 'bt26cse002@students.vnit.ac.in',
+      'roll_no': 'BT26CSE002',
+      'year': 1,
+      'class_id': 'cls-cse-1b',
+      'is_onboarded': false,
+      'classes': {'section': 'B'},
+    },
+    // Year 2
+    {
+      'id': 'dev-y2-1',
+      'full_name': 'Meera Nair',
+      'email': 'bt25cse001@students.vnit.ac.in',
+      'roll_no': 'BT25CSE001',
+      'year': 2,
+      'class_id': 'cls-cse-2a',
+      'is_onboarded': true,
+      'classes': {'section': 'A'},
+    },
+    {
+      'id': 'dev-y2-2',
+      'full_name': 'Siddharth Rao',
+      'email': 'bt25cse004@students.vnit.ac.in',
+      'roll_no': 'BT25CSE004',
+      'year': 2,
+      'class_id': 'cls-cse-2a',
+      'is_onboarded': true,
+      'classes': {'section': 'A'},
+    },
+    // Year 3
+    {
+      'id': 'dev-y3-1',
+      'full_name': 'Aarav Sharma',
+      'email': 'bt24cse001@students.vnit.ac.in',
+      'roll_no': 'BT24CSE001',
+      'year': 3,
+      'class_id': 'cls-cse-3a',
+      'is_onboarded': true,
+      'classes': {'section': 'A'},
+    },
+    {
+      'id': 'dev-y3-2',
+      'full_name': 'Bhavna Deshmukh',
+      'email': 'bt24cse002@students.vnit.ac.in',
+      'roll_no': 'BT24CSE002',
+      'year': 3,
+      'class_id': 'cls-cse-3b',
+      'is_onboarded': true,
+      'classes': {'section': 'B'},
+    },
+    // Year 4
+    {
+      'id': 'dev-y4-1',
+      'full_name': 'Vikram Malhotra',
+      'email': 'bt23cse001@students.vnit.ac.in',
+      'roll_no': 'BT23CSE001',
+      'year': 4,
+      'class_id': 'cls-cse-4a',
+      'is_onboarded': true,
+      'classes': {'section': 'A'},
+    },
+  ];
+
+  /// Loads every student in [departmentId], grouped by year (1–4) and sorted
+  /// naturally by roll number within each year.
+  Future<DrDeptStudentsStats> getDepartmentStudentStatistics(
+    String departmentId, {
+    bool isDev = false,
+  }) async {
+    if (isDev) {
+      return DrDeptStudentsStats.fromRows(devSampleDeptRows);
+    }
+
+    final rows = await _supabase
+        .from('profiles')
+        .select(
+          'id, full_name, email, roll_no, year, class_id, is_onboarded, classes(section)',
+        )
+        .eq('department_id', departmentId);
+
+    return DrDeptStudentsStats.fromRows(
+      (rows as List<dynamic>).cast<Map<String, dynamic>>(),
+    );
+  }
+}
+
+class DrDeptStudentsStats {
+  const DrDeptStudentsStats({
+    required this.totalCount,
+    required this.byYear,
+    this.otherYearStudents = const [],
+  });
+
+  final int totalCount;
+  final Map<int, List<CrStudentEntry>> byYear;
+  final List<CrStudentEntry> otherYearStudents;
+
+  List<CrStudentEntry> studentsForYear(int year) =>
+      byYear[year] ?? const <CrStudentEntry>[];
+
+  factory DrDeptStudentsStats.fromRows(List<Map<String, dynamic>> rows) {
+    final grouped = <int, List<CrStudentEntry>>{
+      for (final y in DrRosterData.years) y: <CrStudentEntry>[],
+    };
+    final other = <CrStudentEntry>[];
+
+    for (final row in rows) {
+      final entry = CrStudentEntry.fromJson(row);
+      final yr = row['year'] as int?;
+      if (yr != null && grouped.containsKey(yr)) {
+        grouped[yr]!.add(entry);
+      } else {
+        other.add(entry);
+      }
+    }
+
+    for (final list in grouped.values) {
+      list.sort(CrStudentEntry.sortByRoll);
+    }
+    other.sort(CrStudentEntry.sortByRoll);
+
+    return DrDeptStudentsStats(
+      totalCount: rows.length,
+      byYear: grouped,
+      otherYearStudents: other,
+    );
   }
 }
