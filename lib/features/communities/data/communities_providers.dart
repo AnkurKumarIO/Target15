@@ -407,3 +407,19 @@ final clubMembersProvider =
       await ref.watch(communitiesRepositoryProvider).getClubMembers(clubId);
   return members;
 });
+
+/// Member count + follower count for a club. Used by the Manage Club stats card.
+final clubStatsProvider =
+    FutureProvider.family<({int members, int followers}), String>(
+        (ref, clubId) async {
+  if (ref.watch(devModeProvider)) {
+    final members = ref
+        .watch(devClubMembersProvider)
+        .where((m) => m.clubId == clubId)
+        .length;
+    // Dev followers: ACM has 2 seeded follows + a few extras for the add sheet.
+    const devFollowers = 5;
+    return (members: members, followers: devFollowers);
+  }
+  return ref.watch(communitiesRepositoryProvider).getClubStats(clubId);
+});

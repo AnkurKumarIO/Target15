@@ -91,6 +91,25 @@ class CommunitiesRepository {
     return resp.count;
   }
 
+  /// Returns count of followers of a club (from club_follows table).
+  Future<int> getClubFollowerCount(String clubId) async {
+    final resp = await _supabase
+        .from('club_follows')
+        .select()
+        .eq('club_id', clubId)
+        .count(CountOption.exact);
+    return resp.count;
+  }
+
+  /// Returns both counts in one round trip.
+  Future<({int members, int followers})> getClubStats(String clubId) async {
+    final results = await Future.wait([
+      getClubMemberCount(clubId),
+      getClubFollowerCount(clubId),
+    ]);
+    return (members: results[0], followers: results[1]);
+  }
+
   // --- Club member management (Club Head) ------------------------------------
 
   /// All members of a club with their profile info, heads first.

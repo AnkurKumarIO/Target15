@@ -240,27 +240,234 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
         error: (e, _) => ErrorView(message: e.toString()),
         data: (members) {
           if (members.isEmpty) {
-            return const EmptyView(
-              icon: Icons.groups_outlined,
-              title: 'No Members Yet',
-              subtitle:
-                  'Add students who follow this club to build your roster.',
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ClubStatsCard(clubId: widget.clubId),
+                const Expanded(
+                  child: EmptyView(
+                    icon: Icons.groups_outlined,
+                    title: 'No Members Yet',
+                    subtitle:
+                        'Add students who follow this club to build your roster.',
+                  ),
+                ),
+              ],
             );
           }
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            itemCount: members.length,
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _MemberTile(
-                member: members[i],
-                busy: _busy,
-                canManage: canManage,
-                onTap: () => _openMemberSheet(members[i], canManage),
-              ),
-            ),
+            itemCount: members.length + 1,
+            itemBuilder: (context, i) {
+              if (i == 0) return _ClubStatsCard(clubId: widget.clubId);
+              final member = members[i - 1];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _MemberTile(
+                  member: member,
+                  busy: _busy,
+                  canManage: canManage,
+                  onTap: () => _openMemberSheet(member, canManage),
+                ),
+              );
+            },
           );
         },
+      ),
+    );
+  }
+}
+
+// ── Club stats card ──────────────────────────────────────────────────────────
+
+class _ClubStatsCard extends ConsumerWidget {
+  const _ClubStatsCard({required this.clubId});
+  final String clubId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statsAsync = ref.watch(clubStatsProvider(clubId));
+    final membersAsync = ref.watch(clubMembersProvider(clubId));
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final cardColor = AppColors.adaptiveCard(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final colorScheme = theme.colorScheme;
+
+    // Derive breakdown counts from already-loaded roster (no extra request).
+    final roster = membersAsync.value ?? [];
+    final headCount = roster.where((m) => m.isHead).length;
+    final coreCount = roster.where((m) => m.isCoreMember).length;
+    final memberCount = roster.where((m) => !m.isHead && !m.isCoreMember).length;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Container(
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: Border.all(color: borderColor),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Club Overview',
+              style: AppTextStyles.titleSmall.copyWith(
+                color: AppColors.adaptiveTextPrimary(brightness),
+              ),
+            ),
+            const SizedBox(height: 14),
+            statsAsync.when(
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+              error: (e, _) => Text(
+                'Could not load stats',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.adaptiveTextMuted(brightness),
+                ),
+              ),
+              data: (stats) => Row(
+                children: [
+                  _StatPill(
+                    icon: Icons.people_alt_outlined,
+                    label: 'Members',
+                    value: stats.members,
+                    color: colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  _StatPill(
+                    icon: Icons.bookmark_outlined,
+                    label: 'Followers',
+                    value: stats.followers,
+                    color: const Color(0xFF7C6FF0),
+                  ),
+                ],
+              ),
+            ),
+            if (roster.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (headCount > 0)
+                    _RoleBreakdownChip(
+                      label: 'Head',
+                      count: headCount,
+                      brightness: brightness,
+                    ),
+                  if (coreCount > 0)
+                    _RoleBreakdownChip(
+                      label: 'Core',
+                      count: coreCount,
+                      brightness: brightness,
+                    ),
+                  if (memberCount > 0)
+                    _RoleBreakdownChip(
+                      label: 'Member',
+                      count: memberCount,
+                      brightness: brightness,
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final int value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    height: 1.1,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.adaptiveTextSecondary(brightness),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleBreakdownChip extends StatelessWidget {
+  const _RoleBreakdownChip({
+    required this.label,
+    required this.count,
+    required this.brightness,
+  });
+
+  final String label;
+  final int count;
+  final Brightness brightness;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveSurfaceVariant(brightness),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
+      ),
+      child: Text(
+        '$count $label${count == 1 ? '' : 's'}',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: AppColors.adaptiveTextSecondary(brightness),
+        ),
       ),
     );
   }
