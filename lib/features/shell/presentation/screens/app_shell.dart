@@ -47,8 +47,15 @@ class AppShell extends ConsumerWidget {
     ref.read(clubHeadViewModeProvider.notifier).state = true;
 
     if (clubIds.length == 1) {
-      // Single club — land on Clubs tab, manage card is visible there.
-      context.go(AppRoutes.clubs);
+      // Head → Clubs tab (manage card visible on the card).
+      // Core member → go straight to manage screen (they have no other
+      // club interface to browse first).
+      final isHead = rolesState?.isClubHeadOf(clubIds.first) ?? false;
+      if (isHead) {
+        context.go(AppRoutes.clubs);
+      } else {
+        context.go('/clubs/${clubIds.first}/manage');
+      }
       return;
     }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -92,6 +93,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final textMuted = AppColors.adaptiveTextMuted(brightness);
     final canManage = ref.watch(canManageClubProvider(club.id));
+    final isHead = ref.watch(isClubHeadProvider(club.id));
 
     return GestureDetector(
       onTap: () => context.push('/clubs/${club.id}'),
@@ -204,13 +206,17 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.manage_accounts_outlined,
+                                    isHead
+                                        ? Icons.manage_accounts_outlined
+                                        : Icons.group_add_outlined,
                                     size: 13,
                                     color: colorScheme.primary,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Your club — Manage',
+                                    isHead
+                                        ? 'Your club — Manage'
+                                        : 'Your club — Add Members',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,

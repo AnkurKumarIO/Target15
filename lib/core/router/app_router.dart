@@ -88,7 +88,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           // If club head view is already active (set by devLogin or the
           // login screen before the redirect fires), go straight to clubs.
-          if (ref.read(clubHeadViewModeProvider)) return AppRoutes.clubs;
+          // Core members go directly to manage; heads land on the clubs list.
+          if (ref.read(clubHeadViewModeProvider)) {
+            final rs = rolesState;
+            if (rs != null && !rs.isClubHeadAnywhere && rs.managedClubIds.isNotEmpty) {
+              return '/clubs/${rs.managedClubIds.first}/manage';
+            }
+            return AppRoutes.clubs;
+          }
           // Check if user holds multiple dashboard-worthy roles
           final hasMultiple = ref.read(hasMultipleDashboardsProvider);
           final chosenDashboard = ref.read(activeDashboardProvider);
