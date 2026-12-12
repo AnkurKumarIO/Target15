@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Exposes files in the app's external cache directory to the system installer.
-         The downloaded APK is saved here and served via FileProvider so Android 7+
-         can install it without requiring a world-readable file path. -->
-    <external-cache-path name="apk_downloads" path="." />
+    <!-- App-private internal cache dir: getTemporaryDirectory() on Flutter.
+         No storage permission required on any Android version. -->
+    <cache-path name="apk_downloads" path="." />
+    <!-- External cache dir fallback (kept for older builds) -->
+    <external-cache-path name="apk_downloads_ext" path="." />
 </paths>

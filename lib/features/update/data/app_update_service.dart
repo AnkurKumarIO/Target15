@@ -25,8 +25,6 @@ final downloadProgressProvider = StateProvider<double?>((ref) => null);
 
 // ── Service ───────────────────────────────────────────────────────────────────
 
-/// GitHub repository that owns the releases.
-/// Update this if the repo is ever renamed or transferred.
 const _githubRepo = 'AnkurKumarIO/Target15';
 
 class AppUpdateService {
@@ -54,34 +52,32 @@ class AppUpdateService {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final release = AppReleaseModel.fromGitHub(json);
 
-      // No APK asset attached — nothing to install
       if (release.apkUrl.isEmpty) return null;
-
-      // Up to date
       if (release.versionCode <= currentCode) return null;
 
       return release;
     } catch (_) {
-      // Network unavailable or parse error — silently skip the check
       return null;
     }
   }
 
-  /// Downloads the APK to the external cache directory and triggers the
-  /// Android system package installer. Reports progress via [onProgress].
-  ///
-  /// Throws if the download fails or the file cannot be opened.
+  /// Downloads the APK to the app's private cache dir (no storage permission
+  /// needed) and triggers the system installer via FileProvider URI.
   Future<void> downloadAndInstall(
     AppReleaseModel release, {
     required void Function(double progress) onProgress,
   }) async {
-    final dir = await getExternalCacheDirectories();
-    final saveDir = dir?.first ?? await getTemporaryDirectory();
-    final filePath =
-        '${saveDir.path}/college_buddy_${release.versionName}.apk';
+    // Always use getTemporaryDirectory() — this is the app's private cache
+    // (/data/data/<pkg>/cache). No MANAGE_EXTERNAL_STORAGE or READ/WRITE
+    // permission needed on any Android version.
+    final saveDir = await getTemporaryDirectory();
+    final filePath = '${saveDir.path}/college_buddy_update.apk';
     final file = File(filePath);
 
-    // Stream the download with progress
+    // Delete any stale partial download from a previous attempt
+    if (await file.exists()) await file.delete();
+
+    // Stream download with progress reporting
     final request = http.Request('GET', Uri.parse(release.apkUrl));
     final streamedResponse = await request.send();
 
@@ -103,7 +99,10 @@ class AppUpdateService {
     await sink.flush();
     await sink.close();
 
-    // Trigger the Android package installer via open_filex
+    // open_filex uses the FileProvider declared in AndroidManifest.xml to
+    // produce a content:// URI — required on Android 7+ (API 24+).
+    // No extra permissions are needed; REQUEST_INSTALL_PACKAGES in the
+    // manifest is sufficient.
     final result = await OpenFilex.open(
       filePath,
       type: 'application/vnd.android.package-archive',
