@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
@@ -15,9 +16,19 @@ Future<void> main() async {
   // Initialize Supabase Flutter Client
   await initSupabase();
 
+  // Load persisted theme preference before the first frame
+  final prefs = await SharedPreferences.getInstance();
+  final savedTheme = ThemeModeNotifier.load(prefs);
+
   runApp(
-    const ProviderScope(
-      child: CollegeBuddyApp(),
+    ProviderScope(
+      overrides: [
+        // Inject the persisted theme and the prefs instance into the notifier
+        themeModeProvider.overrideWith(
+          (ref) => ThemeModeNotifier(savedTheme, prefs),
+        ),
+      ],
+      child: const CollegeBuddyApp(),
     ),
   );
 }

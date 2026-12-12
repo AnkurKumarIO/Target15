@@ -31,6 +31,7 @@ import '../../features/roles/presentation/role_provider.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
+import '../../features/council/presentation/screens/council_adoption_screen.dart';
 import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
 import '../../features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
@@ -158,6 +159,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return rolesState.isAdmin
               ? AppRoutes.adminDashboard
               : AppRoutes.mainPage;
+        }
+
+        // /council/adoption — SC and admin only.
+        if (currentLoc == AppRoutes.councilAdoption &&
+            !rolesState.isCouncilMember && !rolesState.isAdmin) {
+          return AppRoutes.mainPage;
         }
 
         // /adoption — DR/ADR, CR, and admin only. SC does not track adoption.
@@ -291,6 +298,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.tnpFeed,
         builder: (context, state) => const TnpFeedScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.councilAdoption,
+        builder: (context, state) => const CouncilAdoptionScreen(),
       ),
       GoRoute(
         path: AppRoutes.sportsFeed,
