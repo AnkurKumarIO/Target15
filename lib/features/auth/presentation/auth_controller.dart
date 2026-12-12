@@ -19,19 +19,6 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
   final AuthRepository _repository;
   final Ref _ref;
 
-  // ─── Dev Login ───
-  Future<bool> devLogin({DevPreviewRole role = DevPreviewRole.student}) async {
-    state = const AsyncValue.loading();
-    try {
-      _repository.devLogin(role: role);
-      state = const AsyncValue.data(null);
-      return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      return false;
-    }
-  }
-
   // ─── Send magic link (sign up or sign in) ───
   Future<bool> sendMagicLink(String email, {bool createUser = true}) async {
     state = const AsyncValue.loading();

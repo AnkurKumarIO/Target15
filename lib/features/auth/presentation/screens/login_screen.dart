@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/env/app_env.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
-import '../../../roles/presentation/role_provider.dart';
-import '../../data/dev_auth_provider.dart';
 import '../auth_controller.dart';
 import '../widgets/role_login_form.dart';
 
@@ -81,64 +78,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       } else {
         _showErrorSnackBar('Failed to send sign-in link.');
       }
-    }
-  }
-
-  // ─── Dev Club Login ────────────────────────────────────────────────────────
-  Future<void> _handleDevClubHeadLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin(role: DevPreviewRole.clubHead);
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Logged in with Dev Club Head Account ($devClubHeadEmail)'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-      if (mounted) context.go(AppRoutes.clubs);
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev Club Head account.');
-    }
-  }
-
-  Future<void> _handleDevCoreMemberLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin(role: DevPreviewRole.clubCoreMember);
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Logged in as Dev Core Member'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-      if (mounted) context.go(AppRoutes.clubs);
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev Core Member account.');
-    }
-  }
-
-  Future<void> _handleDevSportsSecLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin(role: DevPreviewRole.sportsSecretary);
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Logged in with Dev Sports Sec Account ($devSportsSecEmail)',
-          ),
-          backgroundColor: AppColors.success,
-        ),
-      );
-      if (mounted) context.go(AppRoutes.academics);
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev Sports Sec account.');
     }
   }
 
@@ -349,42 +288,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     },
                   ),
                   const SizedBox(height: 28),
-
-                  // ── Club dev login ─────────────────────────────────────────
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevClubHeadLogin,
-                    icon: Icon(Icons.workspace_premium_outlined,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev Club Head Login ($devClubHeadEmail)',
-                      style: TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevCoreMemberLogin,
-                    icon: Icon(Icons.star_outline,
-                        size: 18, color: colorScheme.onSurface),
-                    label: const Text('Dev Core Member Login'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
 
                   // ── Admin / System login (hidden by default) ─────────────
                   const SizedBox(height: 32),

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/data/auth_repository.dart';
-import '../../features/auth/data/dev_auth_provider.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/create_password_screen.dart';
@@ -397,8 +396,6 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     _authSubscription = authStream.asBroadcastStream().listen(
           (dynamic _) => notifyListeners(),
         );
-    ref.listen<bool>(devModeProvider, (_, __) => notifyListeners());
-    ref.listen<DevPreviewRole>(devRoleProvider, (_, __) => notifyListeners());
     ref.listen<String?>(activeDashboardProvider, (_, __) => notifyListeners());
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,
