@@ -46,6 +46,7 @@ class CrStudentEntry {
     required this.fullName,
     required this.email,
     this.rollNo,
+    this.year,
     this.classId,
     this.section,
     this.isOnboarded = false,
@@ -55,6 +56,7 @@ class CrStudentEntry {
   final String fullName;
   final String email;
   final String? rollNo;
+  final int? year;
   final String? classId;
   final String? section;
   final bool isOnboarded;
@@ -70,6 +72,7 @@ class CrStudentEntry {
           : (email.isNotEmpty ? email.split('@').first : 'Student'),
       email: email,
       rollNo: (json['roll_no'] as String?)?.trim(),
+      year: json['year'] as int?,
       classId: json['class_id'] as String?,
       section: (classMap?['section'] as String?)?.trim(),
       isOnboarded: (json['is_onboarded'] as bool?) ?? false,

@@ -84,6 +84,110 @@ class DrMemberAssignment {
   }
 }
 
+/// Normalizes a department council post name into a canonical case-insensitive
+/// key (e.g. `"Cultural Secretary"` and `"cultural secretary"` both become
+/// `'cultural_secretary'`). Well-known posts map to their standard DB slugs.
+String canonicalDeptPostKey(String rawPost) {
+  final cleaned = rawPost
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s_]+'), '_');
+  if (cleaned.isEmpty) return '';
+
+  switch (cleaned) {
+    case 'dr':
+    case 'department_representative':
+    case 'dept_rep':
+      return 'dr';
+    case 'adr':
+    case 'additional_department_representative':
+    case 'additional_dept_rep':
+      return 'adr';
+    case 'cr':
+    case 'class_rep':
+    case 'class_representative':
+      return 'cr';
+    case 'acr':
+    case 'assistant_class_rep':
+    case 'assistant_class_representative':
+      return 'acr';
+    case 'tnp':
+    case 'tnp_rep':
+    case 'tnp_secretary':
+    case 'tnp_secratary':
+    case 'tnp_coordinator':
+    case 'tnp_representative':
+      return 'tnp_rep';
+    case 'sports':
+    case 'sports_sec':
+    case 'sports_secretary':
+      return 'sports_secretary';
+    case 'tech_sec':
+    case 'tech_secretary':
+    case 'technical_sec':
+    case 'technical_secretary':
+    case 'technical_secratary':
+      return 'technical_secretary';
+    default:
+      return cleaned;
+  }
+}
+
+/// Resolves a custom post input to a canonical post key, reusing any existing
+/// matching key in [existingPosts] case-insensitively.
+String resolveCustomDeptPostKey(
+  String rawPost, {
+  Iterable<String> existingPosts = const [],
+}) {
+  final canonical = canonicalDeptPostKey(rawPost);
+  if (canonical.isEmpty) return '';
+  for (final existing in existingPosts) {
+    if (canonicalDeptPostKey(existing) == canonical) {
+      return existing;
+    }
+  }
+  return canonical;
+}
+
+/// Formats any department council post slug or custom name for display.
+String formatDeptPostLabel(String post) {
+  switch (canonicalDeptPostKey(post)) {
+    case 'dr':
+      return 'DR';
+    case 'adr':
+      return 'ADR';
+    case 'cr':
+      return 'CR';
+    case 'acr':
+      return 'ACR';
+    case 'tnp_rep':
+      return 'TnP Secretary';
+    case 'sports_secretary':
+      return 'Sports Secretary';
+    case 'technical_secretary':
+      return 'Technical Secretary';
+    default:
+      return post
+          .trim()
+          .split(RegExp(r'[\s_]+'))
+          .where((w) => w.isNotEmpty)
+          .map((w) => '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+          .join(' ');
+  }
+}
+
+class DrCustomPostGroup {
+  const DrCustomPostGroup({
+    required this.postKey,
+    required this.displayLabel,
+    required this.members,
+  });
+
+  final String postKey;
+  final String displayLabel;
+  final List<DrMemberAssignment> members;
+}
+
 class DrRosterData {
   const DrRosterData({
     required this.classes,
@@ -99,25 +203,77 @@ class DrRosterData {
   static const int maxSportsSecretaries = 2;
   static const List<int> years = [1, 2, 3, 4];
 
+  static const Set<String> _builtInPostKeys = {
+    'dr',
+    'adr',
+    'cr',
+    'acr',
+    'tnp_rep',
+    'sports_secretary',
+    'technical_secretary',
+  };
+
   List<ClassModel> classesForYear(int year) =>
       classes.where((c) => c.year == year).toList();
 
   List<DrMemberAssignment> crsForYear(int year) => members
-      .where((m) => m.post == 'cr' && m.effectiveYear == year)
+      .where(
+        (m) => canonicalDeptPostKey(m.post) == 'cr' && m.effectiveYear == year,
+      )
       .toList();
 
   List<DrMemberAssignment> acrsForYear(int year) => members
-      .where((m) => m.post == 'acr' && m.effectiveYear == year)
+      .where(
+        (m) => canonicalDeptPostKey(m.post) == 'acr' && m.effectiveYear == year,
+      )
       .toList();
 
-  List<DrMemberAssignment> get tnpCoordinators =>
-      members.where((m) => m.post == 'tnp_rep').toList();
+  List<DrMemberAssignment> membersForPost(String postKey) {
+    final canonical = canonicalDeptPostKey(postKey);
+    return members
+        .where((m) => canonicalDeptPostKey(m.post) == canonical)
+        .toList();
+  }
+
+  List<DrMemberAssignment> get adrs => membersForPost('adr');
+
+  List<DrMemberAssignment> get tnpCoordinators => membersForPost('tnp_rep');
 
   List<DrMemberAssignment> get sportsSecretaries =>
-      members.where((m) => m.post == 'sports_secretary').toList();
+      membersForPost('sports_secretary');
+
+  List<DrMemberAssignment> get technicalSecretaries =>
+      membersForPost('technical_secretary');
+
+  List<DrCustomPostGroup> get customPostGroups {
+    final grouped = <String, List<DrMemberAssignment>>{};
+    for (final m in members) {
+      final key = canonicalDeptPostKey(m.post);
+      if (_builtInPostKeys.contains(key) || key.isEmpty) continue;
+      grouped.putIfAbsent(key, () => <DrMemberAssignment>[]).add(m);
+    }
+
+    final result = grouped.entries.map((entry) {
+      return DrCustomPostGroup(
+        postKey: entry.key,
+        displayLabel: formatDeptPostLabel(entry.value.first.post),
+        members: entry.value,
+      );
+    }).toList();
+
+    result.sort(
+      (a, b) => a.displayLabel
+          .toLowerCase()
+          .compareTo(b.displayLabel.toLowerCase()),
+    );
+    return result;
+  }
 
   int get totalClassRepsAssigned =>
-      years.fold<int>(0, (sum, y) => sum + crsForYear(y).length + acrsForYear(y).length);
+      members.where((m) {
+        final key = canonicalDeptPostKey(m.post);
+        return key == 'cr' || key == 'acr';
+      }).length;
 }
 
 class DrRepository {
@@ -400,6 +556,11 @@ class DrDeptStudentsStats {
 
   List<CrStudentEntry> studentsForYear(int year) =>
       byYear[year] ?? const <CrStudentEntry>[];
+
+  List<CrStudentEntry> get allStudents => [
+        for (final y in DrRosterData.years) ...studentsForYear(y),
+        ...otherYearStudents,
+      ];
 
   factory DrDeptStudentsStats.fromRows(List<Map<String, dynamic>> rows) {
     final grouped = <int, List<CrStudentEntry>>{

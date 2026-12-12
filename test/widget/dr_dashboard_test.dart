@@ -10,9 +10,10 @@ import 'package:college_buddy/features/communities/presentation/screens/academic
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dept_student_statistics_screen.dart';
-import 'package:college_buddy/features/dr/presentation/screens/dr_class_reps_tab.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_dashboard_screen.dart';
+import 'package:college_buddy/features/dr/presentation/screens/dr_department_council_tab.dart';
 import 'package:college_buddy/features/dr/presentation/screens/dr_overview_tab.dart';
+import 'package:college_buddy/features/dr/presentation/widgets/add_dept_post_sheet.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/profile/presentation/screens/profile_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -77,7 +78,7 @@ void main() {
   }
 
   testWidgets(
-      'DrDashboardScreen shows Overview, 4-year CR/ACR slots, TnP(3) & Sports(2) slots',
+      'DrDashboardScreen has Overview, Department Council with slidedowns, and Dept Notices',
       (tester) async {
     final container = createDrContainer();
     addTearDown(container.dispose);
@@ -90,16 +91,55 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Overview tab
+    // Overview tab & removed legacy tabs
     expect(find.text('DR Dashboard'), findsOneWidget);
     expect(find.byType(StudentViewButton), findsOneWidget);
     expect(find.text('Post Department Notice'), findsOneWidget);
-    expect(find.text('1 / 16'), findsOneWidget);
-    expect(find.text('1 / 3'), findsOneWidget);
-    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('Department Council'), findsOneWidget);
+    expect(find.text('CRs & ACRs'), findsNothing);
+    expect(find.text('TnP & Sports'), findsNothing);
 
-    // Tab 2: CRs & ACRs across all 4 years
-    await tester.tap(find.text('CRs & ACRs'));
+    // Tab 2: Department Council with slidedowns
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Department Council'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DrDepartmentCouncilTab), findsOneWidget);
+    expect(find.text('Add Post'), findsOneWidget);
+    expect(find.text('CR / ACR'), findsOneWidget);
+    expect(find.text('TnP Secretary'), findsOneWidget);
+    expect(find.text('Sports Secretary'), findsOneWidget);
+    expect(find.text('ADR'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Technical Secretary'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(DrDepartmentCouncilTab),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Technical Secretary'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('CR / ACR'),
+      -150,
+      scrollable: find
+          .descendant(
+            of: find.byType(DrDepartmentCouncilTab),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+
+    // Expand CR / ACR slidedown -> sees all 4 years inside
+    await tester.tap(find.text('CR / ACR'));
     await tester.pumpAndSettle();
 
     expect(find.text('1st Year'), findsOneWidget);
@@ -111,42 +151,174 @@ void main() {
       200,
       scrollable: find
           .descendant(
-            of: find.byType(DrClassRepsTab),
+            of: find.byType(DrDepartmentCouncilTab),
             matching: find.byType(Scrollable),
           )
           .first,
     );
     expect(find.text('4th Year'), findsOneWidget);
 
-    // Tab 3: TnP & Sports (3 TnP + 2 Sports slots) and appoint a TnP coordinator
-    await tester.tap(
-      find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('TnP & Sports'),
+    // Collapse CR / ACR so slidedowns below are easy to inspect
+    await tester.scrollUntilVisible(
+      find.text('CR / ACR'),
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(DrDepartmentCouncilTab),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('CR / ACR'));
+    await tester.pumpAndSettle();
+
+    // Expand TnP Secretary slidedown -> flat list (not yearwise)
+    await tester.tap(find.text('TnP Secretary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bhavna Deshmukh'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Add Post filters CR/ACR candidates by selected year and maps Others case-insensitively',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: DrDashboardScreen()),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('TnP Coordinators'), findsOneWidget);
-    expect(find.text('Sports Secretaries'), findsOneWidget);
-    expect(find.text('TnP 1'), findsOneWidget);
-    expect(find.text('TnP 2'), findsOneWidget);
-    expect(find.text('TnP 3'), findsOneWidget);
-    expect(find.text('Sports 1'), findsOneWidget);
-    expect(find.text('Sports 2'), findsOneWidget);
-
-    // Tap Appoint for TnP 2 (first "Appoint" button in TnP card)
-    await tester.tap(find.text('Appoint').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Department Council'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Search and select Kiran Deshpande
-    await tester.enterText(find.byType(TextField), 'Kiran');
+    // Open Add Post sheet
+    await tester.tap(find.text('Add Post'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kiran Deshpande'));
+    expect(find.byType(AddDeptPostSheet), findsOneWidget);
+
+    // Verify all 7 post options exist in Post dropdown
+    await tester.tap(find.text('Select a post'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'CR',
+      'ACR',
+      'ADR',
+      'TnP Secretary',
+      'Sports Secretary',
+      'Technical Secretary',
+      'Others',
+    ]) {
+      expect(find.text(label).last, findsOneWidget);
+    }
+
+    // Pick CR -> Year mandatory, candidate prompts to select year first
+    await tester.tap(find.text('CR').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Year *'), findsOneWidget);
+    expect(find.text('Section (Optional)'), findsOneWidget);
+    expect(find.text('Select a year first'), findsOneWidget);
+
+    // Select 1st Year -> Candidate dropdown shows ONLY 1st Year students
+    await tester.tap(find.text('Select academic year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1st Year').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Kiran Deshpande'), findsOneWidget);
-    expect(find.text('2 / 3'), findsOneWidget);
+    await tester.tap(find.text('Select student'));
+    await tester.pumpAndSettle();
+    // 1st Year students are present; 2nd year Meera Nair is excluded
+    expect(find.textContaining('Ananya Patil').last, findsOneWidget);
+    expect(find.textContaining('Meera Nair'), findsNothing);
+
+    await tester.tap(find.textContaining('Ananya Patil').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Save Position'));
+    await tester.tap(find.text('Save Position'));
+    await tester.pumpAndSettle();
+
+    // Open Add Post -> Others ('Cultural Secretary') with optional Year/Section
+    await tester.tap(find.text('Add Post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select a post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Others').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Post Name *'), findsOneWidget);
+    expect(find.text('Year (Optional)'), findsOneWidget);
+    expect(find.text('Section (Optional)'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'e.g. Cultural Secretary'),
+      'Cultural Secretary',
+    );
+    await tester.tap(find.text('Select student'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Meera Nair').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Save Position'));
+    await tester.tap(find.text('Save Position'));
+    await tester.pumpAndSettle();
+
+    // Open Add Post -> Others again with different casing ('cultural secretary')
+    await tester.tap(find.text('Add Post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select a post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Others').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'e.g. Cultural Secretary'),
+      'cultural secretary',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Maps to existing post: Cultural Secretary'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Select student'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Karan Joshi').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Save Position'));
+    await tester.tap(find.text('Save Position'));
+    await tester.pumpAndSettle();
+
+    // Scroll past the bottom DevRoleSwitcher bar so Cultural Secretary is tappable
+    final councilScrollable = find
+        .descendant(
+          of: find.byType(DrDepartmentCouncilTab),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Cultural Secretary'),
+      200,
+      scrollable: councilScrollable,
+    );
+    await tester.drag(councilScrollable, const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(find.text('Cultural Secretary'), findsOneWidget);
+    await tester.tap(find.text('Cultural Secretary'));
+    await tester.pumpAndSettle();
+    await tester.drag(councilScrollable, const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(find.text('Meera Nair'), findsOneWidget);
+    expect(find.text('Karan Joshi'), findsOneWidget);
   });
 
   testWidgets(

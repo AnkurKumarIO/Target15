@@ -112,6 +112,8 @@ class DrActions {
     int? targetYear,
     String? replaceAssignmentId,
   }) async {
+    final normalizedPost = canonicalDeptPostKey(post);
+    final isLeadPost = normalizedPost == 'dr' || normalizedPost == 'adr';
     final isDev = _ref.read(devModeProvider);
     if (isDev) {
       _ref.read(devDrMembersProvider.notifier).update((list) {
@@ -120,7 +122,7 @@ class DrActions {
             .where(
               (m) => !(m.departmentId == departmentId &&
                   m.userId == profile.id &&
-                  m.post == post),
+                  canonicalDeptPostKey(m.post) == normalizedPost),
             )
             .toList();
         next.add(
@@ -136,6 +138,8 @@ class DrActions {
             classYear: assignedClass?.year ?? targetYear,
             classSection: assignedClass?.section,
             profileYear: profile.year ?? targetYear,
+            canPost: true,
+            canManageMembers: isLeadPost,
           ),
         );
         return next;
@@ -145,19 +149,18 @@ class DrActions {
     }
 
     // Determine permissions for the post being assigned:
+    //   • DR / ADR   — can post to department feed & manage council members
     //   • CR / ACR   — can post to their class feed, cannot manage members
     //   • TNP Rep    — can post to the TNP channel, cannot manage members
     //   • Sports Sec — can post to the Sports channel, cannot manage members
-    // These defaults mirror what the app enforces via canPostClassProvider /
-    // canPostTnpProvider / canPostSportsProvider, so they stay in sync with
-    // the client-side permission checks.
+    //   • Tech / Other dept council posts — canPost = true, cannot manage
     await _ref.read(drRepositoryProvider).assignMember(
           departmentId: departmentId,
           userId: profile.id,
           post: post,
           classId: assignedClass?.id,
           canPost: true,
-          canManageMembers: false,
+          canManageMembers: isLeadPost,
           replaceAssignmentId: replaceAssignmentId,
         );
     _ref.invalidate(drRosterProvider);

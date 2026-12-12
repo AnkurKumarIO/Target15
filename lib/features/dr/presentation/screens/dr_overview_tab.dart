@@ -81,7 +81,7 @@ class DrOverviewTab extends ConsumerWidget {
                       ),
                       AppSpacing.gapH4,
                       Text(
-                        '${scope.departmentCode} Department Council · Appoint CRs, ACRs, TnP & Sports and publish branch notices',
+                        '${scope.departmentCode} Department Council · Manage council posts and publish branch notices',
                         style: AppTextStyles.bodySmall.copyWith(
                           color: AppColors.adaptiveTextSecondary(brightness),
                         ),
@@ -101,7 +101,7 @@ class DrOverviewTab extends ConsumerWidget {
                 child: _KpiTile(
                   icon: Icons.how_to_reg_outlined,
                   accentColor: infoColor,
-                  value: rosterAsync.isLoading ? '...' : '$crCount / 16',
+                  value: rosterAsync.isLoading ? '...' : '$crCount',
                   label: 'CRs & ACRs (Y1–4)',
                   onTap: () => onSwitchTab(1),
                 ),
@@ -111,9 +111,9 @@ class DrOverviewTab extends ConsumerWidget {
                 child: _KpiTile(
                   icon: Icons.work_outline,
                   accentColor: warningColor,
-                  value: rosterAsync.isLoading ? '...' : '$tnpCount / 3',
-                  label: 'TnP Coordinators',
-                  onTap: () => onSwitchTab(2),
+                  value: rosterAsync.isLoading ? '...' : '$tnpCount',
+                  label: 'TnP Secretaries',
+                  onTap: () => onSwitchTab(1),
                 ),
               ),
             ],
@@ -125,9 +125,9 @@ class DrOverviewTab extends ConsumerWidget {
                 child: _KpiTile(
                   icon: Icons.sports_outlined,
                   accentColor: successColor,
-                  value: rosterAsync.isLoading ? '...' : '$sportsCount / 2',
+                  value: rosterAsync.isLoading ? '...' : '$sportsCount',
                   label: 'Sports Secretaries',
-                  onTap: () => onSwitchTab(2),
+                  onTap: () => onSwitchTab(1),
                 ),
               ),
               AppSpacing.gapW12,
@@ -137,7 +137,7 @@ class DrOverviewTab extends ConsumerWidget {
                   accentColor: primaryColor,
                   value: postsAsync.isLoading ? '...' : '$noticesCount',
                   label: 'Dept Notices',
-                  onTap: () => onSwitchTab(3),
+                  onTap: () => onSwitchTab(2),
                 ),
               ),
             ],
@@ -167,19 +167,12 @@ class DrOverviewTab extends ConsumerWidget {
 
           // Quick Actions
           _QuickNavCard(
-            icon: Icons.groups_outlined,
-            accentColor: infoColor,
-            title: 'Manage CRs & ACRs (Years 1–4)',
-            subtitle: 'Appoint up to 2 CRs and 2 ACRs per year',
-            onTap: () => onSwitchTab(1),
-          ),
-          AppSpacing.gapH8,
-          _QuickNavCard(
             icon: Icons.badge_outlined,
-            accentColor: warningColor,
-            title: 'Manage TnP & Sports Team',
-            subtitle: 'Appoint 3 TnP Coordinators and 2 Sports Secretaries',
-            onTap: () => onSwitchTab(2),
+            accentColor: infoColor,
+            title: 'Manage Department Council',
+            subtitle:
+                'CRs, ACRs, ADR, TnP, Sports, Technical & custom posts',
+            onTap: () => onSwitchTab(1),
           ),
           AppSpacing.gapH8,
           _QuickNavCard(

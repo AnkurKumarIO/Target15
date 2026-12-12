@@ -176,5 +176,126 @@ void main() {
         'bt26cse001@students.vnit.ac.in',
       );
     });
+
+    test('case-insensitive post normalization maps identical custom posts together',
+        () {
+      expect(canonicalDeptPostKey('Cultural Secretary'), 'cultural_secretary');
+      expect(canonicalDeptPostKey('cultural   secretary'), 'cultural_secretary');
+      expect(canonicalDeptPostKey('CULTURAL_SECRETARY'), 'cultural_secretary');
+      expect(canonicalDeptPostKey('TnP Secretary'), 'tnp_rep');
+      expect(canonicalDeptPostKey('Technical Secretary'), 'technical_secretary');
+
+      expect(
+        resolveCustomDeptPostKey(
+          'cultural secretary',
+          existingPosts: const ['Cultural Secretary'],
+        ),
+        'Cultural Secretary',
+      );
+
+      expect(
+        resolveCustomDeptPostKey(
+          'Cultural Secretary',
+          existingPosts: const ['tnp_rep'],
+        ),
+        'cultural_secretary',
+      );
+    });
+
+    test('DrRosterData groups custom posts case-insensitively and exposes ADR/Tech',
+        () {
+      const roster = DrRosterData(
+        classes: [],
+        members: [
+          DrMemberAssignment(
+            id: 'm1',
+            departmentId: 'dept-cse',
+            userId: 'u1',
+            post: 'adr',
+            fullName: 'ADR One',
+            rollNo: 'BT23CSE001',
+            email: 'u1@students.vnit.ac.in',
+          ),
+          DrMemberAssignment(
+            id: 'm2',
+            departmentId: 'dept-cse',
+            userId: 'u2',
+            post: 'technical_secretary',
+            fullName: 'Tech One',
+            rollNo: 'BT24CSE002',
+            email: 'u2@students.vnit.ac.in',
+          ),
+          DrMemberAssignment(
+            id: 'm3',
+            departmentId: 'dept-cse',
+            userId: 'u3',
+            post: 'Cultural Secretary',
+            fullName: 'Cult One',
+            rollNo: 'BT24CSE003',
+            email: 'u3@students.vnit.ac.in',
+          ),
+          DrMemberAssignment(
+            id: 'm4',
+            departmentId: 'dept-cse',
+            userId: 'u4',
+            post: 'cultural_secretary',
+            fullName: 'Cult Two',
+            rollNo: 'BT25CSE004',
+            email: 'u4@students.vnit.ac.in',
+          ),
+        ],
+      );
+
+      expect(roster.adrs.length, 1);
+      expect(roster.technicalSecretaries.length, 1);
+      expect(roster.customPostGroups.length, 1);
+      expect(roster.customPostGroups.first.displayLabel, 'Cultural Secretary');
+      expect(roster.customPostGroups.first.members.length, 2);
+    });
+
+    test('appointMember sets canManageMembers only for DR and ADR', () async {
+      final mockSupabase = _MockSupabaseClient();
+      final mockAuth = _MockGoTrueClient();
+      when(() => mockSupabase.auth).thenReturn(mockAuth);
+      when(() => mockAuth.currentUser).thenReturn(null);
+      when(() => mockAuth.onAuthStateChange).thenAnswer(
+        (_) => const Stream<AuthState>.empty(),
+      );
+
+      final container = ProviderContainer(
+        overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
+      );
+      addTearDown(container.dispose);
+
+      container.read(devModeProvider.notifier).loginAsDev();
+      container.read(devRoleProvider.notifier).setRole(DevPreviewRole.dr);
+
+      const candidate = ProfileModel(
+        id: 'stu-adr-1',
+        email: 'bt24cse099@students.vnit.ac.in',
+        fullName: 'Nikhil Rao',
+        rollNo: 'BT24CSE099',
+        departmentId: 'dept-cse',
+        year: 3,
+      );
+
+      await container.read(drActionsProvider).appointMember(
+            departmentId: 'dept-cse',
+            profile: candidate,
+            post: 'adr',
+          );
+      await container.read(drActionsProvider).appointMember(
+            departmentId: 'dept-cse',
+            profile: candidate,
+            post: 'cultural_secretary',
+          );
+
+      final roster = await container.read(drRosterProvider.future);
+      expect(roster.adrs.single.canManageMembers, isTrue);
+      expect(
+        roster.customPostGroups.single.members.single.canManageMembers,
+        isFalse,
+      );
+    });
   });
 }

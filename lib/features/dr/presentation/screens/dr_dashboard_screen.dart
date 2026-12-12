@@ -15,8 +15,7 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/dr_providers.dart';
-import 'dr_class_reps_tab.dart';
-import 'dr_coordinators_tab.dart';
+import 'dr_department_council_tab.dart';
 import 'dr_overview_tab.dart';
 
 /// Department Representative (DR / ADR) management dashboard, modeled after the
@@ -34,14 +33,12 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
 
   static const _tabLabels = [
     'Overview',
-    'CRs & ACRs',
-    'TnP & Sports',
+    'Department Council',
     'Dept Notices',
   ];
 
   static const _tabIcons = [
     Icons.dashboard_outlined,
-    Icons.how_to_reg_outlined,
     Icons.groups_outlined,
     Icons.campaign_outlined,
   ];
@@ -218,8 +215,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                   scope: scope,
                   onSwitchTab: (idx) => _tabs.animateTo(idx),
                 ),
-                DrClassRepsTab(scope: scope),
-                DrCoordinatorsTab(scope: scope),
+                DrDepartmentCouncilTab(scope: scope),
                 GroupFeed(
                   postsAsync: deptPostsAsync,
                   canPost: !isStudentView && scope.canPost,

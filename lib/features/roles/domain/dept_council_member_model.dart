@@ -55,10 +55,11 @@ class DeptCouncilMemberModel {
   bool get isClassLead     => isCr || isAcr;
   bool get isTnpRep        => post == 'tnp_rep';
   bool get isSportsSec     => post == 'sports_secretary';
+  bool get isTechSec       => post == 'technical_secretary';
 
   /// Human-readable label for display in the UI.
   String get displayPost {
-    switch (post) {
+    switch (post.trim().toLowerCase()) {
       case 'dr':
         return 'Department Representative (DR)';
       case 'adr':
@@ -71,11 +72,15 @@ class DeptCouncilMemberModel {
         return 'TNP Representative';
       case 'sports_secretary':
         return 'Sports Secretary';
+      case 'technical_secretary':
+        return 'Technical Secretary';
       default:
         // Capitalise first letter of each word for custom posts
         return post
-            .split('_')
-            .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+            .trim()
+            .split(RegExp(r'[\s_]+'))
+            .where((w) => w.isNotEmpty)
+            .map((w) => '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
             .join(' ');
     }
   }
