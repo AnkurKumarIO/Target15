@@ -78,8 +78,8 @@ void main() {
               fullName: 'Devika Nair',
               email: 'bt25cse010@students.vnit.ac.in',
               rollNo: 'BT25CSE010',
-              classId: 'cls-cse-3b',
-              section: 'B',
+              classId: 'cls-cse-3a',
+              section: 'A',
             ),
           ],
         ),
@@ -115,13 +115,26 @@ void main() {
     expect(find.text('Aarav Sharma'), findsOneWidget);
     expect(find.text('bt25cse001@students.vnit.ac.in'), findsOneWidget);
     expect(find.text('BT25CSE002'), findsOneWidget);
-    expect(find.text('BT25CSE010'), findsOneWidget);
 
     final y1 = tester.getTopLeft(find.text('BT25CSE001')).dy;
     final y2 = tester.getTopLeft(find.text('BT25CSE002')).dy;
-    final y10 = tester.getTopLeft(find.text('BT25CSE010')).dy;
     expect(y1, lessThan(y2));
-    expect(y2, lessThan(y10));
+
+    await tester.scrollUntilVisible(
+      find.text('BT25CSE010'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(DeptYearStudentsBody),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('BT25CSE010'), findsOneWidget);
+    final y2After = tester.getTopLeft(find.text('BT25CSE002')).dy;
+    final y10 = tester.getTopLeft(find.text('BT25CSE010')).dy;
+    expect(y2After, lessThan(y10));
   });
 
   testWidgets('ProfileScreen shows Student Mode toggle for CR and switches privileges',
@@ -255,9 +268,13 @@ void main() {
     expect(created.first.body, contains('DSA Lecture'));
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: GroupPostCard(post: created.first),
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          key: const ValueKey('group_post_card_test'),
+          home: Scaffold(
+            body: GroupPostCard(post: created.first),
+          ),
         ),
       ),
     );

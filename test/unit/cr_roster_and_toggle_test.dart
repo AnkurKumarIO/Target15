@@ -1,5 +1,4 @@
 import 'package:college_buddy/core/supabase/supabase_client.dart';
-import 'package:college_buddy/features/auth/data/auth_repository.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/domain/post_schedule_formatter.dart';
 import 'package:college_buddy/features/cr/data/cr_repository.dart';
@@ -128,37 +127,6 @@ void main() {
       // Disable Student Mode -> CR powers return
       container.read(studentViewModeProvider.notifier).state = false;
       expect(container.read(effectiveUserRolesProvider).value!.isCr, isTrue);
-    });
-
-    test('signing in with Dev CR credentials sets DevPreviewRole.cr synchronously',
-        () async {
-      final mockSupabase = _MockSupabaseClient();
-      final mockAuth = _MockGoTrueClient();
-      when(() => mockSupabase.auth).thenReturn(mockAuth);
-      when(() => mockAuth.currentUser).thenReturn(null);
-      when(() => mockAuth.onAuthStateChange).thenAnswer(
-        (_) => const Stream<AuthState>.empty(),
-      );
-      when(() => mockAuth.signOut()).thenAnswer((_) async {});
-
-      final container = ProviderContainer(
-        overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
-      );
-      addTearDown(container.dispose);
-
-      final repo = container.read(authRepositoryProvider);
-      await repo.signInWithPassword(
-        email: devCrEmail,
-        password: devCrPassword,
-      );
-
-      expect(container.read(devModeProvider), isTrue);
-      expect(container.read(devRoleProvider), DevPreviewRole.cr);
-      expect(container.read(effectiveUserRolesProvider).value?.isCr, isTrue);
-
-      await repo.signOut();
-      expect(container.read(devModeProvider), isFalse);
-      expect(container.read(devRoleProvider), DevPreviewRole.student);
     });
   });
 }

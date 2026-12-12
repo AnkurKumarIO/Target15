@@ -102,23 +102,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  Future<void> _handleDevCrLogin() async {
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .devLogin(role: DevPreviewRole.cr);
-
-    if (mounted && success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Logged in with Dev CR Account ($devCrEmail)'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } else if (mounted) {
-      _showErrorSnackBar('Failed to log in with dev CR account.');
-    }
-  }
-
   Future<void> _handleDevClubHeadLogin() async {
     final success = await ref
         .read(authControllerProvider.notifier)
@@ -368,25 +351,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       'Dev Login (Test Account)',
                       style:
                           TextStyle(color: colorScheme.onSurface),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.onSurface,
-                      side: BorderSide(color: borderColor),
-                      backgroundColor: colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapH8,
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : _handleDevCrLogin,
-                    icon: Icon(Icons.assignment_ind_outlined,
-                        size: 18, color: colorScheme.onSurface),
-                    label: Text(
-                      'Dev CR Login ($devCrEmail)',
-                      style: TextStyle(color: colorScheme.onSurface),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: colorScheme.onSurface,

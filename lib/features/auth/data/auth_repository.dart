@@ -75,18 +75,11 @@ class AuthRepository {
     bool validateStudentDomain = true,
   }) async {
     // Check if dev credentials were used (Student sign-in only)
-    if (validateStudentDomain) {
-      final cleanEmail = email.trim().toLowerCase();
-      if (cleanEmail == devUserEmail.toLowerCase() &&
-          password == devUserPassword) {
-        devLogin(role: DevPreviewRole.student);
-        return null;
-      }
-      if (cleanEmail == devCrEmail.toLowerCase() &&
-          password == devCrPassword) {
-        devLogin(role: DevPreviewRole.cr);
-        return null;
-      }
+    if (validateStudentDomain &&
+        email.trim().toLowerCase() == devUserEmail.toLowerCase() &&
+        password == devUserPassword) {
+      devLogin(role: DevPreviewRole.student);
+      return null;
     }
 
     if (validateStudentDomain) {
