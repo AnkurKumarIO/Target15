@@ -375,7 +375,7 @@ class AppShell extends ConsumerWidget {
               child: TextButton.icon(
                 onPressed: () {
                   ref.read(studentViewModeProvider.notifier).state = false;
-                  context.go(AppRoutes.sports);
+                  context.push(AppRoutes.sportsFeed);
                 },
                 icon: Icon(Icons.sports_outlined,
                     size: 15, color: colorScheme.primary),

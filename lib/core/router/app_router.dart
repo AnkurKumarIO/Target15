@@ -13,6 +13,7 @@ import '../../features/communities/presentation/screens/manage_club_screen.dart'
 import '../../features/communities/presentation/screens/academics_screen.dart';
 import '../../features/communities/presentation/screens/sports_screen.dart';
 import '../../features/communities/presentation/screens/tnp_feed_screen.dart';
+import '../../features/communities/presentation/screens/sports_feed_screen.dart';
 import '../../features/main_page/presentation/screens/main_page_placeholder.dart';
 import '../../features/main_page/presentation/screens/event_detail_screen.dart';
 import '../../features/main_page/presentation/screens/my_posts_screen.dart';
@@ -281,6 +282,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.tnpFeed,
         builder: (context, state) => const TnpFeedScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.sportsFeed,
+        builder: (context, state) => const SportsFeedScreen(),
       ),
       // 5-tab Bottom Navigation Shell
       StatefulShellRoute.indexedStack(
