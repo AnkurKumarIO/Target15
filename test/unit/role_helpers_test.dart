@@ -52,12 +52,30 @@ void main() {
         ],
       );
 
+      // Core admin identity
       expect(state.isAdmin, isTrue);
-      expect(state.isCouncilMember, isTrue);
-      expect(state.hasRole(AppRole.student), isTrue);
-      expect(state.hasRole(AppRole.sportsSecretary), isTrue);
-      expect(state.isClassRepOf('any-class-id'), isTrue);
-      expect(state.isClubMemberOf('any-club-id'), isTrue);
+
+      // Admin is NOT automatically a council member — they have a separate
+      // dashboard and must not access SC approvals or SC-specific UI.
+      expect(state.isCouncilMember, isFalse);
+
+      // hasRole only checks the roles list literally — admin does not hold
+      // every role, only AppRole.admin.
+      expect(state.hasRole(AppRole.student), isFalse);
+      expect(state.hasRole(AppRole.sportsSecretary), isFalse);
+
+      // Admin cannot post to class channels — only the actual CR of a class.
+      expect(state.isClassRepOf('any-class-id'), isFalse);
+
+      // Admin can manage dept council assignments (assigns DRs/ADRs from /admin).
+      expect(state.canManageDeptCouncilOf('any-dept-id'), isTrue);
+
+      // Admin is NOT treated as a club member — club operations belong to
+      // club heads and their delegated members only.
+      expect(state.isClubMemberOf('any-club-id'), isFalse);
+
+      // Admin CAN track adoption data from the admin console.
+      expect(state.canTrackAdoption, isTrue);
     });
 
     test('Class rep with specific class scope', () {
@@ -244,10 +262,15 @@ void main() {
         roles: [UserRoleModel(id: '1', userId: 'admin-1', role: AppRole.admin)],
       );
 
-      expect(state.isClubHeadOf('any-club'), isTrue);
-      expect(state.canPostToClub('any-club'), isTrue);
-      expect(state.canManageClubMembersOf('any-club'), isTrue);
-      expect(state.isClubMemberOf('any-club-id'), isTrue);
+      // Admin does NOT receive club head / posting / management rights.
+      // Club operations are self-governed by club heads and their delegates.
+      // Admin manages clubs structurally from the admin console (activate /
+      // deactivate clubs, assign heads via SC flow) — not by acting as a head.
+      expect(state.isClubHeadOf('any-club'), isFalse);
+      expect(state.isClubHeadAnywhere, isFalse);
+      expect(state.canPostToClub('any-club'), isFalse);
+      expect(state.canManageClubMembersOf('any-club'), isFalse);
+      expect(state.isClubMemberOf('any-club-id'), isFalse);
     });
   });
 }
