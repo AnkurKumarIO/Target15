@@ -1,0 +1,35 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
+import '../role_provider.dart';
+
+/// Unified top-bar toggle button used across every role dashboard (Admin,
+/// Council, DR, CR, Club Head) to return to the normal student interface with
+/// all elevated UI and extra settings hidden.
+class StudentViewButton extends ConsumerWidget {
+  const StudentViewButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textSecondary = AppColors.adaptiveTextSecondary(
+      Theme.of(context).brightness,
+    );
+    return TextButton.icon(
+      onPressed: () {
+        ref.read(studentViewModeProvider.notifier).state = true;
+        context.go(AppRoutes.mainPage);
+      },
+      icon: Icon(
+        Icons.switch_account_outlined,
+        size: 16,
+        color: textSecondary,
+      ),
+      label: Text(
+        'Student',
+        style: TextStyle(fontSize: 12, color: textSecondary),
+      ),
+    );
+  }
+}

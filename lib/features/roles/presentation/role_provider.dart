@@ -491,6 +491,16 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
   return _mergeStreams([realtimeStream, pollStream]);
 });
 
+/// Unmasked underlying roles of the signed-in user (never hidden by
+/// [studentViewModeProvider]). Used only for the top-bar dashboard switcher
+/// pill in `AppShell` so an appointed student can always enter their dashboard.
+final rawUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
+  if (ref.watch(devModeProvider)) {
+    return AsyncValue.data(devRolesStateFor(ref.watch(devRoleProvider)));
+  }
+  return ref.watch(currentUserRolesProvider);
+});
+
 /// Local UI toggle allowing a role holder (CR, DR, SC, etc.) to temporarily
 /// view the app as a normal student without modifying any DB permissions.
 final studentViewModeProvider = StateProvider<bool>((ref) => false);

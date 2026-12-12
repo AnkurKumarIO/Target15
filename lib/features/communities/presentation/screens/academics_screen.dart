@@ -42,9 +42,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
         .where((r) => r.isLead)
         .firstOrNull
         ?.departmentId;
-    final effectiveClassId = profile?.classId ?? cohort?.classId;
-    final effectiveDeptId =
-        profile?.departmentId ?? cohort?.departmentId ?? drDeptId;
+    final effectiveClassId =
+        profile?.classId ?? ((rolesState?.isCr ?? false) ? cohort?.classId : null);
+    final effectiveDeptId = profile?.departmentId ??
+        ((rolesState?.isCr ?? false) ? cohort?.departmentId : null) ??
+        drDeptId;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);

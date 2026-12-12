@@ -16,6 +16,8 @@ import 'package:college_buddy/features/cr/presentation/widgets/dept_year_student
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/profile/presentation/screens/profile_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
+import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CR Dashboard'), findsOneWidget);
-    expect(find.text('Student Mode'), findsOneWidget);
+    expect(find.byType(StudentViewButton), findsOneWidget);
     expect(find.text('3'), findsAtLeastNWidgets(1));
 
     // Switch to Students tab and verify roll-sorted order
@@ -137,7 +139,8 @@ void main() {
     expect(y2After, lessThan(y10));
   });
 
-  testWidgets('ProfileScreen shows Student Mode toggle for CR and switches privileges',
+  testWidgets(
+      'ProfileScreen has no View Mode toggle and Student View hides extra settings while keeping rawUserRolesProvider',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -150,22 +153,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('View Mode'), findsOneWidget);
-    expect(find.text('CR Mode'), findsOneWidget);
+    expect(find.text('View Mode'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
     expect(container.read(canCreateCampusPostProvider), isTrue);
 
-    await tester.tap(find.byType(Switch));
+    // Check SettingsScreen before Student View -> extra CR & Adoption settings exist
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          key: ValueKey('settings_cr_mode'),
+          home: SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('CR Dashboard'), findsOneWidget);
+    expect(find.text('Class Adoption Dashboard'), findsOneWidget);
+
+    // Activate Student View (single top-bar toggle action) -> all extra settings disappear
+    container.read(studentViewModeProvider.notifier).state = true;
     await tester.pumpAndSettle();
 
-    expect(container.read(studentViewModeProvider), isTrue);
     expect(container.read(canCreateCampusPostProvider), isFalse);
-    expect(find.text('Student Mode'), findsAtLeastNWidgets(1));
-
-    // Toggle back to CR Mode
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-    expect(container.read(studentViewModeProvider), isFalse);
-    expect(container.read(canCreateCampusPostProvider), isTrue);
+    expect(container.read(rawUserRolesProvider).value?.isCr, isTrue);
+    expect(find.text('CR Dashboard'), findsNothing);
+    expect(find.text('Class Adoption Dashboard'), findsNothing);
+    expect(find.text('Student'), findsOneWidget);
   });
 
   testWidgets('AcademicsScreen shows Dept & Year student count banner and opens sorted list',

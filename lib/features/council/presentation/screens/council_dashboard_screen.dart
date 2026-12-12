@@ -6,7 +6,9 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/council_approvals_screen.dart'
     show CouncilApprovalsBody;
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'council_clubs_tab.dart';
@@ -57,6 +59,18 @@ class _CouncilDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isStudentView = ref.watch(studentViewModeProvider);
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    if (rolesState != null &&
+        (isStudentView || !rolesState.isCouncilMember || rolesState.isAdmin)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go(AppRoutes.mainPage);
+      });
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -93,16 +107,8 @@ class _CouncilDashboardScreenState
           ],
         ),
         actions: [
-          // Switch to student view
-          TextButton.icon(
-            onPressed: () => context.go(AppRoutes.mainPage),
-            icon: Icon(Icons.switch_account_outlined,
-                size: 16, color: textSecondary),
-            label: Text(
-              'Campus View',
-              style: TextStyle(fontSize: 12, color: textSecondary),
-            ),
-          ),
+          // Switch to normal student view
+          const StudentViewButton(),
 
           // Notifications
           IconButton(

@@ -81,6 +81,9 @@ class RolePickerScreen extends ConsumerWidget {
                               borderColor: borderColor,
                               onTap: () {
                                 ref
+                                    .read(studentViewModeProvider.notifier)
+                                    .state = false;
+                                ref
                                     .read(activeDashboardProvider.notifier)
                                     .state = opt.route;
                                 context.go(opt.route);
@@ -94,7 +97,10 @@ class RolePickerScreen extends ConsumerWidget {
 
                   const SizedBox(height: 24),
                   TextButton.icon(
-                    onPressed: () => context.go(AppRoutes.mainPage),
+                    onPressed: () {
+                      ref.read(studentViewModeProvider.notifier).state = true;
+                      context.go(AppRoutes.mainPage);
+                    },
                     icon: Icon(Icons.home_outlined,
                         size: 16,
                         color: AppColors.adaptiveTextSecondary(brightness)),

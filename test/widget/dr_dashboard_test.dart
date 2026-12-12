@@ -10,6 +10,8 @@ import 'package:college_buddy/features/dr/presentation/screens/dr_dashboard_scre
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/profile/presentation/screens/profile_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
+import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +84,7 @@ void main() {
 
     // Overview tab
     expect(find.text('DR Dashboard'), findsOneWidget);
-    expect(find.text('Student View'), findsOneWidget);
+    expect(find.byType(StudentViewButton), findsOneWidget);
     expect(find.text('Post Department Notice'), findsOneWidget);
     expect(find.text('1 / 16'), findsOneWidget);
     expect(find.text('1 / 3'), findsOneWidget);
@@ -206,21 +208,21 @@ void main() {
   });
 
   testWidgets(
-      'ProfileScreen lets DR toggle between DR Mode and Student Mode',
+      'Top Student button exits DR Dashboard into pure Student View and hides extra settings',
       (tester) async {
     final container = createDrContainer();
     addTearDown(container.dispose);
 
     final router = GoRouter(
-      initialLocation: AppRoutes.profile,
+      initialLocation: AppRoutes.drDashboard,
       routes: [
-        GoRoute(
-          path: AppRoutes.profile,
-          builder: (_, __) => const ProfileScreen(),
-        ),
         GoRoute(
           path: AppRoutes.drDashboard,
           builder: (_, __) => const DrDashboardScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.mainPage,
+          builder: (_, __) => const SettingsScreen(),
         ),
       ],
     );
@@ -234,11 +236,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('DR Mode'), findsOneWidget);
-    expect(find.text('Open DR Dashboard'), findsOneWidget);
-
-    await tester.tap(find.text('Open DR Dashboard'));
+    // Tap unified top-bar 'Student' button
+    await tester.tap(find.byType(StudentViewButton));
     await tester.pumpAndSettle();
-    expect(find.byType(DrDashboardScreen), findsOneWidget);
+
+    expect(container.read(studentViewModeProvider), isTrue);
+    expect(container.read(rawUserRolesProvider).value?.isDeptCouncilLead, isTrue);
+    expect(find.text('DR Dashboard'), findsNothing);
+    expect(find.text('Class Adoption Dashboard'), findsNothing);
+    expect(find.text('Student'), findsOneWidget);
+
+    // ProfileScreen has no View Mode toggle card
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('View Mode'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
   });
 }

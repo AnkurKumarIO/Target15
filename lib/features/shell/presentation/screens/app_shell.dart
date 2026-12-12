@@ -41,8 +41,10 @@ class AppShell extends ConsumerWidget {
     final clubIds = _managedClubIds(rolesState);
     if (clubIds.isEmpty) return;
 
-    void go(String clubId) =>
-        context.go('/clubs/$clubId/manage');
+    void go(String clubId) {
+      ref.read(studentViewModeProvider.notifier).state = false;
+      context.go('/clubs/$clubId/manage');
+    }
 
     if (clubIds.length == 1) {
       go(clubIds.first);
@@ -121,7 +123,9 @@ class AppShell extends ConsumerWidget {
     final titleColor = colorScheme.onSurface;
     final mutedColor = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    // Use unmasked roles strictly for the top-bar dashboard entry pill(s) so an
+    // appointed user in Student View can always toggle back into their dashboard.
+    final rolesState = ref.watch(rawUserRolesProvider).value;
     final isAdmin = rolesState?.isAdmin ?? false;
 
     return Scaffold(
@@ -152,7 +156,10 @@ class AppShell extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: TextButton.icon(
-                onPressed: () => context.go(AppRoutes.adminDashboard),
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.go(AppRoutes.adminDashboard);
+                },
                 icon: const Icon(Icons.admin_panel_settings,
                     size: 15, color: AppColors.danger),
                 label: const Text(
@@ -181,7 +188,10 @@ class AppShell extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: TextButton.icon(
-                onPressed: () => context.go(AppRoutes.councilDashboard),
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.go(AppRoutes.councilDashboard);
+                },
                 icon: Icon(Icons.groups,
                     size: 15, color: colorScheme.primary),
                 label: Text(
@@ -210,7 +220,10 @@ class AppShell extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: TextButton.icon(
-                onPressed: () => context.go(AppRoutes.drDashboard),
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.go(AppRoutes.drDashboard);
+                },
                 icon: Icon(Icons.business_rounded,
                     size: 15, color: colorScheme.primary),
                 label: Text(
@@ -239,7 +252,10 @@ class AppShell extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: TextButton.icon(
-                onPressed: () => context.go(AppRoutes.crDashboard),
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.go(AppRoutes.crDashboard);
+                },
                 icon: Icon(Icons.assignment_ind_rounded,
                     size: 15, color: colorScheme.primary),
                 label: Text(

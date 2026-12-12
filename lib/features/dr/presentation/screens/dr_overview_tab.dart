@@ -188,42 +188,6 @@ class DrOverviewTab extends ConsumerWidget {
             subtitle: 'Track student registration progress across classes',
             onTap: () => context.push(AppRoutes.adoptionDashboard),
           ),
-          AppSpacing.gapH16,
-
-          // Student View shortcut card
-          Container(
-            padding: AppSpacing.paddingMd,
-            decoration: BoxDecoration(
-              color: AppColors.adaptiveSurfaceVariant(brightness),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Normal Student Experience',
-                  style: AppTextStyles.titleSmall.copyWith(
-                    color: AppColors.adaptiveTextPrimary(brightness),
-                  ),
-                ),
-                AppSpacing.gapH4,
-                Text(
-                  'Switch back to the campus student view anytime — use the DR button in the top bar whenever you want to return here.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-                AppSpacing.gapH12,
-                AppButton(
-                  label: 'Go to Student View',
-                  variant: AppButtonVariant.secondary,
-                  icon: const Icon(Icons.switch_account_outlined, size: 18),
-                  onPressed: () => context.go(AppRoutes.mainPage),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

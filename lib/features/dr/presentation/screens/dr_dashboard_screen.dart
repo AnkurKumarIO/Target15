@@ -13,6 +13,7 @@ import 'package:college_buddy/features/notifications/presentation/notifications_
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/dr_providers.dart';
 import 'dr_class_reps_tab.dart';
 import 'dr_coordinators_tab.dart';
@@ -113,18 +114,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
             ],
           ),
           actions: [
-            TextButton.icon(
-              onPressed: () => context.go(AppRoutes.mainPage),
-              icon: Icon(
-                Icons.switch_account_outlined,
-                size: 16,
-                color: textSecondary,
-              ),
-              label: Text(
-                'Student View',
-                style: TextStyle(fontSize: 12, color: textSecondary),
-              ),
-            ),
+            const StudentViewButton(),
             IconButton(
               tooltip: 'Notifications',
               icon: Badge(

@@ -6,6 +6,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/roles/domain/club_member_model.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -221,6 +222,10 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         iconTheme: IconThemeData(color: textPrimary),
+        actions: const [
+          StudentViewButton(),
+          SizedBox(width: 8),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {

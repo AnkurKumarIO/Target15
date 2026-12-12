@@ -10,6 +10,7 @@ import 'package:college_buddy/features/notifications/presentation/notifications_
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/cr_providers.dart';
 import '../widgets/dept_year_students_view.dart';
 import 'cr_overview_tab.dart';
@@ -66,7 +67,6 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
     final brightness = theme.brightness;
     final primaryColor = AppColors.adaptivePrimary(brightness);
     final mutedColor = AppColors.adaptiveTextMuted(brightness);
-    final infoColor = AppColors.adaptiveInfo(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
 
     final subtitle = cohort?.hasDeptAndYear == true
@@ -100,54 +100,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
             ],
           ),
           actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: TextButton.icon(
-                onPressed: () {
-                  ref.read(studentViewModeProvider.notifier).state = true;
-                  context.go(AppRoutes.mainPage);
-                },
-                icon: Icon(
-                  Icons.person_outline_rounded,
-                  size: 16,
-                  color: infoColor,
-                ),
-                label: Text(
-                  'Student Mode',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: infoColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: 4,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => context.go(AppRoutes.mainPage),
-              icon: Icon(Icons.home_outlined, size: 17, color: primaryColor),
-              label: Text(
-                'Campus',
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: primaryColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: 4,
-                ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
+            const StudentViewButton(),
             IconButton(
               icon: Badge(
                 isLabelVisible: unreadCount > 0,
