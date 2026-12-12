@@ -17,9 +17,7 @@ class MainPagePlaceholder extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider).value;
-    final isCouncil = ref.watch(isCouncilMemberProvider);
     final canCreatePost = ref.watch(canCreateCampusPostProvider);
-    final pendingApprovalsAsync = ref.watch(pendingApprovalsProvider);
     final feedAsync = ref.watch(campusFeedProvider);
 
     final theme = Theme.of(context);
@@ -30,13 +28,11 @@ class MainPagePlaceholder extends ConsumerWidget {
     final border = AppColors.adaptiveBorder(brightness);
     final muted = AppColors.adaptiveTextSecondary(brightness);
     final text = AppColors.adaptiveTextPrimary(brightness);
-    final warningColor = AppColors.adaptiveWarning(brightness);
 
     final userName = profile?.fullName ?? 'VNIT Student';
     final userSubtitle = profile?.department != null
         ? '${profile!.department!.code} • Year ${profile.year ?? 1}'
         : (profile?.rollNo ?? 'Campus Member');
-    final pendingCount = pendingApprovalsAsync.value?.length ?? 0;
 
     return Scaffold(
       backgroundColor: background,
@@ -46,7 +42,6 @@ class MainPagePlaceholder extends ConsumerWidget {
           backgroundColor: surface,
           onRefresh: () async {
             ref.invalidate(campusFeedProvider);
-            ref.invalidate(pendingApprovalsProvider);
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -100,48 +95,6 @@ class MainPagePlaceholder extends ConsumerWidget {
                     ],
                   ),
                 ),
-
-                // ─── Council Approvals Banner (if council member) ───
-                if (isCouncil) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                    child: GestureDetector(
-                      onTap: () => context.push('/council/approvals'),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 11),
-                        decoration: BoxDecoration(
-                          color: warningColor.withValues(alpha: 0.12),
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
-                          border: Border.all(
-                              color: warningColor.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.admin_panel_settings_outlined,
-                                color: warningColor, size: 20),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                pendingCount > 0
-                                    ? '$pendingCount pending post(s) awaiting Council review'
-                                    : 'Council Approvals: Review submissions',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: warningColor,
-                                ),
-                              ),
-                            ),
-                            Icon(Icons.arrow_forward_ios,
-                                size: 12, color: warningColor),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
 
                 const SizedBox(height: 4),
 

@@ -1,6 +1,7 @@
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
+import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_page_placeholder.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -84,5 +85,48 @@ void main() {
     await tester.tap(find.byTooltip('Post Notice or Event'));
     await tester.pumpAndSettle();
     expect(find.byType(CreatePostSheet), findsOneWidget);
+  });
+
+  testWidgets(
+      'Student Council member does not see pending approval banner on normal Home screen',
+      (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        supabaseClientProvider.overrideWithValue(mockSupabase),
+        campusFeedProvider.overrideWith((ref) => Stream.value([])),
+        pendingApprovalsProvider.overrideWith(
+          (ref) => Stream.value([
+            CampusPostModel(
+              id: 'pending-1',
+              authorId: 'u-1',
+              kind: PostKind.notice,
+              title: 'Pending Notice',
+              body: 'Awaiting review',
+              status: PostStatus.pending,
+              createdAt: DateTime(2026),
+            ),
+          ]),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(devModeProvider.notifier).loginAsDev();
+    container
+        .read(devRoleProvider.notifier)
+        .setRole(DevPreviewRole.councilMember);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: MainPagePlaceholder()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('awaiting Council review'), findsNothing);
+    expect(
+      find.text('Council Approvals: Review submissions'),
+      findsNothing,
+    );
   });
 }
