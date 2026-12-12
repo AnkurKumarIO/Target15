@@ -295,28 +295,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── Logo ────────────────────────────────────────────────
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: colorScheme.primary
-                              .withValues(alpha: 0.14),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.school_rounded,
-                      size: 44,
-                      color: colorScheme.onPrimary,
-                    ),
+                  Image.asset(
+                    brightness == Brightness.dark
+                        ? 'assets/images/logodark.png'
+                        : 'assets/images/logo.png',
+                    width: 240,
+                    height: 88,
+                    fit: BoxFit.contain,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   Text(
                     'College Buddy',
                     style: TextStyle(
