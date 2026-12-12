@@ -175,6 +175,20 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go(AppRoutes.councilDashboard),
                     ),
                   ],
+                  if (rolesAsync.value?.isDeptCouncilLead ?? false) ...[
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.business_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: const Text('DR Dashboard'),
+                      subtitle: const Text('Appoint CRs, ACRs, TnP, Sports & post dept notices'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go(AppRoutes.drDashboard),
+                    ),
+                  ],
                   if (rolesAsync.value?.isCr ?? false) ...[
                     const Divider(height: 24),
                     ListTile(

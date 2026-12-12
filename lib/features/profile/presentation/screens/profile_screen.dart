@@ -129,11 +129,14 @@ class ProfileScreen extends ConsumerWidget {
                     roleModeLabel: (rawRoles?.hasAnyElevatedRole ?? false)
                         ? rawRoles!.primaryRoleModeLabel
                         : 'Club Mode',
+                    showDrShortcut:
+                        !isStudentMode && (rawRoles?.isDeptCouncilLead ?? false),
                     showCrShortcut:
                         !isStudentMode && (rawRoles?.isCr ?? false),
                     onToggle: (val) {
                       ref.read(studentViewModeProvider.notifier).state = val;
                     },
+                    onOpenDrDashboard: () => context.go(AppRoutes.drDashboard),
                     onOpenCrDashboard: () => context.go(AppRoutes.crDashboard),
                   ),
                   AppSpacing.gapH16,
@@ -247,15 +250,19 @@ class _ViewModeToggleCard extends StatelessWidget {
   const _ViewModeToggleCard({
     required this.isStudentMode,
     required this.roleModeLabel,
+    required this.showDrShortcut,
     required this.showCrShortcut,
     required this.onToggle,
+    required this.onOpenDrDashboard,
     required this.onOpenCrDashboard,
   });
 
   final bool isStudentMode;
   final String roleModeLabel;
+  final bool showDrShortcut;
   final bool showCrShortcut;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onOpenDrDashboard;
   final VoidCallback onOpenCrDashboard;
 
   @override
@@ -318,6 +325,15 @@ class _ViewModeToggleCard extends StatelessWidget {
               value: isStudentMode,
               onChanged: onToggle,
             ),
+            if (showDrShortcut) ...[
+              AppSpacing.gapH8,
+              AppButton(
+                label: 'Open DR Dashboard',
+                variant: AppButtonVariant.secondary,
+                icon: const Icon(Icons.business_rounded, size: 18),
+                onPressed: onOpenDrDashboard,
+              ),
+            ],
             if (showCrShortcut) ...[
               AppSpacing.gapH8,
               AppButton(

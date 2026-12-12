@@ -37,8 +37,14 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
   Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider).value;
     final cohort = ref.watch(crCohortProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final drDeptId = rolesState?.deptCouncilRoles
+        .where((r) => r.isLead)
+        .firstOrNull
+        ?.departmentId;
     final effectiveClassId = profile?.classId ?? cohort?.classId;
-    final effectiveDeptId = profile?.departmentId ?? cohort?.departmentId;
+    final effectiveDeptId =
+        profile?.departmentId ?? cohort?.departmentId ?? drDeptId;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
@@ -154,11 +160,13 @@ class _ClassAdoptionBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF5B8FD4).withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: const Color(0xFF5B8FD4).withValues(alpha: 0.3)),
+          border:
+              Border.all(color: const Color(0xFF5B8FD4).withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.how_to_reg_outlined, color: Color(0xFF5B8FD4), size: 20),
+            const Icon(Icons.how_to_reg_outlined,
+                color: Color(0xFF5B8FD4), size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -264,8 +272,7 @@ class _CrDeptStudentsBanner extends ConsumerWidget {
                   ),
                   decoration: BoxDecoration(
                     color: infoColor.withValues(alpha: 0.16),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusFull),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                   ),
                   child: Text(
                     countText,
@@ -307,7 +314,8 @@ class _DepartmentTab extends ConsumerWidget {
             'Complete your profile to see department news.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+              color:
+                  AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
             ),
           ),
         ),
@@ -345,7 +353,8 @@ class _TnpTab extends ConsumerWidget {
       canPost: canPost,
       groupType: GroupType.tnp,
       emptyTitle: 'No TNP Notices',
-      emptySubtitle: 'Campus recruitment and placement notices will appear here.',
+      emptySubtitle:
+          'Campus recruitment and placement notices will appear here.',
       emptyIcon: Icons.work_outline,
       headerWidget: const _SectionBanner(
         icon: Icons.work_outline,
@@ -399,7 +408,8 @@ class _SectionBanner extends StatelessWidget {
                         fontSize: 14)),
                 Text(subtitle,
                     style: TextStyle(
-                        color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
+                        color: AppColors.adaptiveTextSecondary(
+                            Theme.of(context).brightness),
                         fontSize: 12)),
               ],
             ),

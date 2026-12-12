@@ -327,8 +327,13 @@ final canPostDeptProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   final profile = ref.watch(currentProfileProvider).value;
-  if (rolesState == null || profile == null) return false;
-  return rolesState.canPostToDept(profile.departmentId);
+  if (rolesState == null) return false;
+  final deptId = profile?.departmentId ??
+      rolesState.deptCouncilRoles
+          .where((r) => r.isLead)
+          .firstOrNull
+          ?.departmentId;
+  return rolesState.canPostToDept(deptId);
 });
 
 /// Can the current user post to the TNP channel?

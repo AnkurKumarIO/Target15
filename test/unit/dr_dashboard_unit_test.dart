@@ -1,0 +1,157 @@
+import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/dr/data/dr_providers.dart';
+import 'package:college_buddy/features/dr/data/dr_repository.dart';
+import 'package:college_buddy/features/profile/domain/class_model.dart';
+import 'package:college_buddy/features/profile/domain/profile_model.dart';
+import 'package:college_buddy/features/roles/domain/dept_council_member_model.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _MockSupabaseClient extends Mock implements SupabaseClient {}
+
+class _MockGoTrueClient extends Mock implements GoTrueClient {}
+
+void main() {
+  group('ACR role support', () {
+    test('DeptCouncilMemberModel & UserRolesState treat acr as class lead', () {
+      final acr = DeptCouncilMemberModel(
+        id: 'acr-1',
+        departmentId: 'dept-cse',
+        userId: 'stu-1',
+        post: 'acr',
+        classId: 'cls-cse-2a',
+        canPost: true,
+        canManageMembers: false,
+        createdAt: DateTime(2026),
+      );
+
+      expect(acr.isAcr, isTrue);
+      expect(acr.isClassLead, isTrue);
+      expect(acr.displayPost, 'Assistant Class Rep (ACR)');
+
+      final state = UserRolesState(
+        roles: const [],
+        deptCouncilRoles: [acr],
+      );
+      expect(state.isCr, isTrue);
+      expect(state.isCrOf('cls-cse-2a'), isTrue);
+      expect(state.isCrOf('cls-cse-3a'), isFalse);
+    });
+  });
+
+  group('DrRosterData & DrActions', () {
+    test('groups CRs and ACRs by year and TnP / Sports by branch', () {
+      const roster = DrRosterData(
+        classes: [
+          ClassModel(id: 'c1', departmentId: 'dept-cse', year: 1, section: 'A'),
+          ClassModel(id: 'c4', departmentId: 'dept-cse', year: 4, section: 'A'),
+        ],
+        members: [
+          DrMemberAssignment(
+            id: 'm1',
+            departmentId: 'dept-cse',
+            userId: 'u1',
+            post: 'cr',
+            fullName: 'Y1 CR',
+            rollNo: 'BT26CSE001',
+            email: 'u1@students.vnit.ac.in',
+            classId: 'c1',
+            classYear: 1,
+          ),
+          DrMemberAssignment(
+            id: 'm2',
+            departmentId: 'dept-cse',
+            userId: 'u2',
+            post: 'acr',
+            fullName: 'Y4 ACR',
+            rollNo: 'BT23CSE002',
+            email: 'u2@students.vnit.ac.in',
+            classId: 'c4',
+            classYear: 4,
+          ),
+          DrMemberAssignment(
+            id: 'm3',
+            departmentId: 'dept-cse',
+            userId: 'u3',
+            post: 'tnp_rep',
+            fullName: 'TnP 1',
+            rollNo: 'BT23CSE010',
+            email: 'u3@students.vnit.ac.in',
+          ),
+          DrMemberAssignment(
+            id: 'm4',
+            departmentId: 'dept-cse',
+            userId: 'u4',
+            post: 'sports_secretary',
+            fullName: 'Sports 1',
+            rollNo: 'BT24CSE011',
+            email: 'u4@students.vnit.ac.in',
+          ),
+        ],
+      );
+
+      expect(roster.crsForYear(1).length, 1);
+      expect(roster.acrsForYear(4).length, 1);
+      expect(roster.crsForYear(2), isEmpty);
+      expect(roster.tnpCoordinators.length, 1);
+      expect(roster.sportsSecretaries.length, 1);
+      expect(roster.totalClassRepsAssigned, 2);
+    });
+
+    test('appointMember and removeMember update dev roster cleanly', () async {
+      final mockSupabase = _MockSupabaseClient();
+      final mockAuth = _MockGoTrueClient();
+      when(() => mockSupabase.auth).thenReturn(mockAuth);
+      when(() => mockAuth.currentUser).thenReturn(null);
+      when(() => mockAuth.onAuthStateChange).thenAnswer(
+        (_) => const Stream<AuthState>.empty(),
+      );
+
+      final container = ProviderContainer(
+        overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
+      );
+      addTearDown(container.dispose);
+
+      container.read(devModeProvider.notifier).loginAsDev();
+      container.read(devRoleProvider.notifier).setRole(DevPreviewRole.dr);
+
+      final initial = await container.read(drRosterProvider.future);
+      expect(initial.tnpCoordinators.length, 1);
+
+      const candidate = ProfileModel(
+        id: 'stu-new-tnp',
+        email: 'bt25cse020@students.vnit.ac.in',
+        fullName: 'Riya Joshi',
+        rollNo: 'BT25CSE020',
+        departmentId: 'dept-cse',
+        year: 3,
+      );
+
+      await container.read(drActionsProvider).appointMember(
+            departmentId: 'dept-cse',
+            profile: candidate,
+            post: 'tnp_rep',
+            targetYear: 3,
+          );
+
+      final updated = await container.read(drRosterProvider.future);
+      expect(updated.tnpCoordinators.length, 2);
+      expect(
+        updated.tnpCoordinators.any((m) => m.userId == 'stu-new-tnp'),
+        isTrue,
+      );
+
+      final addedId = updated.tnpCoordinators
+          .firstWhere((m) => m.userId == 'stu-new-tnp')
+          .id;
+      await container.read(drActionsProvider).removeMember(addedId);
+
+      final afterRemove = await container.read(drRosterProvider.future);
+      expect(afterRemove.tnpCoordinators.length, 1);
+    });
+  });
+}

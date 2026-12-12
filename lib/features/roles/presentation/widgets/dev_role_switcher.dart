@@ -121,6 +121,8 @@ class _DevBanner extends ConsumerWidget {
       context.go(AppRoutes.adminDashboard);
     } else if (rolesState.isCouncilMember) {
       context.go(AppRoutes.councilDashboard);
+    } else if (rolesState.isDeptCouncilLead) {
+      context.go(AppRoutes.drDashboard);
     } else if (rolesState.isCr) {
       context.go(AppRoutes.crDashboard);
     } else if (rolesState.isClubHeadAnywhere) {

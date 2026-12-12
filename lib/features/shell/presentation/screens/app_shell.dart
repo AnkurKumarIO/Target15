@@ -205,6 +205,35 @@ class AppShell extends ConsumerWidget {
                 ),
               ),
             ),
+          // DR dashboard shortcut — visible to Dept Reps (DR / ADR) when not in Student Mode
+          if (!isAdmin && (rolesState?.isDeptCouncilLead ?? false))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () => context.go(AppRoutes.drDashboard),
+                icon: Icon(Icons.business_rounded,
+                    size: 15, color: colorScheme.primary),
+                label: Text(
+                  'DR',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      colorScheme.primary.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
           // CR dashboard shortcut — visible to Class Representatives when not in Student Mode
           if (!isAdmin && !(rolesState?.isCouncilMember ?? false) && (rolesState?.isCr ?? false))
             Padding(

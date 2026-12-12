@@ -409,6 +409,7 @@ class CouncilRepository {
       case 'dr':               return 'DR';
       case 'adr':              return 'ADR';
       case 'cr':               return 'CR';
+      case 'acr':              return 'ACR';
       case 'tnp_rep':          return 'TNP Rep';
       case 'sports_secretary': return 'Sports Sec';
       default:

@@ -147,11 +147,11 @@ class RolePickerScreen extends ConsumerWidget {
     }
 
     if (rolesState.isDeptCouncilLead) {
-      opts.add(_DashboardOption(
-        route:    AppRoutes.mainPage,   // DR dashboard — use main page for now
+      opts.add(const _DashboardOption(
+        route:    AppRoutes.drDashboard,
         icon:     Icons.business_outlined,
         label:    'Department Representative',
-        subtitle: 'Post to department feed and manage dept council',
+        subtitle: 'Appoint CRs, ACRs, TnP & Sports and post dept notices',
         color:    AppColors.warning,
       ));
     }

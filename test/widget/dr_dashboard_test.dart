@@ -1,0 +1,244 @@
+import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/communities/data/communities_providers.dart';
+import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
+import 'package:college_buddy/features/council/data/council_repository.dart';
+import 'package:college_buddy/features/dr/presentation/screens/dr_class_reps_tab.dart';
+import 'package:college_buddy/features/dr/presentation/screens/dr_dashboard_screen.dart';
+import 'package:college_buddy/features/profile/domain/profile_model.dart';
+import 'package:college_buddy/features/profile/presentation/screens/profile_screen.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _MockSupabaseClient extends Mock implements SupabaseClient {}
+
+class _MockGoTrueClient extends Mock implements GoTrueClient {}
+
+class _MockCouncilRepository extends Mock implements CouncilRepository {}
+
+void main() {
+  late _MockSupabaseClient mockSupabase;
+  late _MockGoTrueClient mockAuth;
+  late _MockCouncilRepository mockCouncilRepo;
+
+  setUp(() {
+    mockSupabase = _MockSupabaseClient();
+    mockAuth = _MockGoTrueClient();
+    mockCouncilRepo = _MockCouncilRepository();
+    when(() => mockSupabase.auth).thenReturn(mockAuth);
+    when(() => mockAuth.currentUser).thenReturn(null);
+    when(() => mockAuth.onAuthStateChange).thenAnswer(
+      (_) => const Stream<AuthState>.empty(),
+    );
+    when(() => mockCouncilRepo.searchUsers(any())).thenAnswer(
+      (_) async => const [
+        ProfileModel(
+          id: 'stu-pick-1',
+          email: 'bt25cse055@students.vnit.ac.in',
+          fullName: 'Kiran Deshpande',
+          rollNo: 'BT25CSE055',
+          departmentId: 'dept-cse',
+          year: 3,
+          classId: 'cls-cse-3a',
+        ),
+      ],
+    );
+    when(() => mockCouncilRepo.getUserExistingPosts(any()))
+        .thenAnswer((_) async => const []);
+  });
+
+  ProviderContainer createDrContainer() {
+    final container = ProviderContainer(
+      overrides: [
+        supabaseClientProvider.overrideWithValue(mockSupabase),
+        councilRepositoryProvider.overrideWithValue(mockCouncilRepo),
+      ],
+    );
+    container.read(devModeProvider.notifier).loginAsDev();
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.dr);
+    return container;
+  }
+
+  testWidgets(
+      'DrDashboardScreen shows Overview, 4-year CR/ACR slots, TnP(3) & Sports(2) slots',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: DrDashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Overview tab
+    expect(find.text('DR Dashboard'), findsOneWidget);
+    expect(find.text('Student View'), findsOneWidget);
+    expect(find.text('Post Department Notice'), findsOneWidget);
+    expect(find.text('1 / 16'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    // Tab 2: CRs & ACRs across all 4 years
+    await tester.tap(find.text('CRs & ACRs'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1st Year'), findsOneWidget);
+    expect(find.text('CR 1'), findsAtLeastNWidgets(1));
+    expect(find.text('ACR 1'), findsAtLeastNWidgets(1));
+
+    await tester.scrollUntilVisible(
+      find.text('4th Year'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(DrClassRepsTab),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('4th Year'), findsOneWidget);
+
+    // Tab 3: TnP & Sports (3 TnP + 2 Sports slots) and appoint a TnP coordinator
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('TnP & Sports'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('TnP Coordinators'), findsOneWidget);
+    expect(find.text('Sports Secretaries'), findsOneWidget);
+    expect(find.text('TnP 1'), findsOneWidget);
+    expect(find.text('TnP 2'), findsOneWidget);
+    expect(find.text('TnP 3'), findsOneWidget);
+    expect(find.text('Sports 1'), findsOneWidget);
+    expect(find.text('Sports 2'), findsOneWidget);
+
+    // Tap Appoint for TnP 2 (first "Appoint" button in TnP card)
+    await tester.tap(find.text('Appoint').first);
+    await tester.pumpAndSettle();
+
+    // Search and select Kiran Deshpande
+    await tester.enterText(find.byType(TextField), 'Kiran');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kiran Deshpande'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kiran Deshpande'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
+  });
+
+  testWidgets(
+      'DR posts notice in Dept Notices and normal student sees it in Academics -> Department',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: DrDashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Dept Notices'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Post'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ComposePostSheet), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Give your post a headline...'),
+      'CSE Lab Timetable Update',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Write your message or paste links here...'),
+      'Lab slots updated for all CSE students.',
+    );
+    await tester.ensureVisible(find.text('Publish'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(devGroupPostsProvider).any(
+            (p) => p.title == 'CSE Lab Timetable Update',
+          ),
+      isTrue,
+    );
+
+    // Switch to normal student view and inspect Academics -> Department tab
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          key: ValueKey('student_academics_view'),
+          home: Scaffold(body: AcademicsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Department'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CSE Lab Timetable Update'), findsOneWidget);
+    expect(find.text('Lab slots updated for all CSE students.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'ProfileScreen lets DR toggle between DR Mode and Student Mode',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.profile,
+      routes: [
+        GoRoute(
+          path: AppRoutes.profile,
+          builder: (_, __) => const ProfileScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.drDashboard,
+          builder: (_, __) => const DrDashboardScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('DR Mode'), findsOneWidget);
+    expect(find.text('Open DR Dashboard'), findsOneWidget);
+
+    await tester.tap(find.text('Open DR Dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DrDashboardScreen), findsOneWidget);
+  });
+}

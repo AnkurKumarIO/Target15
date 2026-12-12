@@ -230,7 +230,7 @@ class UserRolesState {
 
   bool isCrOf(String? classId) {
     if (classId == null) return false;
-    if (deptCouncilRoles.any((r) => r.isCr && r.classId == classId)) {
+    if (deptCouncilRoles.any((r) => r.isClassLead && r.classId == classId)) {
       return true;
     }
     return roles.any(
@@ -239,7 +239,7 @@ class UserRolesState {
   }
 
   bool get isCr =>
-      deptCouncilRoles.any((r) => r.isCr) ||
+      deptCouncilRoles.any((r) => r.isClassLead) ||
       roles.any((r) => r.role == AppRole.classRep);
 
   // ── TNP Rep helpers ─────────────────────────────────────────────────────────

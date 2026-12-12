@@ -28,6 +28,7 @@ import '../../features/roles/presentation/role_provider.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
+import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
 import '../../features/roles/presentation/screens/role_picker_screen.dart';
@@ -158,6 +159,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           if (!hasMultiple) return AppRoutes.mainPage;
         }
 
+        // /dr/dashboard — Department Representatives (DR / ADR) only.
+        if (currentLoc == AppRoutes.drDashboard &&
+            !rolesState.isDeptCouncilLead) {
+          return AppRoutes.mainPage;
+        }
+
         // /cr/dashboard and /cr/students — Class Representatives only.
         // Admin and SC cannot access CR dashboard.
         if ((currentLoc == AppRoutes.crDashboard ||
@@ -225,6 +232,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.councilDashboard,
         builder: (context, state) => const CouncilDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.drDashboard,
+        builder: (context, state) => const DrDashboardScreen(),
       ),
       GoRoute(
         path: AppRoutes.crDashboard,

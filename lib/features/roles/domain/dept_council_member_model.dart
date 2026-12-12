@@ -51,6 +51,8 @@ class DeptCouncilMemberModel {
   bool get isLead => isDr || isAdr;
 
   bool get isCr            => post == 'cr';
+  bool get isAcr           => post == 'acr';
+  bool get isClassLead     => isCr || isAcr;
   bool get isTnpRep        => post == 'tnp_rep';
   bool get isSportsSec     => post == 'sports_secretary';
 
@@ -63,6 +65,8 @@ class DeptCouncilMemberModel {
         return 'Additional Department Representative (ADR)';
       case 'cr':
         return 'Class Representative (CR)';
+      case 'acr':
+        return 'Assistant Class Rep (ACR)';
       case 'tnp_rep':
         return 'TNP Representative';
       case 'sports_secretary':
