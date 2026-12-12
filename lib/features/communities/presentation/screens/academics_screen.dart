@@ -11,7 +11,12 @@ import '../../domain/group_post_model.dart';
 import '../widgets/group_feed.dart';
 
 class AcademicsScreen extends ConsumerStatefulWidget {
-  const AcademicsScreen({super.key});
+  const AcademicsScreen({
+    super.key,
+    this.initialTabIndex = 0,
+  });
+
+  final int initialTabIndex;
 
   @override
   ConsumerState<AcademicsScreen> createState() => _AcademicsScreenState();
@@ -24,7 +29,19 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this);
+    _tabs = TabController(
+      length: 3,
+      initialIndex: widget.initialTabIndex,
+      vsync: this,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant AcademicsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex) {
+      _tabs.index = widget.initialTabIndex;
+    }
   }
 
   @override
@@ -77,7 +94,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
               // Department news
               _DepartmentTab(departmentId: effectiveDeptId),
               // TNP notices
-              const _TnpTab(),
+              _TnpTab(departmentId: effectiveDeptId),
             ],
           ),
         ),
@@ -343,17 +360,20 @@ class _DepartmentTab extends ConsumerWidget {
 }
 
 class _TnpTab extends ConsumerWidget {
-  const _TnpTab();
+  const _TnpTab({required this.departmentId});
+
+  final String? departmentId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final postsAsync = ref.watch(tnpPostsProvider);
-    final canPost = ref.watch(canPostTnpProvider);
+    final postsAsync = ref.watch(tnpPostsProvider(departmentId));
+    final canPost = ref.watch(canPostTnpProvider(departmentId));
 
     return GroupFeed(
       postsAsync: postsAsync,
       canPost: canPost,
       groupType: GroupType.tnp,
+      scopeId: departmentId,
       emptyTitle: 'No TNP Notices',
       emptySubtitle:
           'Campus recruitment and placement notices will appear here.',

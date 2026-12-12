@@ -149,6 +149,7 @@ final _devPosts = [
     id: 'p4',
     authorId: 'dev-user-001',
     groupType: GroupType.tnp,
+    departmentId: 'dept-cse',
     body:
         'Microsoft campus recruitment: pre-placement talk on 22 Oct at 10 AM, LT-1. Eligible: 7+ CGPA, No active backlogs.',
     isApproved: true,
@@ -159,6 +160,7 @@ final _devPosts = [
     id: 'p5',
     authorId: 'dev-user-001',
     groupType: GroupType.tnp,
+    departmentId: 'dept-cse',
     title: 'Resume Workshop',
     body:
         'Resume writing workshop by alumni on 25 Oct, 2 PM, Seminar Hall. Register on the TNP portal.',
@@ -170,6 +172,7 @@ final _devPosts = [
     id: 'p6',
     authorId: 'dev-user-001',
     groupType: GroupType.sports,
+    departmentId: 'dept-cse',
     title: 'Football Inter-Department Trials',
     body:
         'Trials for inter-department football championship on Sat 19 Oct, 6 AM at the main ground. Report in proper kit.',
@@ -181,6 +184,7 @@ final _devPosts = [
     id: 'p7',
     authorId: 'dev-user-001',
     groupType: GroupType.sports,
+    departmentId: 'dept-cse',
     title: 'Inter-NIT Badminton – Team Selected',
     body:
         'Congratulations to the selected players for Inter-NIT Badminton. Full list on the sports notice board.',
@@ -262,20 +266,33 @@ final departmentPostsProvider = StreamProvider.family<List<GroupPostModel>, Stri
   return ref.watch(communitiesRepositoryProvider).watchDepartmentPosts(deptId);
 });
 
-final tnpPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
+final tnpPostsProvider =
+    StreamProvider.family<List<GroupPostModel>, String?>((ref, departmentId) {
+  if (departmentId == null) return Stream.value(<GroupPostModel>[]);
   if (ref.watch(devModeProvider)) {
     return Stream.value(
-        _devFilteredPosts(ref, (p) => p.groupType == GroupType.tnp));
+      _devFilteredPosts(
+        ref,
+        (p) => p.groupType == GroupType.tnp && p.departmentId == departmentId,
+      ),
+    );
   }
-  return ref.watch(communitiesRepositoryProvider).watchTnpPosts();
+  return ref.watch(communitiesRepositoryProvider).watchTnpPosts(departmentId);
 });
 
-final sportsPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
+final sportsPostsProvider =
+    StreamProvider.family<List<GroupPostModel>, String?>((ref, departmentId) {
+  if (departmentId == null) return Stream.value(<GroupPostModel>[]);
   if (ref.watch(devModeProvider)) {
     return Stream.value(
-        _devFilteredPosts(ref, (p) => p.groupType == GroupType.sports));
+      _devFilteredPosts(
+        ref,
+        (p) =>
+            p.groupType == GroupType.sports && p.departmentId == departmentId,
+      ),
+    );
   }
-  return ref.watch(communitiesRepositoryProvider).watchSportsPosts();
+  return ref.watch(communitiesRepositoryProvider).watchSportsPosts(departmentId);
 });
 
 final intramuralPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
@@ -303,10 +320,10 @@ final clubPostsProvider = StreamProvider.family<List<GroupPostModel>, String>((r
 // Governance rule (matches DB RLS / can_post_to_group function):
 //   club        → club member with can_post = true (checked via RPC, club_members table)
 //   class       → CR of that class (dept_council_members post='cr' OR user_roles year-1)
-//   department  → any dept council member with can_post = true for that dept
-//   tnp         → TNP Rep of any dept (post='tnp_rep', can_post = true)
-//   sports      → Sports Sec of any dept (post='sports_secretary', can_post = true)
-//   intramural  → Sports Sec of any dept (same as sports)
+//   department  → general dept council posters, excluding TNP/Sports-only reps
+//   tnp         → TNP Rep of the feed's dept (post='tnp_rep', can_post = true)
+//   sports      → Sports Sec of the feed's dept (post='sports_secretary', can_post = true)
+//   intramural  → Admin only for now (dept Sports Sec posts in their dept feed)
 //
 // SC is intentionally excluded from all group-channel checks.
 // SC governs the common campus feed (posts table) only.
@@ -336,31 +353,29 @@ final canPostDeptProvider = Provider<bool>((ref) {
   return rolesState.canPostToDept(deptId);
 });
 
-/// Can the current user post to the TNP channel?
-/// True for: TNP Rep of any dept.
-final canPostTnpProvider = Provider<bool>((ref) {
+/// Can the current user post to this department's TNP channel?
+final canPostTnpProvider = Provider.family<bool, String?>((ref, departmentId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
-  if (rolesState == null) return false;
-  return rolesState.isTnpRep;
+  if (rolesState == null || departmentId == null) return false;
+  return rolesState.isAdmin || rolesState.isTnpRepOf(departmentId);
 });
 
-/// Can the current user post to the sports channel?
-/// True for: Sports Secretary of any dept.
-final canPostSportsProvider = Provider<bool>((ref) {
+/// Can the current user post to this department's sports channel?
+final canPostSportsProvider = Provider.family<bool, String?>((ref, departmentId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
-  if (rolesState == null) return false;
-  return rolesState.isSportsSec;
+  if (rolesState == null || departmentId == null) return false;
+  return rolesState.isAdmin || rolesState.isSportsSecOf(departmentId);
 });
 
-/// Can the current user post to the intramural channel?
-/// Same rule as sports.
+/// Can the current user post to the campus-wide intramural channel?
+/// Restricted from department Sports Secretaries for now.
 final canPostIntramuralProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState == null) return false;
-  return rolesState.isSportsSec;
+  return rolesState.isAdmin;
 });
 
 /// Can the current user post to a specific club's feed?

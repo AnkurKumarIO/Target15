@@ -28,7 +28,7 @@
 Before sharing the APK with the general student body, ensure the following steps are completed:
 
 - [ ] **Apply All Database Migrations:** Run all 15 SQL migrations in your live Supabase project.
-- [ ] **Configure Storage Buckets:** Create `lost-found-images`, `posters`, `communities`, and `app-releases` in Supabase Storage with public read access.
+- [ ] **Configure Storage Buckets:** Create `lost-found-images`, `posters`, `communities`, and `app-releases` in Supabase Storage with public read access. The `attachments` bucket is provisioned by migrations; apply `20261211000002_allow_video_attachments.sql` to enable video uploads up to 15 MB.
 - [ ] **Custom SMTP Setup:** Connect VNIT / Google Workspace SMTP on Supabase to prevent the default 3 emails/hour rate limit.
 - [ ] **Allowed Auth Domains:** Confirm `@students.vnit.ac.in`, `@vnit.ac.in`, and `@roles.collegebuddy.vnit` (for Role-holder accounts) are permitted in the `validate_user_email_domain()` trigger (`20261208000001_allow_role_account_domain.sql`).
 - [ ] **Seed Council & DR Roles:** Assign initial Council (14 members) and CR/DR roles in `public.user_roles`.
@@ -202,9 +202,9 @@ By default, Supabase caps OTP sign-up emails at **3 emails per hour**. For a cam
 - **Academics:**
   - **Class Tab:** Views class-specific timetable shifts, lab updates, and teacher notices strictly for their section.
   - **Department Tab:** Views department fests and conferences.
-  - **TNP Tab:** Views placement drives and eligibility criteria.
+  - **TNP Tab:** Views placement drives and eligibility criteria for their department.
 - **Clubs:** Follows campus clubs (ACM, IEEE, Octaves, E-Cell) to populate their personalized feed.
-- **Sports:** Views trials, selections, and tournament updates (first-year students see a dedicated **Intramural** tab).
+- **Sports:** Views trials, selections, and tournament updates for their department (first-year students also see the **Intramural** tab).
 - **Lost & Found:** Reports lost or found items with photos, tags custody locations, searches items, and receives auto-match alerts.
 - **Notifications:** Bell icon in top bar alerts the student to venue/time changes on RSVPed events or L&F matches.
 
@@ -249,8 +249,8 @@ By default, Supabase caps OTP sign-up emails at **3 emails per hour**. For a cam
 ### 5.5. Sports Secretary
 - **Direct Sports Publishing:**
   - Opens **Sports** tab.
-  - Has verified permission to post directly to both the **Sports Notices** feed and the **First-Year Intramural** feed.
-  - Posts publish immediately to the student body without Council approval.
+  - Posts directly to their department's **Sports** feed; posts are visible within that department and need no Council approval.
+  - Cannot post to other departments' Sports feeds or the first-year **Intramural** feed (admin-only).
 
 ---
 

@@ -8,7 +8,13 @@ import '../../profile/domain/profile_model.dart';
 const String devUserEmail = 'testuser@students.vnit.ac.in';
 const String devUserPassword = 'TestUser@123';
 
+const String devCrEmail = 'crtest@students.vnit.ac.in';
+const String devCrPassword = 'CrUser@123';
+
 const String devClubHeadEmail = 'acm.head@students.vnit.ac.in';
+
+const String devSportsSecEmail = 'sports.cse@students.vnit.ac.in';
+const String devSportsSecPassword = 'SportsUser@123';
 
 const devUser = User(
   id: 'dev-user-001',

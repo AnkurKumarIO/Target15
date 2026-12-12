@@ -303,7 +303,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.academics,
-                builder: (context, state) => const AcademicsScreen(),
+                builder: (context, state) => AcademicsScreen(
+                  initialTabIndex:
+                      state.uri.queryParameters['tab'] == 'tnp' ? 2 : 0,
+                ),
               ),
             ],
           ),

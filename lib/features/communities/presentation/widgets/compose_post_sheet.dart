@@ -147,6 +147,22 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
     }
   }
 
+  Future<void> _pickVideo() async {
+    try {
+      final picked = await ref.read(mediaUploadServiceProvider).pickVideo();
+      if (picked == null || !mounted) return;
+      setState(() {
+        _attachments.add(PendingAttachmentItem(pickedFile: picked));
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not attach video: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     if (!_formKey.currentState!.validate()) return;
@@ -207,7 +223,13 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         groupType: widget.groupType,
         clubId: widget.groupType == GroupType.club ? widget.scopeId : null,
         classId: widget.groupType == GroupType.classGroup ? widget.scopeId : null,
-        departmentId: widget.groupType == GroupType.department ? widget.scopeId : null,
+        departmentId: switch (widget.groupType) {
+          GroupType.department ||
+          GroupType.tnp ||
+          GroupType.sports =>
+            widget.scopeId,
+          _ => null,
+        },
         title: _titleCtrl.text.trim().isEmpty ? null : _titleCtrl.text.trim(),
         body: composedBody,
         imageUrls: imageUrls,
@@ -232,10 +254,10 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
           ref.invalidate(departmentPostsProvider(widget.scopeId));
           break;
         case GroupType.tnp:
-          ref.invalidate(tnpPostsProvider);
+          ref.invalidate(tnpPostsProvider(widget.scopeId));
           break;
         case GroupType.sports:
-          ref.invalidate(sportsPostsProvider);
+          ref.invalidate(sportsPostsProvider(widget.scopeId));
           break;
         case GroupType.intramural:
           ref.invalidate(intramuralPostsProvider);
@@ -355,7 +377,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 maxLines: 5,
                 enabled: !_submitting,
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Message cannot be empty';
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Message cannot be empty';
+                  }
                   if (v.trim().length > 2000) return 'Maximum 2000 characters';
                   return null;
                 },
@@ -384,8 +408,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 onPickEndTime: () => _pickTime(isStart: false),
                 onClearEndTime: () => setState(() => _endTime = null),
                 onAddSlot: _addScheduleSlot,
-                onRemoveSlot: (i) =>
-                    setState(() => _scheduleSlots.removeAt(i)),
+                onRemoveSlot: (i) => setState(() => _scheduleSlots.removeAt(i)),
               ),
               const SizedBox(height: 14),
               MediaAttachmentEditor(
@@ -396,6 +419,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 onPickAttachments: _pickAttachments,
                 onRemoveAttachment: (i) =>
                     setState(() => _attachments.removeAt(i)),
+                onPickVideo: widget.groupType == GroupType.department
+                    ? _pickVideo
+                    : null,
                 links: _links,
                 onAddLink: (link) => setState(() => _links.add(link)),
                 onRemoveLink: (i) => setState(() => _links.removeAt(i)),
@@ -521,7 +547,8 @@ class _ScheduleMetadataSection extends StatelessWidget {
                     runSpacing: AppSpacing.xs,
                     children: [
                       InputChip(
-                        avatar: const Icon(Icons.calendar_today_rounded, size: 15),
+                        avatar:
+                            const Icon(Icons.calendar_today_rounded, size: 15),
                         label: Text(
                           selectedDate != null
                               ? PostScheduleFormatter.formatDate(selectedDate!)
@@ -627,8 +654,7 @@ class _ScheduleMetadataSection extends StatelessWidget {
                                 size: 16,
                                 color: AppColors.adaptiveTextMuted(brightness),
                               ),
-                              onPressed:
-                                  enabled ? () => onRemoveSlot(i) : null,
+                              onPressed: enabled ? () => onRemoveSlot(i) : null,
                             ),
                           ],
                         ),

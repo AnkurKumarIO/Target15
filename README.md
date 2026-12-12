@@ -133,9 +133,10 @@ A club head can delegate `can_post` or `can_manage_members` to any member withou
 |---|---|---|
 | Campus feed (`posts`) | Student Council approves/rejects all submissions | ✓ SC only |
 | Class group feed | CR of that class posts directly | ✗ |
-| Department group feed | Any dept council member with `can_post = true` | ✗ |
-| TNP feed | TNP Rep of any dept | ✗ |
-| Sports / Intramural feed | Sports Secretary of any dept | ✗ |
+| Department group feed | General department council posters (TNP/Sports-only reps use dedicated feeds) | ✗ |
+| TNP feed | TNP Rep of that dept; visible within that dept | ✗ |
+| Sports feed | Sports Secretary of that dept; visible within that dept | ✗ |
+| Intramural feed | Admin posts; visible to first-year students | ✗ |
 | Club feed | Club head or core_member | ✗ |
 
 ### How roles are assigned on launch day
@@ -190,10 +191,11 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-anon-public-key
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
 ```
 
+Fill both values from your Supabase project's API settings before running the app.
 > **Never** put the `service_role` key here. Only the public anon key belongs in the Flutter client.
 
 ### 3. Apply migrations
@@ -327,8 +329,8 @@ Can also be passed at build/run time:
 
 ```bash
 flutter run \
-  --dart-define=SUPABASE_URL=https://your-project.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=your-anon-key
+  --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+  --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 ```
 
 ---

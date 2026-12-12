@@ -16,8 +16,7 @@ final mediaUploadServiceProvider = Provider<MediaUploadService>((ref) {
   );
 });
 
-/// Unified media and document upload service for Main Page, Clubs, Class Groups,
-/// Department, TNP, and Sports feeds.
+/// Unified media and attachment upload service for campus and community feeds.
 class MediaUploadService {
   MediaUploadService({
     required SupabaseClient supabase,
@@ -66,7 +65,34 @@ class MediaUploadService {
     return files;
   }
 
-  /// Opens file picker for attachments (PDF, Office docs, CSV, ZIP, images).
+  /// Opens the gallery video picker and enforces the attachment size limit.
+  Future<PickedBinaryFile?> pickVideo() async {
+    final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
+    if (video == null) return null;
+
+    final sizeBytes = await video.length();
+    if (sizeBytes > maxAttachmentBytes) {
+      throw Exception('Videos must be 15 MB or smaller.');
+    }
+
+    final bytes = await video.readAsBytes();
+    final filename = video.name.isEmpty ? 'video.mp4' : video.name;
+    final inferredMimeType = inferMimeTypeFromName(filename);
+    final mimeType = video.mimeType?.startsWith('video/') == true
+        ? video.mimeType!
+        : inferredMimeType;
+    if (!mimeType.startsWith('video/')) {
+      throw Exception('The selected file is not a supported video.');
+    }
+
+    return PickedBinaryFile(
+      name: filename,
+      bytes: bytes,
+      mimeType: mimeType,
+    );
+  }
+
+  /// Opens the file picker for document, image, and video attachments.
   Future<List<PickedBinaryFile>> pickFiles({bool allowMultiple = true}) async {
     final files = await pickAttachmentFiles(allowMultiple: allowMultiple);
     for (final file in files) {

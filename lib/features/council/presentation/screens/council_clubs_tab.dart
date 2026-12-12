@@ -58,7 +58,7 @@ class CouncilClubsTab extends ConsumerWidget {
                               if (unassigned.isNotEmpty)
                                 TextSpan(
                                   text: '  •  ${unassigned.length} need head',
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.danger,
                                     fontWeight: FontWeight.w500,
@@ -426,14 +426,14 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
                     ],
                   )
                 else
-                  Row(
+                  const Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded,
+                      const Icon(Icons.warning_amber_rounded,
                           size: 12, color: AppColors.danger),
-                      const SizedBox(width: 4),
-                      Text(
+                      SizedBox(width: 4),
+                      const Text(
                         'No head assigned',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.danger,
                           fontWeight: FontWeight.w500,

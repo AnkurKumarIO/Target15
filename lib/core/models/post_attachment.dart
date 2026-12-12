@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Represents an uploaded file attachment (PDF, doc, slide deck, sheet, image, etc.)
+/// Represents an uploaded file attachment (documents, images, or videos)
 /// attached to a campus or community post.
 class PostAttachment {
   const PostAttachment({
@@ -25,6 +25,12 @@ class PostAttachment {
   bool get isImage {
     if (mimeType != null && mimeType!.startsWith('image/')) return true;
     return const {'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'}
+        .contains(extension);
+  }
+
+  bool get isVideo {
+    if (mimeType != null && mimeType!.startsWith('video/')) return true;
+    return const {'mp4', 'mov', 'webm', '3gp', 'm4v', 'avi'}
         .contains(extension);
   }
 
@@ -161,6 +167,18 @@ String inferMimeTypeFromName(String filename) {
       return 'image/gif';
     case 'heic':
       return 'image/heic';
+    case 'mp4':
+      return 'video/mp4';
+    case 'mov':
+      return 'video/quicktime';
+    case 'webm':
+      return 'video/webm';
+    case '3gp':
+      return 'video/3gpp';
+    case 'm4v':
+      return 'video/x-m4v';
+    case 'avi':
+      return 'video/x-msvideo';
     case 'pdf':
       return 'application/pdf';
     case 'txt':

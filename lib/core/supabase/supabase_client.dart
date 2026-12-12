@@ -26,13 +26,37 @@ final currentUserProvider = Provider<User?>((ref) {
 
 /// Initialize Supabase Flutter SDK
 Future<void> initSupabase() async {
-  if (AppEnv.supabaseUrl.isNotEmpty && AppEnv.supabaseAnonKey.isNotEmpty) {
-    await Supabase.initialize(
-      url: AppEnv.supabaseUrl,
-      publishableKey: AppEnv.supabaseAnonKey,
-      authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.pkce,
-      ),
+  final url = AppEnv.supabaseUrl.trim();
+  final anonKey = AppEnv.supabaseAnonKey.trim();
+  if (url.isEmpty || anonKey.isEmpty) {
+    throw StateError(
+      'Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY '
+      'in .env or provide both with --dart-define.',
     );
   }
+
+  final uri = Uri.tryParse(url);
+  if (uri == null ||
+      !uri.hasAuthority ||
+      !{'http', 'https'}.contains(uri.scheme) ||
+      uri.host.split('.').first.toLowerCase().startsWith('your-') ||
+      uri.host.toLowerCase().contains('example')) {
+    throw StateError(
+      'SUPABASE_URL must be the URL of your Supabase project.',
+    );
+  }
+  if (anonKey.toLowerCase().startsWith('your-') ||
+      anonKey.toLowerCase().contains('placeholder')) {
+    throw StateError(
+      'SUPABASE_ANON_KEY must be the public key for your Supabase project.',
+    );
+  }
+
+  await Supabase.initialize(
+    url: url,
+    publishableKey: anonKey,
+    authOptions: const FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+    ),
+  );
 }

@@ -61,13 +61,15 @@ class _SportsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final postsAsync = ref.watch(sportsPostsProvider);
-    final canPost = ref.watch(canPostSportsProvider);
+    final departmentId = ref.watch(currentProfileProvider).value?.departmentId;
+    final postsAsync = ref.watch(sportsPostsProvider(departmentId));
+    final canPost = ref.watch(canPostSportsProvider(departmentId));
 
     return GroupFeed(
       postsAsync: postsAsync,
       canPost: canPost,
       groupType: GroupType.sports,
+      scopeId: departmentId,
       emptyTitle: 'No Sports Notices',
       emptySubtitle: 'Trials, selections and inter-college events will appear here.',
       emptyIcon: Icons.sports_outlined,

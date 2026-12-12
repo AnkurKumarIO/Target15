@@ -132,15 +132,15 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                   border: Border.all(
                       color: AppColors.warning.withValues(alpha: 0.3)),
                 ),
-                child: Row(
+                child: const Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded,
+                    Icon(Icons.warning_amber_rounded,
                         color: AppColors.warning, size: 16),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'This update is required to continue using the app.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppColors.warning,
                         ),

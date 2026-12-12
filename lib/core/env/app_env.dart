@@ -3,7 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 /// Environment configuration reader.
 /// Supports both `--dart-define` compile-time values and `.env` via `flutter_dotenv`.
 abstract final class AppEnv {
-  // Compile-time dart-defines take precedence, followed by dotenv, followed by safe fallbacks.
+  // Compile-time dart-defines take precedence over dotenv.
   static String get supabaseUrl {
     const fromDefine = String.fromEnvironment('SUPABASE_URL');
     if (fromDefine.isNotEmpty) return fromDefine;
@@ -31,12 +31,11 @@ abstract final class AppEnv {
     return 'students.vnit.ac.in';
   }
 
-  /// Initialize dotenv safely (does not crash if file is missing in tests)
+  /// Load dotenv unless both Supabase values were supplied at compile time.
   static Future<void> init() async {
-    try {
-      await dotenv.load(fileName: '.env');
-    } catch (_) {
-      // In test environments or when using --dart-define exclusively, .env is optional.
-    }
+    const url = String.fromEnvironment('SUPABASE_URL');
+    const anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+    if (url.isNotEmpty && anonKey.isNotEmpty) return;
+    await dotenv.load(fileName: '.env');
   }
 }

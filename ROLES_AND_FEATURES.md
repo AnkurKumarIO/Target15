@@ -36,9 +36,10 @@ Clubs span the entire institute — members come from all departments, so they r
 |---|---|---|
 | **Campus Feed** (`posts` table) | Student Council | Reviews and approves/rejects every submission |
 | **Class group feed** | CR of that class | None — CR posts directly |
-| **Department group feed** | Any dept council member with posting rights | None |
-| **TNP feed** | TNP Rep of that department | None |
-| **Sports / Intramural feed** | Sports Secretary of that department | None |
+| **Department group feed** | General department council posters; TNP/Sports-only reps use their dedicated feeds | None |
+| **TNP feed** | TNP Rep of that department; visible to that department | None |
+| **Sports feed** | Sports Secretary of that department; visible to that department | None |
+| **Intramural feed** | Admin only; visible to first-year students | None |
 | **Club feed** | Club head and core members | SC assigns club heads — after that, clubs are self-managed |
 
 SC governs **only** the common campus feed. Every sub-channel is self-governed by its own role holders. Clubs are institute-wide bodies that answer to SC for their initial setup (SC assigns the head), but their internal posting and membership is managed by the head independently.
@@ -61,8 +62,7 @@ Every registered user starts here. Auto-assigned on signup.
 - RSVP to events and get notified of venue/time changes
 - Read class announcements for their own class
 - Read department news for their own department
-- Read all TNP notices
-- Read all sports notices
+- Read TNP and Sports notices for their own department
 - Read intramural notices (first-year students only)
 - Browse all clubs, follow/unfollow clubs
 - Read posts from clubs they follow
@@ -160,9 +160,13 @@ Stored in: `department_council_members` with `post = 'tnp_rep'` and `can_post = 
 **Everything a Student can do, plus:**
 
 **TNP feed**
-- Post directly to the **TNP notices** feed (visible to all authenticated students)
+- Post directly to their department's **TNP notices** feed
 - No SC approval needed — TNP Rep owns this channel
 - Can attach files (placement brochures, eligibility PDFs) and links
+- Posts are visible to students in that department only
+
+**Cannot do:**
+- Post to the general Department feed or another department's TNP feed
 
 **Campus feed**
 - Can submit posts to the campus feed (goes through SC approval like any student)
@@ -174,17 +178,22 @@ Stored in: `department_council_members` with `post = 'tnp_rep'` and `can_post = 
 
 ### Sports Secretary
 
-Handles sports communications for one department.
+Handles sports communications and session scheduling for one department.
 
 Stored in: `department_council_members` with `post = 'sports_secretary'` and `can_post = true`.
 
 **Everything a Student can do, plus:**
 
 **Sports feed**
-- Post directly to the **Sports notices** feed (visible to all students)
-- Post directly to the **Intramural** feed (visible to first-year students only)
-- No SC approval needed — Sports Secretary owns both channels
+- Post directly to their department's **Sports feed** — no SC approval needed
+- Posts are visible to students in that department only
 - Can attach images and links to sports posts
+
+**Cannot do:**
+- Post to the general Department feed
+- Post to another department's Sports feed
+- Post to the first-year **Intramural** feed (admin-only)
+- Post to other departments' feeds
 
 **Campus feed**
 - Can submit posts to the campus feed (goes through SC approval)
@@ -315,10 +324,11 @@ Stored in: `user_roles` with `role = 'admin'`. Always passes every permission ch
 | Post to class feed | — | ✓ (own class) | — | — | — | — | — | — | ✓ |
 | Read dept feed | ✓ (own dept) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Post to dept feed | — | — | ✓ (own dept) | — | — | — | — | — | ✓ |
-| Read TNP feed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Read TNP feed | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ |
 | Post to TNP feed | — | — | — | ✓ (own dept) | — | — | — | — | ✓ |
-| Read sports feed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Post to sports / intramural feed | — | — | — | — | ✓ (own dept) | — | — | — | ✓ |
+| Read sports feed | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ (own dept) | ✓ |
+| Post to sports feed | — | — | — | — | — | ✓ (own dept) | — | — | ✓ |
+| Post to intramural feed | — | — | — | — | — | — | — | — | ✓ |
 | Read intramural feed | ✓ (year 1 only) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Read club feed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Post to club feed | — | — | — | — | — | ✓ (own club) | ✓ (own club) | — | ✓ |

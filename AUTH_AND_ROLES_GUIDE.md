@@ -82,27 +82,14 @@ They never need to log out or take any action.
 
 ---
 
-## The Role Mode Toggle (View Switch)
+## Switching Between Student and Role Views
 
-Since a CR is simultaneously a student, they may sometimes want to browse the app as a regular student — without the extra UI cluttering things up. A **View Mode toggle** on the profile screen handles this.
+Position holders use the role shortcuts in the app bar to open their dashboard or feed. For example, TNP Reps and Sports Secretaries can tap **TNP** or **Sports** to go straight to their department feed, where the posting button is available when permitted.
 
-```
-[ Profile Screen ]
-
-Ankur Kumar
-CSE • Year 3 • Section A
-
-Currently viewing as:
-  ┌──────────────────────────┐
-  │  👤  Student Mode   ✓   │
-  │  📋  CR Mode             │
-  └──────────────────────────┘
-```
-
-- Switching to **Student Mode** hides the Compose button, Adoption Dashboard, and CR badge. They see the app exactly as a classmate does.
-- Switching to **CR Mode** brings everything back.
-- This is a local UI toggle only — no auth change, no server call, flips instantly.
-- Only renders if the user actually has a position (CRs, DRs, Club Heads etc.). Plain students never see it.
+- The **Student** shortcut returns a TNP Rep or Sports Secretary to the regular student view.
+- DR, CR, Council, and other dashboard screens provide their own Student shortcut.
+- Switching views is local only — it does not change authentication or server-side roles.
+- Plain students do not see role shortcuts.
 
 ---
 

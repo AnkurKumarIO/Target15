@@ -7,7 +7,7 @@ import 'package:web/web.dart' as web;
 import 'file_picker_helper.dart';
 
 /// Web implementation using an HTML `<input type="file">` so users can attach
-/// PDFs, Word/PowerPoint/Excel files, text/CSV, ZIPs, and images directly.
+/// documents, images, and videos directly.
 Future<List<PickedBinaryFile>> pickAttachmentFilesImpl({
   bool allowMultiple = true,
 }) async {
@@ -15,7 +15,7 @@ Future<List<PickedBinaryFile>> pickAttachmentFilesImpl({
     ..type = 'file'
     ..multiple = allowMultiple
     ..accept =
-        '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.zip,image/*';
+        '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.zip,image/*,video/*';
 
   final completer = Completer<List<PickedBinaryFile>>();
 

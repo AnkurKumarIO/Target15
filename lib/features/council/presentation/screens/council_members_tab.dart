@@ -526,7 +526,7 @@ class _MemberCard extends StatelessWidget {
 
           // Remove button
           IconButton(
-            icon: Icon(Icons.person_remove_outlined,
+            icon: const Icon(Icons.person_remove_outlined,
                 size: 18, color: AppColors.danger),
             tooltip: 'Remove from Council',
             visualDensity: VisualDensity.compact,

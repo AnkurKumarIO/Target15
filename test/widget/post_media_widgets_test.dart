@@ -31,6 +31,11 @@ void main() {
           mimeType: 'application/pdf',
           sizeBytes: 102400,
         ),
+        PostAttachment(
+          name: 'practice.mp4',
+          url: 'https://example.com/practice.mp4',
+          mimeType: 'video/mp4',
+        ),
       ],
       links: const [
         PostLink(
@@ -56,6 +61,7 @@ void main() {
     expect(find.text('OS Notes & Schedule'), findsOneWidget);
     expect(find.text('OS_Unit1.pdf'), findsOneWidget);
     expect(find.text('PDF · 100.0 KB'), findsOneWidget);
+    expect(find.byIcon(Icons.video_file_outlined), findsOneWidget);
     expect(find.text('Lecture Slides'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
   });
@@ -96,5 +102,27 @@ void main() {
 
     expect(links, hasLength(1));
     expect(find.textContaining('Feedback Form'), findsOneWidget);
+  });
+
+  testWidgets('MediaAttachmentEditor exposes optional video picker',
+      (tester) async {
+    var videoPickerCalled = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MediaAttachmentEditor(
+            images: const [],
+            onPickImages: () {},
+            onRemoveImage: (_) {},
+            onPickVideo: () => videoPickerCalled = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Add Video'), findsOneWidget);
+    await tester.tap(find.text('Add Video'));
+    expect(videoPickerCalled, isTrue);
   });
 }

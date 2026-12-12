@@ -425,8 +425,7 @@ class PostMediaGallery extends StatelessWidget {
   }
 }
 
-/// Renders attached documents (PDF, DOCX, PPTX, XLSX, TXT, ZIP) as tappable
-/// download/open cards.
+/// Renders attached documents, images, and videos as tappable open cards.
 class PostAttachmentsList extends StatelessWidget {
   const PostAttachmentsList({
     super.key,
@@ -438,6 +437,7 @@ class PostAttachmentsList extends StatelessWidget {
   IconData _iconFor(PostAttachment attachment) {
     if (attachment.isPdf) return Icons.picture_as_pdf_outlined;
     if (attachment.isImage) return Icons.image_outlined;
+    if (attachment.isVideo) return Icons.video_file_outlined;
     switch (attachment.extension) {
       case 'doc':
       case 'docx':
@@ -644,6 +644,11 @@ class PendingAttachmentItem {
 
   int? get sizeBytes =>
       pickedFile?.sizeBytes ?? existingAttachment?.sizeBytes;
+
+  bool get isVideo =>
+      pickedFile?.mimeType.startsWith('video/') ??
+      existingAttachment?.isVideo ??
+      false;
 }
 
 /// Shared composer panel used by both Main Page and Community/Class/Club post sheets
@@ -657,6 +662,7 @@ class MediaAttachmentEditor extends StatelessWidget {
     this.attachments = const [],
     this.onPickAttachments,
     this.onRemoveAttachment,
+    this.onPickVideo,
     this.links = const [],
     this.onAddLink,
     this.onRemoveLink,
@@ -673,6 +679,7 @@ class MediaAttachmentEditor extends StatelessWidget {
   final List<PendingAttachmentItem> attachments;
   final VoidCallback? onPickAttachments;
   final void Function(int index)? onRemoveAttachment;
+  final VoidCallback? onPickVideo;
 
   final List<PostLink> links;
   final void Function(PostLink link)? onAddLink;
@@ -716,6 +723,12 @@ class MediaAttachmentEditor extends StatelessWidget {
                 icon: Icons.attach_file,
                 label: 'Attach File',
                 onTap: onPickAttachments!,
+              ),
+            if (onPickVideo != null)
+              _ActionChipButton(
+                icon: Icons.video_library_outlined,
+                label: 'Add Video',
+                onTap: onPickVideo!,
               ),
             if (allowLinks && onAddLink != null)
               _ActionChipButton(
@@ -799,8 +812,12 @@ class MediaAttachmentEditor extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.description_outlined,
-                      size: 16, color: infoColor),
+                  Icon(
+                      item.isVideo
+                          ? Icons.video_file_outlined
+                          : Icons.description_outlined,
+                      size: 16,
+                      color: infoColor),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

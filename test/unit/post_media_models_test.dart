@@ -28,6 +28,14 @@ void main() {
       );
       expect(img.isImage, isTrue);
       expect(img.formattedSize, '2.0 MB');
+
+      const video = PostAttachment(
+        name: 'practice.mp4',
+        url: 'https://example.com/practice.mp4',
+      );
+      expect(video.isVideo, isTrue);
+      expect(video.isImage, isFalse);
+      expect(inferMimeTypeFromName(video.name), 'video/mp4');
     });
 
     test('parseList skips entries without urls', () {

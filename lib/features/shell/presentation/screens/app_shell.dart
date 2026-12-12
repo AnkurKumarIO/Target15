@@ -7,6 +7,7 @@ import '../../../notifications/presentation/notifications_controller.dart';
 import '../../../profile/presentation/profile_controller.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../../roles/presentation/widgets/dev_role_switcher.dart';
+import '../../../roles/presentation/widgets/student_view_button.dart';
 import '../../../update/presentation/update_checker.dart';
 import '../../../communities/data/communities_providers.dart';
 import '../../../communities/domain/club_model.dart';
@@ -67,9 +68,9 @@ class AppShell extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text(
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: const Text(
                   'Manage which club?',
                   style: AppTextStyles.titleMedium,
                 ),
@@ -123,10 +124,13 @@ class AppShell extends ConsumerWidget {
     final titleColor = colorScheme.onSurface;
     final mutedColor = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
+    final isStudentView = ref.watch(studentViewModeProvider);
     // Use unmasked roles strictly for the top-bar dashboard entry pill(s) so an
     // appointed user in Student View can always toggle back into their dashboard.
     final rolesState = ref.watch(rawUserRolesProvider).value;
     final isAdmin = rolesState?.isAdmin ?? false;
+    final isSpecializedRep =
+        (rolesState?.isTnpRep ?? false) || (rolesState?.isSportsSec ?? false);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -278,6 +282,73 @@ class AppShell extends ConsumerWidget {
                       horizontal: 10, vertical: 0),
                 ),
               ),
+            ),
+          if (rolesState?.isTnpRep ?? false)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.go('${AppRoutes.academics}?tab=tnp');
+                },
+                icon: Icon(Icons.work_outline,
+                    size: 15, color: colorScheme.primary),
+                label: Text(
+                  'TNP',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      colorScheme.primary.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
+          if (rolesState?.isSportsSec ?? false)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton.icon(
+                onPressed: () {
+                  ref.read(studentViewModeProvider.notifier).state = false;
+                  context.go(AppRoutes.sports);
+                },
+                icon: Icon(Icons.sports_outlined,
+                    size: 15, color: colorScheme.primary),
+                label: Text(
+                  'Sports',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor:
+                      colorScheme.primary.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: 0.3)),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 0),
+                ),
+              ),
+            ),
+          if (isSpecializedRep && !isStudentView)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: StudentViewButton(),
             ),
           // Club head switch — jump to the head's manage console.
           // Visible next to the profile button for any user who leads or

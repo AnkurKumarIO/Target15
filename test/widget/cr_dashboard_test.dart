@@ -182,6 +182,37 @@ void main() {
     expect(find.text('Student'), findsOneWidget);
   });
 
+  testWidgets('ProfileScreen shows Student Mode toggle for TNP Rep and restores TNP posting',
+      (tester) async {
+    final container = createCrContainer();
+    addTearDown(container.dispose);
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.tnpRep);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('View Mode'), findsOneWidget);
+    expect(find.text('TnP Mode'), findsOneWidget);
+    expect(container.read(canPostTnpProvider('dept-cse')), isTrue);
+    expect(container.read(canPostDeptProvider), isFalse);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(container.read(studentViewModeProvider), isTrue);
+    expect(container.read(canPostTnpProvider('dept-cse')), isFalse);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(container.read(studentViewModeProvider), isFalse);
+    expect(container.read(canPostTnpProvider('dept-cse')), isTrue);
+  });
+
   testWidgets('AcademicsScreen shows Dept & Year student count banner and opens sorted list',
       (tester) async {
     final container = createCrContainer();

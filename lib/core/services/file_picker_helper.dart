@@ -18,7 +18,7 @@ class PickedBinaryFile {
   int get sizeBytes => bytes.length;
 }
 
-/// Opens a platform file picker for documents/attachments (PDF, Office docs, CSV, ZIP, images).
+/// Opens a platform file picker for documents, images, and video attachments.
 Future<List<PickedBinaryFile>> pickAttachmentFiles({
   bool allowMultiple = true,
 }) =>

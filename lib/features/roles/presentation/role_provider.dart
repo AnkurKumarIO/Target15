@@ -19,18 +19,22 @@ enum DevPreviewRole {
   student,
   cr,
   dr,
+  tnpRep,
+  sportsSecretary,
   clubHead,
   councilMember,
   admin;
 
   String get label {
     switch (this) {
-      case DevPreviewRole.student:       return 'Student';
-      case DevPreviewRole.cr:            return 'CR  (Class Rep)';
-      case DevPreviewRole.dr:            return 'DR  (Dept Rep)';
-      case DevPreviewRole.clubHead:      return 'Club Head';
-      case DevPreviewRole.councilMember: return 'Student Council';
-      case DevPreviewRole.admin:         return 'Admin';
+      case DevPreviewRole.student:         return 'Student';
+      case DevPreviewRole.cr:              return 'CR  (Class Rep)';
+      case DevPreviewRole.dr:              return 'DR  (Dept Rep)';
+      case DevPreviewRole.tnpRep:          return 'TNP Rep';
+      case DevPreviewRole.sportsSecretary: return 'Sports Sec';
+      case DevPreviewRole.clubHead:        return 'Club Head';
+      case DevPreviewRole.councilMember:   return 'Student Council';
+      case DevPreviewRole.admin:           return 'Admin';
     }
   }
 }
@@ -91,6 +95,42 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
             post: 'dr',
             canPost: true,
             canManageMembers: true,
+            createdAt: DateTime(2025),
+          ),
+        ],
+      );
+
+    case DevPreviewRole.sportsSecretary:
+      return UserRolesState(
+        roles: const [
+          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+        ],
+        deptCouncilRoles: [
+          DeptCouncilMemberModel(
+            id: 'dev-dc-3',
+            departmentId: deptId,
+            userId: userId,
+            post: 'sports_secretary',
+            canPost: true,
+            canManageMembers: false,
+            createdAt: DateTime(2025),
+          ),
+        ],
+      );
+
+    case DevPreviewRole.tnpRep:
+      return UserRolesState(
+        roles: const [
+          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+        ],
+        deptCouncilRoles: [
+          DeptCouncilMemberModel(
+            id: 'dev-dc-4',
+            departmentId: deptId,
+            userId: userId,
+            post: 'tnp_rep',
+            canPost: true,
+            canManageMembers: false,
             createdAt: DateTime(2025),
           ),
         ],
@@ -209,10 +249,17 @@ class UserRolesState {
   }
 
   /// Admin cannot post to department channels — only actual dept council
-  /// members with can_post = true.
+  /// members with can_post = true. TNP and Sports reps use their dedicated
+  /// channels instead of the general department feed.
   bool canPostToDept(String? deptId) {
     if (deptId == null) return false;
-    return deptCouncilRoles.any((r) => r.departmentId == deptId && r.canPost);
+    return deptCouncilRoles.any(
+      (r) =>
+          r.departmentId == deptId &&
+          r.canPost &&
+          !r.isTnpRep &&
+          !r.isSportsSec,
+    );
   }
 
   /// Admin CAN manage dept council assignments — they assign DRs/ADRs from
@@ -318,7 +365,9 @@ class UserRolesState {
     if (isCrOf(classId)) return true;
     if (roles.any((r) =>
         r.role == AppRole.classDr &&
-        (r.scopeId == classId || r.scopeId == null))) return true;
+        (r.scopeId == classId || r.scopeId == null))) {
+      return true;
+    }
     return isDeptCouncilLead;
   }
 
@@ -336,7 +385,9 @@ class UserRolesState {
     if (classId == null) return false;
     if (roles.any((r) =>
         r.role == AppRole.classDr &&
-        (r.scopeId == classId || r.scopeId == null))) return true;
+        (r.scopeId == classId || r.scopeId == null))) {
+      return true;
+    }
     return isDeptCouncilLead;
   }
 

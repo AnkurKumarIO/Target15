@@ -140,7 +140,7 @@ class _DeptCard extends ConsumerWidget {
               padding: const EdgeInsets.all(12),
               child: Text('Error: $e',
                   style:
-                      TextStyle(color: AppColors.danger, fontSize: 12)),
+                      const TextStyle(color: AppColors.danger, fontSize: 12)),
             ),
             data: (leads) {
               final dr  = leads.where((l) => l.post == 'dr').firstOrNull;
@@ -670,7 +670,7 @@ class _LeadRow extends StatelessWidget {
 
         if (isAssigned && onRemove != null)
           IconButton(
-            icon: Icon(Icons.person_remove_outlined,
+            icon: const Icon(Icons.person_remove_outlined,
                 size: 18, color: AppColors.danger),
             tooltip: 'Remove $label',
             onPressed: onRemove,

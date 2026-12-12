@@ -307,7 +307,7 @@ class _DeptStructureCard extends ConsumerWidget {
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),
               child: Text('Error: $e',
-                  style: TextStyle(
+                  style: const TextStyle(
                       color: AppColors.danger, fontSize: 12)),
             ),
             data: (classes) {
@@ -399,7 +399,7 @@ class _DeptStructureCard extends ConsumerWidget {
                 children: [
                   // Year picker
                   DropdownButtonFormField<int>(
-                    value: selectedYear,
+                    initialValue: selectedYear,
                     decoration: InputDecoration(
                       labelText: 'Year',
                       border: OutlineInputBorder(

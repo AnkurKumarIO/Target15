@@ -23,7 +23,7 @@ class AdminSettingsTab extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
         // ── Platform section ────────────────────────────────────────────
-        _SectionHeader('Platform'),
+        const _SectionHeader('Platform'),
         const SizedBox(height: 10),
         _InfoCard(
           brightness: brightness,
@@ -51,7 +51,7 @@ class AdminSettingsTab extends ConsumerWidget {
         // ── App Releases section ────────────────────────────────────────
         Row(
           children: [
-            Expanded(child: _SectionHeader('App Releases (Android)')),
+            const Expanded(child: const _SectionHeader('App Releases (Android)')),
             TextButton.icon(
               onPressed: () => _showPublishDialog(context, ref),
               icon: Icon(Icons.upload_outlined,
@@ -175,7 +175,7 @@ class AdminSettingsTab extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-                        icon: Icon(Icons.delete_outline,
+                        icon: const Icon(Icons.delete_outline,
                             size: 18, color: AppColors.danger),
                         tooltip: 'Delete release',
                         visualDensity: VisualDensity.compact,
@@ -192,7 +192,7 @@ class AdminSettingsTab extends ConsumerWidget {
         const SizedBox(height: 24),
 
         // ── Danger zone ─────────────────────────────────────────────────
-        _SectionHeader('Danger Zone'),
+        const _SectionHeader('Danger Zone'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(14),

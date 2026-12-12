@@ -259,22 +259,24 @@ class CommunitiesRepository {
         .toList();
   }
 
-  Future<List<GroupPostModel>> getTnpPosts() async {
+  Future<List<GroupPostModel>> getTnpPosts(String departmentId) async {
     final resp = await _supabase
         .from('group_posts')
         .select('*, profiles(full_name)')
         .eq('group_type', 'tnp')
+        .eq('department_id', departmentId)
         .order('created_at', ascending: false);
     return (resp as List<dynamic>)
         .map((e) => GroupPostModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
-  Future<List<GroupPostModel>> getSportsPosts() async {
+  Future<List<GroupPostModel>> getSportsPosts(String departmentId) async {
     final resp = await _supabase
         .from('group_posts')
         .select('*, profiles(full_name)')
         .eq('group_type', 'sports')
+        .eq('department_id', departmentId)
         .order('created_at', ascending: false);
     return (resp as List<dynamic>)
         .map((e) => GroupPostModel.fromJson(e as Map<String, dynamic>))
@@ -342,17 +344,19 @@ class CommunitiesRepository {
           .map((rows) =>
               _mapUniquePosts(rows, (r) => r['group_type'] == 'department'));
 
-  Stream<List<GroupPostModel>> watchTnpPosts() => _supabase
+  Stream<List<GroupPostModel>> watchTnpPosts(String departmentId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('group_type', 'tnp')
+      .eq('department_id', departmentId)
       .order('created_at', ascending: false)
       .map(_mapUniquePosts);
 
-  Stream<List<GroupPostModel>> watchSportsPosts() => _supabase
+  Stream<List<GroupPostModel>> watchSportsPosts(String departmentId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('group_type', 'sports')
+      .eq('department_id', departmentId)
       .order('created_at', ascending: false)
       .map(_mapUniquePosts);
 

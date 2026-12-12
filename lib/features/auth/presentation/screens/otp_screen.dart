@@ -144,7 +144,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.check_circle,
+                          const Icon(Icons.check_circle,
                               size: 16, color: AppColors.success),
                           AppSpacing.gapW8,
                           Text(

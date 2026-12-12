@@ -39,17 +39,15 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           ALLOWED_EMAIL_DOMAIN: ${{ secrets.ALLOWED_EMAIL_DOMAIN }}
         run: |
-          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            cat <<EOF > .env
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+          cat <<EOF > .env
           SUPABASE_URL=$SUPABASE_URL
           SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           ALLOWED_EMAIL_DOMAIN=${ALLOWED_EMAIL_DOMAIN:-students.vnit.ac.in}
           EOF
-          elif [ -f .env.example ]; then
-            cp .env.example .env
-          else
-            touch .env
-          fi
 
       - name: Install dependencies
         run: flutter pub get

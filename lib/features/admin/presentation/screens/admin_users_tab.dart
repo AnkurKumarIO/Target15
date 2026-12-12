@@ -555,7 +555,7 @@ class _RoleManageRow extends ConsumerWidget {
           ),
           if (canRemove)
             IconButton(
-              icon: Icon(Icons.remove_circle_outline,
+              icon: const Icon(Icons.remove_circle_outline,
                   size: 18, color: AppColors.danger),
               tooltip: 'Remove role',
               visualDensity: VisualDensity.compact,
