@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
+import 'package:college_buddy/features/communities/data/communities_repository.dart';
+import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
@@ -24,6 +28,8 @@ class _MockSupabaseClient extends Mock implements SupabaseClient {}
 class _MockGoTrueClient extends Mock implements GoTrueClient {}
 
 class _MockCouncilRepository extends Mock implements CouncilRepository {}
+
+class _MockCommunitiesRepository extends Mock implements CommunitiesRepository {}
 
 void main() {
   late _MockSupabaseClient mockSupabase;
@@ -256,5 +262,87 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('View Mode'), findsNothing);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets(
+      'ComposePostSheet guards against double-tap so a notice publishes strictly once',
+      (tester) async {
+    final mockCommRepo = _MockCommunitiesRepository();
+    final completer = Completer<GroupPostModel>();
+    var createCalls = 0;
+
+    registerFallbackValue(
+      GroupPostModel(
+        id: '',
+        authorId: 'u1',
+        groupType: GroupType.department,
+        body: 'fallback',
+        createdAt: DateTime(2026),
+      ),
+    );
+    when(() => mockCommRepo.createPost(any())).thenAnswer((inv) {
+      createCalls++;
+      return completer.future;
+    });
+    when(() => mockCommRepo.watchDepartmentPosts(any()))
+        .thenAnswer((_) => Stream.value(const []));
+
+    final container = ProviderContainer(
+      overrides: [
+        supabaseClientProvider.overrideWithValue(mockSupabase),
+        communitiesRepositoryProvider.overrideWithValue(mockCommRepo),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ComposePostSheet(
+                groupType: GroupType.department,
+                scopeId: 'dept-cse',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Give your post a headline...'),
+      'Single Notice Test',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Write your message or paste links here...'),
+      'Published only once.',
+    );
+
+    await tester.ensureVisible(find.text('Publish'));
+    await tester.tap(find.text('Publish'));
+    // Tap again immediately while the async request is still pending
+    await tester.tap(find.text('Publish'), warnIfMissed: false);
+    await tester.pump();
+
+    expect(createCalls, 1);
+
+    completer.complete(
+      GroupPostModel(
+        id: 'gp-1',
+        authorId: 'u1',
+        groupType: GroupType.department,
+        departmentId: 'dept-cse',
+        title: 'Single Notice Test',
+        body: 'Published only once.',
+        isApproved: true,
+        createdAt: DateTime(2026),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(createCalls, 1);
   });
 }

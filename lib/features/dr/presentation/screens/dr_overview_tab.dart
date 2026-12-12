@@ -150,6 +150,7 @@ class DrOverviewTab extends ConsumerWidget {
               label: 'Post Department Notice',
               icon: const Icon(Icons.post_add_rounded, size: 18),
               onPressed: () {
+                if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
                 showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,

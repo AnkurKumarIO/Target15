@@ -148,9 +148,11 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     if (!_formKey.currentState!.validate()) return;
     final timeLabel = _formattedTimeRange(context);
     setState(() => _submitting = true);
+    var closed = false;
 
     try {
       final uploadService = ref.read(mediaUploadServiceProvider);
@@ -246,6 +248,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
       }
 
       if (mounted) {
+        closed = true;
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Post published!')),
@@ -258,7 +261,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         );
       }
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted && !closed) setState(() => _submitting = false);
     }
   }
 
@@ -342,6 +345,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 controller: _titleCtrl,
                 label: 'Title (optional)',
                 hint: 'Give your post a headline...',
+                enabled: !_submitting,
               ),
               const SizedBox(height: 12),
               AppTextField(
@@ -349,6 +353,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 label: 'Message *',
                 hint: 'Write your message or paste links here...',
                 maxLines: 5,
+                enabled: !_submitting,
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Message cannot be empty';
                   if (v.trim().length > 2000) return 'Maximum 2000 characters';

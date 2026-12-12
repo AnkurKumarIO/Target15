@@ -300,26 +300,38 @@ class CommunitiesRepository {
   // Note: .stream() does not support joined columns (no profiles embed).
   // author_name is omitted here; the UI falls back to 'Unknown' gracefully.
 
+  List<GroupPostModel> _mapUniquePosts(
+    List<Map<String, dynamic>> rows, [
+    bool Function(Map<String, dynamic>)? filter,
+  ]) {
+    final seenIds = <String>{};
+    final result = <GroupPostModel>[];
+    for (final row in rows) {
+      if (filter != null && !filter(row)) continue;
+      final id = row['id'] as String?;
+      if (id != null && !seenIds.add(id)) continue;
+      result.add(GroupPostModel.fromJson(row));
+    }
+    return result;
+  }
+
   Stream<List<GroupPostModel>> watchClubPosts(String clubId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('club_id', clubId)
       .order('created_at', ascending: false)
-      .map((rows) => rows
-          .where((r) =>
-              r['group_type'] == 'club' && (r['is_approved'] as bool? ?? false))
-          .map(GroupPostModel.fromJson)
-          .toList());
+      .map((rows) => _mapUniquePosts(
+            rows,
+            (r) =>
+                r['group_type'] == 'club' && (r['is_approved'] as bool? ?? false),
+          ));
 
   Stream<List<GroupPostModel>> watchClassPosts(String classId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('class_id', classId)
       .order('created_at', ascending: false)
-      .map((rows) => rows
-          .where((r) => r['group_type'] == 'class')
-          .map(GroupPostModel.fromJson)
-          .toList());
+      .map((rows) => _mapUniquePosts(rows, (r) => r['group_type'] == 'class'));
 
   Stream<List<GroupPostModel>> watchDepartmentPosts(String departmentId) =>
       _supabase
@@ -327,31 +339,29 @@ class CommunitiesRepository {
           .stream(primaryKey: ['id'])
           .eq('department_id', departmentId)
           .order('created_at', ascending: false)
-          .map((rows) => rows
-              .where((r) => r['group_type'] == 'department')
-              .map(GroupPostModel.fromJson)
-              .toList());
+          .map((rows) =>
+              _mapUniquePosts(rows, (r) => r['group_type'] == 'department'));
 
   Stream<List<GroupPostModel>> watchTnpPosts() => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('group_type', 'tnp')
       .order('created_at', ascending: false)
-      .map((rows) => rows.map(GroupPostModel.fromJson).toList());
+      .map(_mapUniquePosts);
 
   Stream<List<GroupPostModel>> watchSportsPosts() => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('group_type', 'sports')
       .order('created_at', ascending: false)
-      .map((rows) => rows.map(GroupPostModel.fromJson).toList());
+      .map(_mapUniquePosts);
 
   Stream<List<GroupPostModel>> watchIntramuralPosts() => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])
       .eq('group_type', 'intramural')
       .order('created_at', ascending: false)
-      .map((rows) => rows.map(GroupPostModel.fromJson).toList());
+      .map(_mapUniquePosts);
 
   Future<GroupPostModel> createPost(GroupPostModel post) async {
     final resp = await _supabase

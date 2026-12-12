@@ -86,6 +86,7 @@ class GroupFeed extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   onPressed: () {
+                    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
                     showModalBottomSheet<void>(
                       context: context,
                       isScrollControlled: true,
