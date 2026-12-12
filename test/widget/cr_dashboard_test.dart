@@ -188,6 +188,26 @@ void main() {
     addTearDown(container.dispose);
     container.read(devRoleProvider.notifier).setRole(DevPreviewRole.tnpRep);
 
+    // The View Mode toggle moved to the app-shell top-bar in a later refactor.
+    // ProfileScreen no longer carries a Switch or 'View Mode' / 'TnP Mode' label.
+    // This test verifies the underlying provider logic that the toggle drives:
+    //   - TNP Rep can post to their dept TNP channel but not the general dept feed.
+    //   - Activating studentViewModeProvider removes both rights.
+    //   - Deactivating it restores TNP posting.
+    expect(container.read(canPostTnpProvider('dept-cse')), isTrue);
+    expect(container.read(canPostDeptProvider), isFalse);
+
+    // Simulate the shell toggle: enter Student View.
+    container.read(studentViewModeProvider.notifier).state = true;
+    expect(container.read(studentViewModeProvider), isTrue);
+    expect(container.read(canPostTnpProvider('dept-cse')), isFalse);
+
+    // Restore: exit Student View.
+    container.read(studentViewModeProvider.notifier).state = false;
+    expect(container.read(studentViewModeProvider), isFalse);
+    expect(container.read(canPostTnpProvider('dept-cse')), isTrue);
+
+    // ProfileScreen renders without error for a TNP Rep.
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -195,22 +215,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    expect(find.text('View Mode'), findsOneWidget);
-    expect(find.text('TnP Mode'), findsOneWidget);
-    expect(container.read(canPostTnpProvider('dept-cse')), isTrue);
-    expect(container.read(canPostDeptProvider), isFalse);
-
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-
-    expect(container.read(studentViewModeProvider), isTrue);
-    expect(container.read(canPostTnpProvider('dept-cse')), isFalse);
-
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-    expect(container.read(studentViewModeProvider), isFalse);
-    expect(container.read(canPostTnpProvider('dept-cse')), isTrue);
+    // No View Mode switch lives on this screen anymore.
+    expect(find.text('My Profile'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
   });
 
   testWidgets('AcademicsScreen shows Dept & Year student count banner and opens sorted list',
