@@ -101,8 +101,17 @@ class AppUpdateService {
     await sink.close();
 
     // Launch the system installer via MainActivity's MethodChannel.
-    // FileProvider converts the file path to a content:// URI internally —
-    // no MANAGE_EXTERNAL_STORAGE or READ_EXTERNAL_STORAGE needed.
-    await _installChannel.invokeMethod('installApk', {'path': filePath});
+    // On Android 8+ this checks canRequestPackageInstalls() first —
+    // if not granted it opens the system Settings page for the user,
+    // then resumes the install on return.
+    try {
+      await _installChannel.invokeMethod('installApk', {'path': filePath});
+    } on PlatformException catch (e) {
+      throw Exception(
+        e.code == 'PERMISSION_DENIED'
+            ? 'Permission denied. Please allow "Install unknown apps" for College Buddy in Settings, then tap Update Now again.'
+            : 'Could not open installer: ${e.message}',
+      );
+    }
   }
 }
