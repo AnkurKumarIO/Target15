@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
@@ -10,6 +11,8 @@ import 'package:college_buddy/features/roles/presentation/widgets/student_view_b
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
+import '../../domain/group_post_model.dart';
+import '../widgets/compose_post_sheet.dart';
 
 /// Club Head / delegated core member interface.
 ///
@@ -197,6 +200,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
   @override
   Widget build(BuildContext context) {
     final canManage = ref.watch(canManageClubProvider(widget.clubId));
+    final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
     final membersAsync = ref.watch(clubMembersProvider(widget.clubId));
     final club = _club();
     final theme = Theme.of(context);
@@ -227,13 +231,44 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
           SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          final members = membersAsync.value;
-          if (members != null) _openAddMemberSheet(members);
-        },
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add Member'),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // Post to club feed
+          if (canPostClub)
+            FloatingActionButton.extended(
+              heroTag: 'fab_post_club',
+              onPressed: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => ComposePostSheet(
+                    groupType: GroupType.club,
+                    scopeId: widget.clubId,
+                  ),
+                );
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Post'),
+            ),
+          if (canPostClub) const SizedBox(height: 12),
+          // Add member
+          FloatingActionButton.extended(
+            heroTag: 'fab_add_member',
+            backgroundColor:
+                Theme.of(context).colorScheme.secondaryContainer,
+            foregroundColor:
+                Theme.of(context).colorScheme.onSecondaryContainer,
+            onPressed: () {
+              final members = membersAsync.value;
+              if (members != null) _openAddMemberSheet(members);
+            },
+            icon: const Icon(Icons.person_add_alt),
+            label: const Text('Add Member'),
+          ),
+        ],
       ),
       body: membersAsync.when(
         loading: () => const LoadingView(),
