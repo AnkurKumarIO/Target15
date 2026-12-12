@@ -67,6 +67,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final postsAsync = ref.watch(clubPostsProvider(widget.clubId));
     final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
     final canManageClub = ref.watch(canManageClubProvider(widget.clubId));
+    final isHead = ref.watch(isClubHeadProvider(widget.clubId));
     final followedAsync = ref.watch(clubFollowedIdsProvider);
     final theme = Theme.of(context);
     final textPrimary = AppColors.adaptiveTextPrimary(theme.brightness);
@@ -86,10 +87,15 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: TextButton.icon(
                 onPressed: () => context.push('/clubs/${widget.clubId}/manage'),
-                icon: const Icon(Icons.manage_accounts_outlined, size: 18),
-                label: const Text(
-                  'Manage',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                icon: Icon(
+                  isHead
+                      ? Icons.manage_accounts_outlined
+                      : Icons.group_add_outlined,
+                  size: 18,
+                ),
+                label: Text(
+                  isHead ? 'Manage' : 'Add Members',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ),

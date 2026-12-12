@@ -447,18 +447,24 @@ class AppShell extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: 10),
               child: StudentViewButton(),
             ),
-          // Club head switch — enters Club Head view mode.
-          // Hidden in Student Mode and in Club Head view (exit button shown instead).
+          // Club role pill — enters Club Head view mode.
+          // Shows 'Head' for club heads, 'Core' for delegated core members.
+          // Hidden in Student Mode and already-in-club-head view.
           if (!isClubHeadView && _managedClubIds(rolesState).isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: TextButton.icon(
                 onPressed: () =>
                     _openClubHeadSwitcher(context, ref, rolesState),
-                icon: Icon(Icons.workspace_premium_outlined,
-                    size: 15, color: colorScheme.primary),
+                icon: Icon(
+                  (rolesState?.isClubHeadAnywhere ?? false)
+                      ? Icons.workspace_premium_outlined
+                      : Icons.group_add_outlined,
+                  size: 15,
+                  color: colorScheme.primary,
+                ),
                 label: Text(
-                  'Head',
+                  (rolesState?.isClubHeadAnywhere ?? false) ? 'Head' : 'Core',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
