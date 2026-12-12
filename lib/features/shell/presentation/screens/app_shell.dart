@@ -485,30 +485,12 @@ class AppShell extends ConsumerWidget {
         ],
       ),
       body: DevRoleSwitcher(child: UpdateChecker(child: navigationShell)),
+      // Club Head view: no bottom nav — the only destination is Clubs,
+      // which the head is already on. The "Student View" button in the
+      // app bar is the exit point. A NavigationBar requires ≥2 destinations
+      // so we omit it entirely rather than show a one-item bar.
       bottomNavigationBar: isClubHeadView
-          // Club Head view: only the Clubs tab is visible.
-          ? Container(
-              decoration: BoxDecoration(
-                border:
-                    Border(top: BorderSide(color: borderColor, width: 1)),
-                color: colorScheme.surface,
-              ),
-              child: NavigationBar(
-                backgroundColor: colorScheme.surface,
-                selectedIndex: 0,
-                onDestinationSelected: (_) {},
-                indicatorColor:
-                    colorScheme.primary.withValues(alpha: 0.12),
-                shadowColor: Colors.transparent,
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.groups_outlined),
-                    selectedIcon: Icon(Icons.groups),
-                    label: 'Clubs',
-                  ),
-                ],
-              ),
-            )
+          ? null
           : Container(
               decoration: BoxDecoration(
                 border:

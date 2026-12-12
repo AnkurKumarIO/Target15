@@ -82,6 +82,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // Admin always goes straight to admin console — no picker
           if (rolesState.isAdmin) return AppRoutes.adminDashboard;
 
+          // If club head view is already active (set by devLogin or the
+          // login screen before the redirect fires), go straight to clubs.
+          if (ref.read(clubHeadViewModeProvider)) return AppRoutes.clubs;
+
           // Check if user holds multiple dashboard-worthy roles
           final hasMultiple = ref.read(hasMultipleDashboardsProvider);
           final chosenDashboard = ref.read(activeDashboardProvider);
@@ -95,6 +99,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           if (chosenDashboard != null) return chosenDashboard;
           if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
           if (rolesState.isCr)            return AppRoutes.crDashboard;
+          // Club head only (no other elevated role)
+          if (rolesState.isClubHeadAnywhere) {
+            ref.read(clubHeadViewModeProvider.notifier).state = true;
+            return AppRoutes.clubs;
+          }
         }
         return AppRoutes.mainPage;
       }
