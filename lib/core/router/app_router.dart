@@ -101,8 +101,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           // Single elevated role — go directly
           if (chosenDashboard != null) return chosenDashboard;
-          if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
-          if (rolesState.isCr)            return AppRoutes.crDashboard;
+          if (rolesState.isCouncilMember)   return AppRoutes.councilDashboard;
+          if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
+          if (rolesState.isCr)              return AppRoutes.crDashboard;
           // Club head only (no other elevated role)
           if (rolesState.isClubHeadAnywhere) {
             ref.read(clubHeadViewModeProvider.notifier).state = true;

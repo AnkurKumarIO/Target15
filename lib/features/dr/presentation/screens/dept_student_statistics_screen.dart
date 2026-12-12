@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/cr/data/cr_repository.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/dr_providers.dart';
 import '../../data/dr_repository.dart';
 
@@ -61,6 +64,19 @@ class _DeptStudentStatisticsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isStudentView = ref.watch(studentViewModeProvider);
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final hasDrAccess =
+        !isStudentView && (rolesState?.isDeptCouncilLead ?? false);
+    if (rolesState != null && !hasDrAccess) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go(AppRoutes.mainPage);
+      });
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     final scopeAsync = ref.watch(drScopeProvider);
     final statsAsync = ref.watch(drDeptStudentsStatsProvider);
     final theme = Theme.of(context);

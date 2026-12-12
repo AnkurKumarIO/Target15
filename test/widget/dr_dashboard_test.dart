@@ -884,4 +884,33 @@ void main() {
     expect(find.text('Bhavna TnP'), findsOneWidget);
     expect(find.text('Meera Cultural'), findsOneWidget);
   });
+
+  testWidgets(
+      'DR in Student View or Academics never sees tracker or statistics outside DR Dashboard',
+      (tester) async {
+    final container = createDrContainer();
+    addTearDown(container.dispose);
+
+    // Even when DR role is active, AcademicsScreen hides Class Adoption & Login Tracker
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: AcademicsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+    expect(find.text('Department Student Statistics'), findsNothing);
+
+    // In Student View, Post FAB is also hidden in Academics -> Department
+    container.read(studentViewModeProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Department'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Post'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+    expect(find.text('Department Student Statistics'), findsNothing);
+  });
 }

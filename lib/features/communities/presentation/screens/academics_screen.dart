@@ -121,8 +121,11 @@ class _ClassTab extends ConsumerWidget {
     final postsAsync = ref.watch(classPostsProvider(classId));
     final canPost = ref.watch(canPostClassProvider);
     final rolesState = ref.watch(effectiveUserRolesProvider).value;
-    final canTrack = rolesState?.canTrackClassAdoption(classId) ?? false;
+    // Class Adoption & Login Tracker inside Academics is for that class's CR/ACR
+    // (or Admin); DR views student statistics strictly inside the DR Dashboard.
     final isCr = rolesState?.isCr ?? false;
+    final canTrack =
+        (rolesState?.isAdmin ?? false) || (rolesState?.isCrOf(classId) ?? false);
 
     if (classId == null) {
       return Column(
