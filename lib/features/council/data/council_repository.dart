@@ -133,7 +133,8 @@ class CouncilRepository {
         .from('department_council_members')
         .select('id, department_id, user_id, post, profiles!department_council_members_user_id_fkey(full_name, roll_no, email)')
         .eq('department_id', departmentId)
-        .inFilter('post', ['dr', 'adr']);
+        .inFilter('post', ['dr', 'adr'])
+        .order('created_at', ascending: true);
 
     return (res as List).map((r) {
       final profile = r['profiles'] as Map<String, dynamic>? ?? {};
@@ -153,15 +154,27 @@ class CouncilRepository {
     required String departmentId,
     required String userId,
     required String post, // 'dr' or 'adr'
+    String? replacingAssignmentId,
   }) async {
-    await _supabase.from('department_council_members').upsert({
-      'department_id':    departmentId,
-      'user_id':          userId,
-      'post':             post,
-      'can_post':         true,
-      'can_manage_members': true,
-      'granted_by':       _supabase.auth.currentUser?.id,
-    }, onConflict: 'department_id,user_id,post');
+    final inserted = await _supabase
+        .from('department_council_members')
+        .upsert({
+          'department_id':      departmentId,
+          'user_id':            userId,
+          'post':               post,
+          'can_post':           true,
+          'can_manage_members': true,
+          'granted_by':         _supabase.auth.currentUser?.id,
+        }, onConflict: 'department_id,user_id,post')
+        .select('id')
+        .maybeSingle();
+
+    final newId = inserted?['id'] as String?;
+    if (replacingAssignmentId != null &&
+        replacingAssignmentId.isNotEmpty &&
+        replacingAssignmentId != newId) {
+      await removeDeptLead(replacingAssignmentId);
+    }
   }
 
   Future<void> removeDeptLead(String assignmentId) async {

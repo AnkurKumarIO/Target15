@@ -143,101 +143,91 @@ class _DeptCard extends ConsumerWidget {
                       const TextStyle(color: AppColors.danger, fontSize: 12)),
             ),
             data: (leads) {
-              final dr  = leads.where((l) => l.post == 'dr').firstOrNull;
-              final adr = leads.where((l) => l.post == 'adr').firstOrNull;
+              final drs  = leads.where((l) => l.post == 'dr').toList();
+              final adrs = leads.where((l) => l.post == 'adr').toList();
+              final drRows  = drs.isEmpty  ? const <DeptCouncilAssignment?>[null] : drs;
+              final adrRows = adrs.isEmpty ? const <DeptCouncilAssignment?>[null] : adrs;
 
               return Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _LeadRow(
-                      label:        'DR',
-                      assignment:   dr,
-                      departmentId: departmentId,
-                      post:         'dr',
-                      onRemove: dr == null
-                          ? null
-                          : () async {
-                              await ref
-                                  .read(councilRepositoryProvider)
-                                  .removeDeptLead(dr.id);
-                              ref.invalidate(
-                                  deptLeadsProvider(departmentId));
-                              ref.invalidate(overviewStatsProvider);
-                            },
-                      onAssign: () async {
-                        final profile = await showSearch(
-                          context: context,
-                          delegate: UserSearchDelegate(ref),
-                        );
-                        if (profile == null) return;
-                        await ref
-                            .read(councilRepositoryProvider)
-                            .assignDeptLead(
-                              departmentId: departmentId,
-                              userId:       profile.id,
-                              post:         'dr',
-                            );
-                        ref.invalidate(deptLeadsProvider(departmentId));
-                        ref.invalidate(overviewStatsProvider);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${profile.fullName ?? 'User'} assigned as DR',
-                              ),
-                              backgroundColor: AppColors.success,
-                            ),
-                          );
-                        }
-                      },
-                      textSecondary: textSecondary,
-                      brightness:    brightness,
-                    ),
+                    for (var i = 0; i < drRows.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _buildLeadRow(
+                        context:      context,
+                        ref:          ref,
+                        label:        'DR',
+                        post:         'dr',
+                        assignment:   drRows[i],
+                        existingList: drs,
+                        textSecondary: textSecondary,
+                        brightness:   brightness,
+                      ),
+                    ],
                     const SizedBox(height: 8),
-                    _LeadRow(
-                      label:        'ADR',
-                      assignment:   adr,
-                      departmentId: departmentId,
-                      post:         'adr',
-                      onRemove: adr == null
-                          ? null
-                          : () async {
-                              await ref
-                                  .read(councilRepositoryProvider)
-                                  .removeDeptLead(adr.id);
-                              ref.invalidate(
-                                  deptLeadsProvider(departmentId));
-                              ref.invalidate(overviewStatsProvider);
-                            },
-                      onAssign: () async {
-                        final profile = await showSearch(
-                          context: context,
-                          delegate: UserSearchDelegate(ref),
-                        );
-                        if (profile == null) return;
-                        await ref
-                            .read(councilRepositoryProvider)
-                            .assignDeptLead(
-                              departmentId: departmentId,
-                              userId:       profile.id,
-                              post:         'adr',
-                            );
-                        ref.invalidate(deptLeadsProvider(departmentId));
-                        ref.invalidate(overviewStatsProvider);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${profile.fullName ?? 'User'} assigned as ADR',
-                              ),
-                              backgroundColor: AppColors.success,
+                    for (var i = 0; i < adrRows.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _buildLeadRow(
+                        context:      context,
+                        ref:          ref,
+                        label:        'ADR',
+                        post:         'adr',
+                        assignment:   adrRows[i],
+                        existingList: adrs,
+                        textSecondary: textSecondary,
+                        brightness:   brightness,
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Divider(height: 1, color: borderColor),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _assignLead(
+                            context:      context,
+                            ref:          ref,
+                            label:        'DR',
+                            post:         'dr',
+                            existingList: drs,
+                          ),
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Add DR'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
-                          );
-                        }
-                      },
-                      textSecondary: textSecondary,
-                      brightness:    brightness,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _assignLead(
+                            context:      context,
+                            ref:          ref,
+                            label:        'ADR',
+                            post:         'adr',
+                            existingList: adrs,
+                          ),
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Add ADR'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -247,6 +237,128 @@ class _DeptCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Widget _buildLeadRow({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String label,
+    required String post,
+    required DeptCouncilAssignment? assignment,
+    required List<DeptCouncilAssignment> existingList,
+    required Color textSecondary,
+    required Brightness brightness,
+  }) {
+    return _LeadRow(
+      label:        label,
+      assignment:   assignment,
+      departmentId: departmentId,
+      post:         post,
+      onRemove: assignment == null
+          ? null
+          : () => _removeLead(
+                context:    context,
+                ref:        ref,
+                label:      label,
+                assignment: assignment,
+              ),
+      onAssign: () => _assignLead(
+        context:      context,
+        ref:          ref,
+        label:        label,
+        post:         post,
+        existingList: existingList,
+        replacing:    assignment,
+      ),
+      textSecondary: textSecondary,
+      brightness:    brightness,
+    );
+  }
+
+  Future<void> _assignLead({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String label,
+    required String post,
+    required List<DeptCouncilAssignment> existingList,
+    DeptCouncilAssignment? replacing,
+  }) async {
+    final profile = await showSearch(
+      context: context,
+      delegate: UserSearchDelegate(ref),
+    );
+    if (profile == null) return;
+
+    final alreadyAssigned = existingList.any(
+      (m) => m.userId == profile.id && m.id != replacing?.id,
+    );
+    if (alreadyAssigned) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${profile.fullName ?? 'User'} is already assigned as $label',
+            ),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      await ref.read(councilRepositoryProvider).assignDeptLead(
+            departmentId:          departmentId,
+            userId:                profile.id,
+            post:                  post,
+            replacingAssignmentId: replacing?.id,
+          );
+      ref.invalidate(deptLeadsProvider(departmentId));
+      ref.invalidate(allDeptMembersProvider(departmentId));
+      ref.invalidate(overviewStatsProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${profile.fullName ?? 'User'} assigned as $label',
+            ),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to assign $label: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _removeLead({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String label,
+    required DeptCouncilAssignment assignment,
+  }) async {
+    try {
+      await ref.read(councilRepositoryProvider).removeDeptLead(assignment.id);
+      ref.invalidate(deptLeadsProvider(departmentId));
+      ref.invalidate(allDeptMembersProvider(departmentId));
+      ref.invalidate(overviewStatsProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to remove $label: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
   }
 
   // ── All-members bottom sheet ──────────────────────────────────────────────
