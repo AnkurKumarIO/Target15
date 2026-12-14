@@ -6,6 +6,7 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/theme/theme_provider.dart';
 import '../../../auth/presentation/widgets/sign_out_action.dart';
 import '../../../roles/presentation/role_provider.dart';
+import '../../../notifications/presentation/push_coordinator.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -22,6 +23,7 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: AppSpacing.screenPadding,
         children: [
+          const ReviewPushTile(),
           // Section: Appearance
           const Text('Appearance', style: AppTextStyles.titleMedium),
           AppSpacing.gapH8,

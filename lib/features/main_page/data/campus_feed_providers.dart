@@ -299,8 +299,7 @@ final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
-  final supabase = ref.watch(supabaseClientProvider);
-  final currentUserId = supabase.auth.currentUser?.id ?? '';
+  final currentUserId = ref.watch(currentUserProvider)?.id ?? '';
   return repo.getMyPosts(currentUserId);
 });
 
@@ -321,8 +320,7 @@ final postDetailProvider = FutureProvider.family<CampusPostModel, String>((ref, 
   }
 
   final repo = ref.watch(campusFeedRepositoryProvider);
-  final supabase = ref.watch(supabaseClientProvider);
-  final currentUserId = supabase.auth.currentUser?.id;
+  final currentUserId = ref.watch(currentUserProvider)?.id;
   return repo.getPostDetails(postId, currentUserId: currentUserId);
 });
 

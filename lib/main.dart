@@ -5,6 +5,7 @@ import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
 import 'core/theme/app_theme.dart';
+import 'features/notifications/presentation/push_coordinator.dart';
 import 'core/theme/theme_provider.dart';
 
 Future<void> main() async {
@@ -41,13 +42,15 @@ class CollegeBuddyApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
 
-    return MaterialApp.router(
-      title: 'College Buddy',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: themeMode,
-      routerConfig: router,
-    );
+    return PushCoordinator(
+        router: router,
+        child: MaterialApp.router(
+          title: 'College Buddy',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
+          routerConfig: router,
+        ));
   }
 }

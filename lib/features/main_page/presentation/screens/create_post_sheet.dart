@@ -147,6 +147,10 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     }
   }
 
+  bool get _resubmitting =>
+      widget.existingPost?.status == PostStatus.rejected &&
+      widget.existingPost?.authorId == ref.read(currentUserProvider)?.id;
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
@@ -195,6 +199,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       if (widget.existingPost != null) {
         // Edit existing post
         final updated = widget.existingPost!.copyWith(
+          resubmit: _resubmitting,
           title: _titleCtrl.text.trim(),
           body: _bodyCtrl.text.trim(),
           kind: _kind,
@@ -258,7 +263,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           SnackBar(
             content: Text(
               widget.existingPost != null
-                  ? 'Post updated successfully'
+                  ? (_resubmitting ? 'Resubmitted for review' : 'Post updated successfully')
                   : (isTrusted
                       ? 'Post published directly!'
                       : 'Post submitted! Awaiting Council approval.'),
@@ -559,7 +564,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
               // Submit Button
               AppButton(
-                label: isEditing ? 'Save Changes' : 'Submit Post',
+                label: _resubmitting ? 'Resubmit for review' : isEditing ? 'Save Changes' : 'Submit Post',
                 isLoading: _submitting,
                 onPressed: _submitting ? null : _submit,
               ),

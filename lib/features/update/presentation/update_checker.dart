@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../shell/presentation/widgets/permission_prompt.dart';
+import 'package:flutter/foundation.dart';
 import '../data/app_update_service.dart';
 import 'update_dialog.dart';
 
-/// Wraps the app shell. On first frame after login it:
-///   1. Prompts for notification + install-unknown-apps permissions (once).
-///   2. Checks GitHub for a newer release and shows the update dialog.
+/// Checks for APK updates on Android only.
 class UpdateChecker extends ConsumerStatefulWidget {
   const UpdateChecker({super.key, required this.child});
   final Widget child;
@@ -28,12 +26,8 @@ class _UpdateCheckerState extends ConsumerState<UpdateChecker> {
     if (_checked || !mounted) return;
     _checked = true;
 
-    // 1. Permission prompts first — user grants install permission here,
-    //    so the update download that follows will work immediately.
-    await PermissionPrompt.checkAndPrompt(context);
-    if (!mounted) return;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
 
-    // 2. Update check
     final update = await ref.read(pendingUpdateProvider.future);
     if (update == null || !mounted) return;
 

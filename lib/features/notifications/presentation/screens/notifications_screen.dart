@@ -19,7 +19,20 @@ class NotificationsScreen extends ConsumerWidget {
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays}d ago';
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     return '${dt.day} ${months[dt.month - 1]}';
   }
 
@@ -80,7 +93,19 @@ class NotificationsScreen extends ConsumerWidget {
               onPressed: () async {
                 final repo = ref.read(notificationsActionsProvider);
                 final user = ref.read(currentUserProvider);
-                if (user != null) await repo.markAllAsRead(user.id);
+                final items = notificationsAsync.valueOrNull;
+                if (user == null || items == null || items.isEmpty) return;
+                try {
+                  await repo.markAllAsRead(user.id, items.first.createdAt);
+                  if (context.mounted) {
+                    ref.invalidate(notificationsControllerProvider);
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content: Text('Could not mark all read. Try again.')));
+                  }
+                }
               },
             ),
           const SizedBox(width: 8),
@@ -88,13 +113,16 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       body: notificationsAsync.when(
         loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString()),
+        error: (e, _) => ErrorView(
+            message: 'Unable to refresh notifications.',
+            onRetry: () => ref.invalidate(notificationsControllerProvider)),
         data: (notifications) {
           if (notifications.isEmpty) {
             return const EmptyView(
               icon: Icons.notifications_none_outlined,
               title: 'No Notifications Yet',
-              subtitle: 'You are all caught up! Updates regarding post approvals, event changes, and Lost & Found will appear here.',
+              subtitle:
+                  'You are all caught up! Updates regarding post approvals, event changes, and Lost & Found will appear here.',
             );
           }
 
@@ -119,7 +147,8 @@ class NotificationsScreen extends ConsumerWidget {
                 final icon = _getIcon(item.type);
 
                 return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   tileColor: item.isRead
                       ? Colors.transparent
                       : colorScheme.primary.withValues(alpha: 0.05),
@@ -132,7 +161,8 @@ class NotificationsScreen extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: iconColor.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
-                          border: Border.all(color: iconColor.withValues(alpha: 0.25)),
+                          border: Border.all(
+                              color: iconColor.withValues(alpha: 0.25)),
                         ),
                         child: Icon(icon, color: iconColor, size: 22),
                       ),
@@ -158,7 +188,8 @@ class NotificationsScreen extends ConsumerWidget {
                           item.title,
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: item.isRead ? FontWeight.w500 : FontWeight.bold,
+                            fontWeight:
+                                item.isRead ? FontWeight.w500 : FontWeight.bold,
                             color: textPrimary,
                           ),
                         ),
@@ -185,7 +216,22 @@ class NotificationsScreen extends ConsumerWidget {
                   ),
                   onTap: () async {
                     final repo = ref.read(notificationsActionsProvider);
-                    await repo.markAsRead(item.id);
+                    if (!item.isRead) {
+                      try {
+                        await repo.markAsRead(item.id);
+                        if (context.mounted) {
+                          ref.invalidate(notificationsControllerProvider);
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Read status was not saved.')));
+                        }
+                      }
+                    }
+                    if (!context.mounted) return;
+                    refreshNotificationTarget(ref, item);
                     final route = item.effectiveRoute;
                     if (route.isNotEmpty && context.mounted) {
                       context.push(route);
@@ -200,4 +246,3 @@ class NotificationsScreen extends ConsumerWidget {
     );
   }
 }
-

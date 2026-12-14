@@ -1,3 +1,4 @@
+import '../../main_page/data/campus_feed_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/models/notification_model.dart';
@@ -16,9 +17,8 @@ final notificationsControllerProvider =
       .stream(primaryKey: ['id'])
       .eq('user_id', user.id)
       .order('created_at', ascending: false)
-      .map((rows) => rows
-          .map((r) => NotificationModel.fromDatabaseJson(r))
-          .toList());
+      .map((rows) =>
+          rows.map((r) => NotificationModel.fromDatabaseJson(r)).toList());
 });
 
 final unreadNotificationsCountProvider = Provider<int>((ref) {
@@ -29,7 +29,16 @@ final unreadNotificationsCountProvider = Provider<int>((ref) {
   );
 });
 
-final notificationsActionsProvider =
-    Provider<NotificationsRepository>((ref) {
+final notificationsActionsProvider = Provider<NotificationsRepository>((ref) {
   return ref.watch(notificationsRepositoryProvider);
 });
+
+void refreshNotificationTarget(WidgetRef ref, NotificationModel item) {
+  final route = item.effectiveRoute;
+  if (route == '/my-posts') ref.invalidate(myPostsProvider);
+  if (route.startsWith('/post/')) {
+    final id = route.split('/').last;
+    ref.invalidate(postDetailProvider(id));
+    ref.invalidate(postChangesProvider(id));
+  }
+}

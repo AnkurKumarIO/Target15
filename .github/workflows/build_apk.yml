@@ -49,6 +49,14 @@ jobs:
           ALLOWED_EMAIL_DOMAIN=${ALLOWED_EMAIL_DOMAIN:-students.vnit.ac.in}
           EOF
 
+      - name: Configure optional Android push
+        env:
+          FIREBASE_ANDROID_JSON: ${{ secrets.FIREBASE_ANDROID_JSON }}
+        run: |
+          if [ -n "$FIREBASE_ANDROID_JSON" ]; then
+            printf '%s' "$FIREBASE_ANDROID_JSON" > android/app/google-services.json
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 

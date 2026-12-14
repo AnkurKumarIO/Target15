@@ -160,7 +160,11 @@ class CampusFeedRepository {
       'status': 'approved',
       'approved_by': approverId,
       'rejection_reason': null,
-    }).eq('id', postId);
+    })
+        .eq('id', postId)
+        .eq('status', 'pending')
+        .select('id')
+        .single();
   }
 
   /// Council rejects a pending post with reason.
@@ -169,7 +173,11 @@ class CampusFeedRepository {
       'status': 'rejected',
       'rejection_reason': reason,
       'approved_by': approverId,
-    }).eq('id', postId);
+    })
+        .eq('id', postId)
+        .eq('status', 'pending')
+        .select('id')
+        .single();
   }
 
   /// Toggle RSVP on an event.

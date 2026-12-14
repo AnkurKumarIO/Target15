@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../notifications/data/review_push.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -107,6 +108,12 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
   Future<void> signOut() async {
     state = const AsyncValue.loading();
     try {
+      final push = _ref.read(reviewPushProvider);
+      if (push.enabled) {
+        await push
+            .sync(optIn: false)
+            .timeout(const Duration(seconds: 6), onTimeout: () {});
+      }
       await _repository.signOut();
       _ref.read(studentViewModeProvider.notifier).state = false;
       _ref.read(clubHeadViewModeProvider.notifier).state = false;

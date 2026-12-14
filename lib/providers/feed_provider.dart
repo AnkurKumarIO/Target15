@@ -58,7 +58,9 @@ class FeedController extends StateNotifier<FeedState> {
     }
     try {
       final posts = await _service.loadPosts();
-      final notifications = await _service.loadNotifications();
+      final notifications = _service.isBackendEnabled
+          ? const <NotificationModel>[]
+          : _service.notifications;
       state = FeedState(
         posts: posts,
         notifications: notifications,
@@ -75,7 +77,8 @@ class FeedController extends StateNotifier<FeedState> {
   Future<void> createPost(PostModel post,
       {List<XFile> images = const []}) async {
     try {
-      final matches = _matchingService.findMatches(post, state.posts);
+      final matches = _matchingService.findMatches(
+          post, state.posts.where((p) => p.userId != post.userId));
       final created = await _service.createPost(
         post.copyWith(
           matchedPostId: matches.isEmpty ? null : matches.first.post.id,

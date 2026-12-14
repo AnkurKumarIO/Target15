@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Staging and production supply their own Firebase Android registration.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "in.ac.vnit.collegebuddy.college_buddy"
     compileSdk = flutter.compileSdkVersion

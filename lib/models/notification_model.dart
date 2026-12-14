@@ -16,11 +16,11 @@ enum AppNotificationType {
       case 'event_updated':
       case 'eventupdated':
         return AppNotificationType.eventUpdated;
-      case 'general':
-        return AppNotificationType.general;
+      case 'lost_found_match':
       case 'match':
-      default:
         return AppNotificationType.match;
+      default:
+        return AppNotificationType.general;
     }
   }
 
@@ -66,8 +66,21 @@ class NotificationModel {
   final bool isRead;
 
   String get effectiveRoute {
-    if (targetRoute != null && targetRoute!.isNotEmpty) {
-      return targetRoute!;
+    final route = targetRoute;
+    if (route != null &&
+        (const {
+              '/main-page',
+              '/my-posts',
+              '/lost-found',
+              '/clubs',
+              '/academics',
+              '/dept-notices',
+              '/sports',
+              '/sports-feed',
+              '/tnp'
+            }.contains(route) ||
+            RegExp(r'^/(post|clubs)/[a-zA-Z0-9_-]+$').hasMatch(route))) {
+      return route;
     }
     switch (type) {
       case AppNotificationType.match:
@@ -89,7 +102,8 @@ class NotificationModel {
         userId: json['user_id'] as String,
         title: json['title'] as String,
         body: json['body'] as String,
-        type: AppNotificationType.fromString(json['type'] as String? ?? 'general'),
+        type: AppNotificationType.fromString(
+            json['type'] as String? ?? 'general'),
         createdAt: DateTime.parse(json['created_at'] as String),
         postId: json['post_id'] as String?,
         targetRoute: json['target_route'] as String?,
@@ -138,7 +152,8 @@ final sampleNotifications = <NotificationModel>[
     id: 'sample-notification-3',
     userId: 'dev-user-001',
     title: 'Post Approved 🎉',
-    body: 'Your post "CodeSprint 2027: 24-Hour Hackathon" was approved by the Student Council and is now live on the campus feed.',
+    body:
+        'Your post "CodeSprint 2027: 24-Hour Hackathon" was approved by the Student Council and is now live on the campus feed.',
     type: AppNotificationType.postApproved,
     createdAt: DateTime.now().subtract(const Duration(minutes: 25)),
     postId: 'post-1',
@@ -149,7 +164,8 @@ final sampleNotifications = <NotificationModel>[
     id: 'sample-notification-4',
     userId: 'dev-user-001',
     title: 'Submission Needs Changes ⚠️',
-    body: 'Your post "Cultural Night Auditions" was rejected by Council. Reason: Please specify the faculty advisor name and exact venue before submitting.',
+    body:
+        'Your post "Cultural Night Auditions" was rejected by Council. Reason: Please specify the faculty advisor name and exact venue before submitting.',
     type: AppNotificationType.postRejected,
     createdAt: DateTime.now().subtract(const Duration(hours: 3)),
     postId: 'post-rej-1',
@@ -160,7 +176,8 @@ final sampleNotifications = <NotificationModel>[
     id: 'sample-notification-5',
     userId: 'dev-user-001',
     title: 'Event Venue Updated 📍',
-    body: 'The venue for "Techvyom 2027 Registration" has been updated to N-Block Foyer.',
+    body:
+        'The venue for "Techvyom 2027 Registration" has been updated to N-Block Foyer.',
     type: AppNotificationType.eventUpdated,
     createdAt: DateTime.now().subtract(const Duration(days: 1)),
     postId: 'post-1',

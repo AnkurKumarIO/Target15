@@ -31,7 +31,7 @@ Built and maintained by **Student Council VNIT** in collaboration with **ACM VNI
 | **Clubs** | Per-club post feeds. Club heads and core members post directly; members follow and read. |
 | **Sports** | Sports Secretary posts trials, selections, results. First-year students also see an Intramural tab. |
 | **Lost & Found** | Any student can report or search for lost/found items. The DB automatically matches and notifies owners. |
-| **Notifications** | In-app bell for post approvals, rejections, event updates, L&F matches. |
+| **Notifications** | In-app bell for submission decisions, event changes, community notices and possible Lost & Found matches. [Android submission push setup](NOTIFICATIONS.md). |
 | **Adoption Dashboard** | CRs and DRs track how many students in their class have joined the app and generate WhatsApp nudge messages. |
 | **Council Approvals** | Student Council review queue for pending campus feed posts — approve or reject with a mandatory reason. |
 
