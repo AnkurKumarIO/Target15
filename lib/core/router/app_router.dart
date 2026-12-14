@@ -54,8 +54,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
       final authRepo = ref.read(authRepositoryProvider);
-      final profileAsync = ref.read(currentProfileProvider);
-      final rolesState = ref.read(effectiveUserRolesProvider).value;
       final user = authRepo.currentUser;
       final isLoggedIn = user != null;
       final currentLoc = state.uri.path;
@@ -78,6 +76,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (isCreatePasswordRoute) return null;
         return AppRoutes.createPassword;
       }
+
+      // A new account can verify email before its profile and roles are ready.
+      final profileAsync = ref.read(currentProfileProvider);
+      final rolesState = ref.read(effectiveUserRolesProvider).value;
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
@@ -388,14 +390,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 /// Listenable adapter that triggers GoRouter redirects without recreating the router.
 class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref, Stream<dynamic> authStream) {
-    _authSubscription = authStream.asBroadcastStream().listen(
-          (dynamic _) => notifyListeners(),
-        );
+    _authSubscription = authStream.listen(
+      (_) => notifyListeners(),
+      // A failed auth request must not terminate routing or escape the stream.
+      onError: (Object _) => notifyListeners(),
+    );
     ref.listen<String?>(activeDashboardProvider, (_, __) => notifyListeners());
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,
       (prev, next) {
-        if (prev?.value?.isOnboarded != next.value?.isOnboarded) {
+        if (prev?.valueOrNull?.isOnboarded != next.valueOrNull?.isOnboarded) {
           notifyListeners();
         }
       },

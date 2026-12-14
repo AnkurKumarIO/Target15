@@ -190,7 +190,7 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
 
                     // Submit
                     AppButton(
-                      label: 'Create Password & Continue',
+                      label: 'Create Password',
                       isLoading: isLoading,
                       icon: const Icon(Icons.check_circle_outline),
                       onPressed: _handleCreatePassword,

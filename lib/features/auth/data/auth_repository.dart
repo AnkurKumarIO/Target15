@@ -26,6 +26,8 @@ class AuthRepository {
     await _supabase.auth.signInWithOtp(
       email: email.trim().toLowerCase(),
       shouldCreateUser: createUser,
+      // Match the Android intent filter and Supabase redirect allowlist.
+      emailRedirectTo: handlesAndroidAuthLinks ? androidAuthCallback : null,
     );
   }
 

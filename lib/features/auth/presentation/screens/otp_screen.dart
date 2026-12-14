@@ -118,7 +118,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       children: [
                         _Step(
                           number: '1',
-                          text: 'Open the email from College Buddy',
+                          text: 'Open the newest College Buddy email on this device',
                           color: colorScheme.primary,
                         ),
                         AppSpacing.gapH8,

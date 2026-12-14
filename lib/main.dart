@@ -6,6 +6,7 @@ import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/presentation/android_auth_links.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'core/theme/theme_provider.dart';
 
@@ -68,6 +69,9 @@ class CollegeBuddyApp extends ConsumerWidget {
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
           routerConfig: router,
+          builder: (context, child) => handlesAndroidAuthLinks
+              ? AndroidAuthLinks(router: router, child: child!)
+              : child!,
         ));
   }
 }

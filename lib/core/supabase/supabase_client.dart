@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/auth/data/dev_auth_provider.dart';
@@ -23,6 +24,11 @@ final currentUserProvider = Provider<User?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client.auth.currentUser;
 });
+
+bool get handlesAndroidAuthLinks =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+const androidAuthCallback = 'collegebuddy://login-callback/';
 
 /// Initialize Supabase Flutter SDK
 Future<void> initSupabase() async {
@@ -55,7 +61,9 @@ Future<void> initSupabase() async {
   await Supabase.initialize(
     url: url,
     publishableKey: anonKey,
-    authOptions: const FlutterAuthClientOptions(
+    authOptions: FlutterAuthClientOptions(
+      // AndroidAuthLinks owns the one-time exchange and shows failures.
+      detectSessionInUri: !handlesAndroidAuthLinks,
       authFlowType: AuthFlowType.pkce,
     ),
   );

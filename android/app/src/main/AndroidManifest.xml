@@ -32,6 +32,8 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Supabase handles auth links through app_links, outside GoRouter. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
             <!-- Deep link: handles magic link redirects from email -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
