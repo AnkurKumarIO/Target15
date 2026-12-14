@@ -81,15 +81,25 @@ class RolePickerScreen extends ConsumerWidget {
                               option:      opt,
                               borderColor: borderColor,
                               onTap: () {
-                                ref
-                                    .read(studentViewModeProvider.notifier)
-                                    .state = false;
-                                ref
-                                    .read(clubHeadViewModeProvider.notifier)
-                                    .state = opt.route == AppRoutes.clubs;
-                                ref
-                                    .read(activeDashboardProvider.notifier)
-                                    .state = opt.route;
+                                ref.read(studentViewModeProvider.notifier).state = false;
+                                final isClubRole = opt.roleType == 'head' || opt.roleType == 'core';
+                                ref.read(clubHeadViewModeProvider.notifier).state = isClubRole;
+                                ref.read(activeClubRoleTypeProvider.notifier).state = opt.roleType;
+                                ref.read(activeDashboardProvider.notifier).state = opt.route;
+                                // Navigate directly to manage for single-club roles
+                                if (opt.roleType == 'head') {
+                                  final clubIds = rolesState.clubsLedBy;
+                                  if (clubIds.length == 1) {
+                                    context.go('/clubs/${clubIds.first}/manage');
+                                    return;
+                                  }
+                                } else if (opt.roleType == 'core') {
+                                  final clubIds = rolesState.coreManagedClubIds;
+                                  if (clubIds.length == 1) {
+                                    context.go('/clubs/${clubIds.first}/manage');
+                                    return;
+                                  }
+                                }
                                 context.go(opt.route);
                               },
                             ),
@@ -103,6 +113,7 @@ class RolePickerScreen extends ConsumerWidget {
                   TextButton.icon(
                     onPressed: () {
                       ref.read(clubHeadViewModeProvider.notifier).state = false;
+                      ref.read(activeClubRoleTypeProvider.notifier).state = '';
                       ref.read(studentViewModeProvider.notifier).state = true;
                       context.go(AppRoutes.mainPage);
                     },
@@ -187,6 +198,21 @@ class RolePickerScreen extends ConsumerWidget {
             : 'Club Head (${clubs.length} clubs)',
         subtitle: 'Manage your club, members and feed',
         color:    const Color(0xFF6C5CE7),
+        roleType: 'head',
+      ));
+    }
+
+    if (rolesState.coreManagedClubIds.isNotEmpty) {
+      final clubs = rolesState.coreManagedClubIds;
+      opts.add(_DashboardOption(
+        route:    AppRoutes.clubs,
+        icon:     Icons.group_add_outlined,
+        label:    clubs.length == 1
+            ? 'Core Member'
+            : 'Core Member (${clubs.length} clubs)',
+        subtitle: 'Manage members for your club',
+        color:    const Color(0xFF00B894),
+        roleType: 'core',
       ));
     }
 
@@ -203,6 +229,7 @@ class _DashboardOption {
     required this.label,
     required this.subtitle,
     required this.color,
+    this.roleType = '',
   });
 
   final String   route;
@@ -210,6 +237,7 @@ class _DashboardOption {
   final String   label;
   final String   subtitle;
   final Color    color;
+  final String   roleType;
 }
 
 // ── Option card ───────────────────────────────────────────────────────────────

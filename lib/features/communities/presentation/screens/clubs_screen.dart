@@ -9,6 +9,7 @@ import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/core/widgets/unread_red_dot.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -19,12 +20,32 @@ class ClubsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clubsAsync = ref.watch(clubsListProvider);
+    final isClubView = ref.watch(clubHeadViewModeProvider);
+    final clubRoleType = ref.watch(activeClubRoleTypeProvider);
+    final rolesState = ref.watch(rawUserRolesProvider).value;
 
     return clubsAsync.when(
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(message: e.toString()),
       data: (List<ClubModel> clubs) {
-        if (clubs.isEmpty) {
+        // Filter clubs when in a club role view
+        List<ClubModel> visibleClubs = clubs;
+        if (isClubView && rolesState != null) {
+          Set<String> allowedIds;
+          if (clubRoleType == 'head') {
+            allowedIds = rolesState.clubsLedBy.toSet();
+          } else if (clubRoleType == 'core') {
+            allowedIds = rolesState.coreManagedClubIds.toSet();
+          } else {
+            allowedIds = {};
+          }
+          visibleClubs = clubs.where((c) => allowedIds.contains(c.id)).toList();
+        }
+        // Always sorted lexicographically (clubsListProvider already sorts,
+        // but re-sort after filtering to be safe)
+        visibleClubs.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+        if (visibleClubs.isEmpty) {
           return const EmptyView(
             icon: Icons.groups_outlined,
             title: 'No Clubs Yet',
@@ -33,8 +54,8 @@ class ClubsScreen extends ConsumerWidget {
         }
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: clubs.length,
-          itemBuilder: (context, i) => _ClubCard(club: clubs[i]),
+          itemCount: visibleClubs.length,
+          itemBuilder: (context, i) => _ClubCard(club: visibleClubs[i]),
         );
       },
     );
@@ -230,7 +251,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                                   Text(
                                     isHead
                                         ? 'Your club — Manage'
-                                        : 'Your club — Add Members',
+                                        : 'Your club — Manage',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,

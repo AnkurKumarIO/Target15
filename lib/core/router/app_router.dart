@@ -68,6 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // Clear role choice and view modes so picker shows fresh on next login
         ref.read(activeDashboardProvider.notifier).state = null;
         ref.read(clubHeadViewModeProvider.notifier).state = false;
+        ref.read(activeClubRoleTypeProvider.notifier).state = '';
         return isAuthRoute ? null : AppRoutes.login;
       }
 
@@ -93,11 +94,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           // If club head view is already active (set by devLogin or the
           // login screen before the redirect fires), go straight to clubs.
-          // Core members go directly to manage; heads land on the clubs list.
+          // Core members go directly to manage; heads land on manage too.
           if (ref.read(clubHeadViewModeProvider)) {
-            final rs = rolesState;
-            if (rs != null && !rs.isClubHeadAnywhere && rs.managedClubIds.isNotEmpty) {
-              return '/clubs/${rs.managedClubIds.first}/manage';
+            if (rolesState.isClubHeadAnywhere) {
+              final clubIds = rolesState.clubsLedBy;
+              if (clubIds.length == 1) return '/clubs/${clubIds.first}/manage';
+              return AppRoutes.clubs;
+            }
+            if (rolesState.managedClubIds.isNotEmpty) {
+              return '/clubs/${rolesState.managedClubIds.first}/manage';
             }
             return AppRoutes.clubs;
           }
@@ -118,6 +123,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // Club head only (no other elevated role)
           if (rolesState.isClubHeadAnywhere) {
             ref.read(clubHeadViewModeProvider.notifier).state = true;
+            ref.read(activeClubRoleTypeProvider.notifier).state = 'head';
+            final clubIds = rolesState.clubsLedBy;
+            if (clubIds.length == 1) return '/clubs/${clubIds.first}/manage';
             return AppRoutes.clubs;
           }
         }

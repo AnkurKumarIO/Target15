@@ -648,6 +648,10 @@ final studentViewModeProvider = StateProvider<bool>((ref) => false);
 /// Setting [studentViewModeProvider] to true automatically clears this.
 final clubHeadViewModeProvider = StateProvider<bool>((ref) => false);
 
+/// Which club role is currently active inside [clubHeadViewModeProvider].
+/// 'head' = club head view, 'core' = core member view, '' = neither.
+final activeClubRoleTypeProvider = StateProvider<String>((ref) => '');
+
 /// Which dashboard the user explicitly chose when they have multiple roles.
 /// Null means they haven't chosen yet — the router will send them to the
 /// role picker if they hold more than one elevated role.
@@ -667,6 +671,7 @@ final hasMultipleDashboardsProvider = Provider<bool>((ref) {
   if (rolesState.isDeptCouncilLead) count++;
   if (rolesState.canOpenDeptNoticesDashboard) count++;
   if (rolesState.isClubHeadAnywhere) count++;
+  if (rolesState.coreManagedClubIds.isNotEmpty) count++;
 
   return count > 1;
 });

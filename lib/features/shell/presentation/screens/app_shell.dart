@@ -34,8 +34,12 @@ class AppShell extends ConsumerWidget {
   void _openCoreMemberSwitcher(BuildContext context, WidgetRef ref, UserRolesState? rolesState) {
     final clubIds = _coreManagedClubIds(rolesState);
     if (clubIds.isEmpty) return;
+    ref.read(studentViewModeProvider.notifier).state = false;
+    ref.read(clubHeadViewModeProvider.notifier).state = true;
+    ref.read(activeClubRoleTypeProvider.notifier).state = 'core';
     if (clubIds.length == 1) { context.go('/clubs/${clubIds.first}/manage'); return; }
-    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[]);
+    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[])
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -57,17 +61,13 @@ class AppShell extends ConsumerWidget {
     if (clubIds.isEmpty) return;
     ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(clubHeadViewModeProvider.notifier).state = true;
+    ref.read(activeClubRoleTypeProvider.notifier).state = 'head';
     if (clubIds.length == 1) {
-      final isHead = rolesState?.isClubHeadOf(clubIds.first) ?? false;
-      if (isHead) {
-        context.go(AppRoutes.clubs);
-      } else {
-        context.go('/clubs/${clubIds.first}/manage');
-      }
+      context.go('/clubs/${clubIds.first}/manage');
       return;
     }
-    final clubsAsync = ref.read(clubsListProvider);
-    final clubs = clubsAsync.value ?? const <ClubModel>[];
+    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[])
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final theme = Theme.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -359,7 +359,9 @@ class AppShell extends ConsumerWidget {
             ),
             Text(
               isClubHeadView
-                  ? 'Club Head'
+                  ? (ref.watch(activeClubRoleTypeProvider) == 'core'
+                      ? 'Core Member'
+                      : 'Club Head')
                   : _getTitleForIndex(currentIndex),
               style: AppTextStyles.titleMedium.copyWith(color: titleColor),
             ),
@@ -373,6 +375,7 @@ class AppShell extends ConsumerWidget {
               child: TextButton.icon(
                 onPressed: () {
                   ref.read(clubHeadViewModeProvider.notifier).state = false;
+                  ref.read(activeClubRoleTypeProvider.notifier).state = '';
                   ref.read(studentViewModeProvider.notifier).state = true;
                   context.go(AppRoutes.mainPage);
                 },
