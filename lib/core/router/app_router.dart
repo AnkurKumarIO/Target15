@@ -55,7 +55,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authRepo = ref.read(authRepositoryProvider);
       final profileAsync = ref.read(currentProfileProvider);
-      final rolesState = ref.read(effectiveUserRolesProvider).value;
+      final rolesAsync = ref.read(effectiveUserRolesProvider);
+      final rolesState = rolesAsync.value;
       final user = authRepo.currentUser;
       final isLoggedIn = user != null;
       final currentLoc = state.uri.path;
@@ -81,6 +82,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
+        if (rolesState == null && rolesAsync.isLoading) {
+          return null;
+        }
         if (rolesState != null) {
           // Admin always goes straight to admin console — no picker
           if (rolesState.isAdmin) return AppRoutes.adminDashboard;

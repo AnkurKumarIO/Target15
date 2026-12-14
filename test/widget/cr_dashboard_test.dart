@@ -220,17 +220,17 @@ void main() {
     expect(find.byType(Switch), findsNothing);
   });
 
-  testWidgets('AcademicsScreen shows Dept & Year student count banner and opens sorted list',
+  testWidgets('CrDashboardScreen shows Dept & Year student roster shortcut and opens sorted list',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
 
     final router = GoRouter(
-      initialLocation: AppRoutes.academics,
+      initialLocation: AppRoutes.crDashboard,
       routes: [
         GoRoute(
-          path: AppRoutes.academics,
-          builder: (_, __) => const Scaffold(body: AcademicsScreen()),
+          path: AppRoutes.crDashboard,
+          builder: (_, __) => const CrDashboardScreen(),
         ),
         GoRoute(
           path: AppRoutes.crStudents,
@@ -248,8 +248,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
-    await tester.tap(find.textContaining('3 Students in CSE'));
+    expect(find.text('View Department & Year Roster'), findsOneWidget);
+    expect(find.text('Class Onboarding Tracker'), findsOneWidget);
+    await tester.ensureVisible(find.text('View Department & Year Roster'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Department & Year Roster'));
     await tester.pumpAndSettle();
 
     expect(find.text('Department Students'), findsOneWidget);
@@ -340,7 +343,7 @@ void main() {
   });
 
   testWidgets(
-      'Student Mode and DevPreviewRole.student hide Post FAB, student count, and tracker in Academics',
+      'AcademicsScreen never shows student count or tracker, and Student Mode hides Post FAB',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -355,12 +358,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // CR Mode sees all 3 CR items
+    // Even for CR/Admin/DR, Academics Class tab does NOT expose student count or tracker
     expect(find.text('Post'), findsOneWidget);
-    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
-    expect(find.text('Class Adoption & Login Tracker'), findsOneWidget);
+    expect(find.textContaining('Students in CSE'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
 
-    // Toggle Student View Mode ON -> all 3 disappear
+    // Toggle Student View Mode ON -> Post FAB also disappears
     container.read(studentViewModeProvider.notifier).state = true;
     await tester.pumpAndSettle();
 
