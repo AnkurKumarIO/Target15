@@ -260,6 +260,52 @@ void main() {
     expect(find.text('bt25cse010@students.vnit.ac.in'), findsOneWidget);
   });
 
+  testWidgets('AcademicsScreen shows Dept & Year student count banner and opens sorted list',
+      (tester) async {
+    final container = createCrContainer();
+    addTearDown(container.dispose);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.academics,
+      routes: [
+        GoRoute(
+          path: AppRoutes.academics,
+          builder: (_, __) => const Scaffold(body: AcademicsScreen()),
+        ),
+        GoRoute(
+          path: AppRoutes.adoptionDashboard,
+          builder: (_, __) => const Scaffold(body: Text('Adoption dashboard')),
+        ),
+        GoRoute(
+          path: AppRoutes.crStudents,
+          builder: (_, __) => const DeptYearStudentsScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Class Adoption & Login Tracker'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adoption dashboard'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
+    await tester.tap(find.textContaining('3 Students in CSE'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Department Students'), findsOneWidget);
+    expect(find.text('BT25CSE001'), findsOneWidget);
+    expect(find.text('bt25cse010@students.vnit.ac.in'), findsOneWidget);
+  });
+
   testWidgets('ComposePostSheet publishes schedule metadata rendered in GroupPostCard',
       (tester) async {
     final container = createCrContainer();
@@ -343,7 +389,7 @@ void main() {
   });
 
   testWidgets(
-      'AcademicsScreen never shows student count or tracker, and Student Mode hides Post FAB',
+      'Student Mode and DevPreviewRole.student hide Post FAB, student count, and tracker in Academics',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -358,12 +404,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Even for CR/Admin/DR, Academics Class tab does NOT expose student count or tracker
+    // CR Mode sees all 3 CR items
     expect(find.text('Post'), findsOneWidget);
-    expect(find.textContaining('Students in CSE'), findsNothing);
-    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
+    expect(find.text('Class Adoption & Login Tracker'), findsOneWidget);
 
-    // Toggle Student View Mode ON -> Post FAB also disappears
+    // Toggle Student View Mode ON -> all 3 disappear
     container.read(studentViewModeProvider.notifier).state = true;
     await tester.pumpAndSettle();
 
