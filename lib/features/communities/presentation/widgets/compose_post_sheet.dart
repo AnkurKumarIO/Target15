@@ -8,6 +8,7 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
@@ -205,6 +206,16 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
       final isDev = ref.read(devModeProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
+      String? devAuthorName;
+      if (isDev) {
+        final rolesState = ref.read(effectiveUserRolesProvider).value;
+        if (widget.groupType == GroupType.club && widget.scopeId != null) {
+          devAuthorName = (rolesState?.isClubHeadOf(widget.scopeId) ?? false)
+              ? 'Club Head (Dev)' : 'Core Member (Dev)';
+        } else {
+          devAuthorName = 'VNIT Test Student';
+        }
+      }
 
       final composedBody = PostScheduleFormatter.composeBody(
         bodyText: _bodyCtrl.text,
@@ -237,7 +248,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         links: List<PostLink>.from(_links),
         isApproved: true, // club heads are trusted — posts go live immediately
         createdAt: DateTime.now(),
-        authorName: isDev ? 'VNIT Test Student' : null,
+        authorName: isDev ? devAuthorName : null,
       );
 
       if (isDev) {

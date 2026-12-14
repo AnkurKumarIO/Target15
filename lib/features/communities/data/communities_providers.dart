@@ -395,7 +395,8 @@ final canPostClubProvider = Provider.family<bool, String>((ref, clubId) {
 final canManageClubProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
-  return rolesState?.canManageClubMembersOf(clubId) ?? false;
+  if (rolesState == null) return false;
+  return rolesState.canManageClubMembersOf(clubId) || rolesState.isClubHeadOf(clubId);
 });
 
 /// True when the current user is specifically the club head (or admin) —
@@ -405,6 +406,12 @@ final isClubHeadProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   return rolesState?.isClubHeadOf(clubId) ?? false;
+});
+
+final isClubCoreMemberManagerProvider = Provider.family<bool, String>((ref, clubId) {
+  if (ref.watch(studentViewModeProvider)) return false;
+  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  return rolesState?.coreManagedClubIds.contains(clubId) ?? false;
 });
 
 /// The roster of a club, with profile info. Live in dev mode.

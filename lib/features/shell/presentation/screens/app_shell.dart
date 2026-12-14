@@ -28,6 +28,26 @@ class AppShell extends ConsumerWidget {
   List<String> _managedClubIds(UserRolesState? rolesState) =>
       rolesState?.managedClubIds ?? const <String>[];
 
+  List<String> _coreManagedClubIds(UserRolesState? rolesState) =>
+      rolesState?.coreManagedClubIds ?? const <String>[];
+
+  void _openCoreMemberSwitcher(BuildContext context, WidgetRef ref, UserRolesState? rolesState) {
+    final clubIds = _coreManagedClubIds(rolesState);
+    if (clubIds.isEmpty) return;
+    if (clubIds.length == 1) { context.go('/clubs/${clubIds.first}/manage'); return; }
+    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[]);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,8), child: Text('Add members to which club?', style: AppTextStyles.titleMedium)),
+        ...clubIds.map((id) { final club = clubs.where((c) => c.id == id).firstOrNull; return ListTile(leading: const Icon(Icons.group_add_outlined), title: Text(club?.name ?? 'Club'), onTap: () { Navigator.of(ctx).pop(); context.go('/clubs/$id/manage'); }); }),
+        const SizedBox(height: 8),
+      ])),
+    );
+  }
+
   void _openClubHeadSwitcher(
     BuildContext context,
     WidgetRef ref,
@@ -192,14 +212,20 @@ class AppShell extends ConsumerWidget {
     }
 
     if (_managedClubIds(rolesState).isNotEmpty) {
-      final isHead = rolesState?.isClubHeadAnywhere ?? false;
       entries.add(_RoleEntry(
-        icon: isHead
-            ? Icons.workspace_premium_outlined
-            : Icons.group_add_outlined,
-        label: isHead ? 'Club Head View' : 'Club Core View',
+        icon: Icons.workspace_premium_outlined,
+        label: 'Club Head View',
         color: colorScheme.primary,
         onTap: () => _openClubHeadSwitcher(context, ref, rolesState),
+      ));
+    }
+
+    if (_coreManagedClubIds(rolesState).isNotEmpty) {
+      entries.add(_RoleEntry(
+        icon: Icons.group_add_outlined,
+        label: 'Core Member View',
+        color: colorScheme.primary,
+        onTap: () => _openCoreMemberSwitcher(context, ref, rolesState),
       ));
     }
 

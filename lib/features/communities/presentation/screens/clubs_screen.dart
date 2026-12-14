@@ -94,7 +94,9 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final textMuted = AppColors.adaptiveTextMuted(brightness);
     final canManage = ref.watch(canManageClubProvider(club.id));
+    final isCoreMgr = ref.watch(isClubCoreMemberManagerProvider(club.id));
     final isHead = ref.watch(isClubHeadProvider(club.id));
+    final showBadge = canManage || isCoreMgr;
     final hasUnread = ref.watch(unreadClubIdsProvider).contains(club.id);
 
     return GestureDetector(
@@ -195,7 +197,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                             ),
                           ),
                         ],
-                        if (canManage) ...[
+                        if (showBadge) ...[
                           const SizedBox(height: 8),
                           GestureDetector(
                             onTap: () =>

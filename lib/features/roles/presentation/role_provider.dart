@@ -422,10 +422,11 @@ class UserRolesState {
       clubRoles.where((m) => m.isHead).map((m) => m.clubId).toList();
 
   List<String> get managedClubIds =>
-      clubRoles
-          .where((m) => m.isHead || m.canManageMembers)
-          .map((m) => m.clubId)
-          .toList();
+      clubRoles.where((m) => m.isHead).map((m) => m.clubId).toList();
+
+  List<String> get coreManagedClubIds =>
+      clubRoles.where((m) => m.isCoreMember && m.canManageMembers)
+          .map((m) => m.clubId).toList();
 
   bool canPostToClub(String? clubId) {
     if (clubId == null) return false;
