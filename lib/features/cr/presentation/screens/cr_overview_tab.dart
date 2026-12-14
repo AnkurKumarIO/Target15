@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
-import 'package:college_buddy/features/adoption/presentation/adoption_controller.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
@@ -25,13 +22,9 @@ class CrOverviewTab extends ConsumerWidget {
     final cohort = cohortAsync.value;
     final classId = cohort?.classId ?? 'cls-cse-3a';
     final postsAsync = ref.watch(classPostsProvider(classId));
-    final adoptionAsync = cohort?.classId != null
-        ? ref.watch(classAdoptionSummaryProvider(cohort!.classId!))
-        : null;
 
     final brightness = Theme.of(context).brightness;
     final infoColor = AppColors.adaptiveInfo(brightness);
-    final successColor = AppColors.adaptiveSuccess(brightness);
     final warningColor = AppColors.adaptiveWarning(brightness);
 
     final studentCountLabel = studentsAsync.when(
@@ -51,9 +44,6 @@ class CrOverviewTab extends ConsumerWidget {
         ref.invalidate(crCohortProvider);
         ref.invalidate(crYearStudentsProvider);
         ref.invalidate(classPostsProvider(classId));
-        if (cohort?.classId != null) {
-          ref.invalidate(classAdoptionSummaryProvider(cohort!.classId!));
-        }
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -156,35 +146,6 @@ class CrOverviewTab extends ConsumerWidget {
             },
           ),
           AppSpacing.gapH16,
-
-          // Department Students Directory Shortcut
-          _ActionTileCard(
-            icon: Icons.format_list_numbered_rounded,
-            accentColor: infoColor,
-            title: 'View Department & Year Roster',
-            subtitle: cohort?.hasDeptAndYear == true
-                ? 'Browse all students in ${cohort!.displayLabel} sorted by roll number'
-                : 'Open the student roster sorted by roll number',
-            trailingText: studentCountLabel,
-            onTap: () => context.push(AppRoutes.crStudents),
-          ),
-          AppSpacing.gapH12,
-
-          // Class Adoption Tracker Shortcut
-          _ActionTileCard(
-            icon: Icons.insights_rounded,
-            accentColor: successColor,
-            title: 'Class Onboarding Tracker',
-            subtitle: adoptionAsync?.when(
-                  data: (summary) =>
-                      '${summary.onboardedCount}/${summary.totalEnrolled} students onboarded (${summary.adoptionRate.toStringAsFixed(0)}%)',
-                  loading: () => 'Loading onboarding stats...',
-                  error: (_, __) => 'Track class onboarding progress',
-                ) ??
-                'Track class onboarding progress',
-            onTap: () => context.push(AppRoutes.adoptionDashboard),
-          ),
-          AppSpacing.gapH16,
         ],
       ),
     );
@@ -260,102 +221,6 @@ class _StatActionCard extends StatelessWidget {
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionTileCard extends StatelessWidget {
-  const _ActionTileCard({
-    required this.icon,
-    required this.accentColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.trailingText,
-  });
-
-  final IconData icon;
-  final Color accentColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final String? trailingText;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Material(
-      color: AppColors.adaptiveCard(brightness),
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: Container(
-          padding: AppSpacing.paddingMd,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: AppSpacing.paddingXs,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: Icon(icon, color: accentColor, size: 20),
-              ),
-              AppSpacing.gapW12,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.titleSmall.copyWith(
-                        color: AppColors.adaptiveTextPrimary(brightness),
-                      ),
-                    ),
-                    AppSpacing.gapH4,
-                    Text(
-                      subtitle,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.adaptiveTextMuted(brightness),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (trailingText != null) ...[
-                AppSpacing.gapW8,
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.xxs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                  ),
-                  child: Text(
-                    trailingText!,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: accentColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-              AppSpacing.gapW8,
-              Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.adaptiveTextMuted(brightness),
               ),
             ],
           ),

@@ -1,5 +1,4 @@
 import 'package:college_buddy/core/models/post_attachment.dart';
-import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
@@ -21,7 +20,6 @@ import 'package:college_buddy/features/shell/presentation/screens/settings_scree
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -226,44 +224,30 @@ void main() {
     expect(find.byType(Switch), findsNothing);
   });
 
-  testWidgets('CrDashboardScreen shows Dept & Year student roster shortcut and opens sorted list',
+  testWidgets('CrDashboardScreen hides roster/onboarding shortcuts and switches to Students from Overview stat card',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
 
-    final router = GoRouter(
-      initialLocation: AppRoutes.crDashboard,
-      routes: [
-        GoRoute(
-          path: AppRoutes.crDashboard,
-          builder: (_, __) => const CrDashboardScreen(),
-        ),
-        GoRoute(
-          path: AppRoutes.crStudents,
-          builder: (_, __) => const DeptYearStudentsScreen(),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp.router(routerConfig: router),
+        child: const MaterialApp(home: CrDashboardScreen()),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('View Department & Year Roster'), findsOneWidget);
-    expect(find.text('Class Onboarding Tracker'), findsOneWidget);
-    await tester.ensureVisible(find.text('View Department & Year Roster'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('View Department & Year Roster'));
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Announcements'), findsOneWidget);
+    expect(find.text('Students'), findsOneWidget);
+    expect(find.text('View Department & Year Roster'), findsNothing);
+    expect(find.text('Class Onboarding Tracker'), findsNothing);
+
+    await tester.tap(find.text('Tap for roll-sorted list'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Department Students'), findsOneWidget);
     expect(find.text('BT25CSE001'), findsOneWidget);
-    expect(find.text('bt25cse010@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('bt25cse001@students.vnit.ac.in'), findsOneWidget);
   });
 
   testWidgets(
