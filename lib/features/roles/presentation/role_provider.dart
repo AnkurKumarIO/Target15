@@ -664,7 +664,7 @@ final hasMultipleDashboardsProvider = Provider<bool>((ref) {
   if (rolesState.isAdmin)          count++;
   if (rolesState.isCouncilMember)  count++;
   if (rolesState.isCr)             count++;
-  if (rolesState.isDeptCouncilLead && !rolesState.isCr) count++;
+  if (rolesState.isDeptCouncilLead) count++;
   if (rolesState.canOpenDeptNoticesDashboard) count++;
   if (rolesState.isClubHeadAnywhere) count++;
 

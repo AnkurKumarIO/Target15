@@ -218,16 +218,19 @@ final hasClubPostingRoleProvider = StreamProvider<bool>((ref) {
 });
 
 /// True if the current user holds an eligible leadership/rep role and may
-/// submit campus notices/events; hidden for plain students and general
-/// department council posts (who can only post under Department Notices).
+/// submit campus notices/events; hidden for plain students, CRs/ACRs (who post
+/// class notices inside CR Dashboard), and general department council posts
+/// (who post under Department Notices).
 final canCreateCampusPostProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState != null) {
     final hasElevatedRole =
-        rolesState.roles.any((r) => r.role != AppRole.student) ||
+        rolesState.roles.any(
+          (r) => r.role != AppRole.student && r.role != AppRole.classRep,
+        ) ||
         rolesState.deptCouncilRoles.any(
-          (r) => r.isLead || r.isClassLead || r.isTnpRep || r.isSportsSec,
+          (r) => r.isLead || r.isTnpRep || r.isSportsSec,
         );
     if (hasElevatedRole) return true;
   }

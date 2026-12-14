@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/unread_red_dot.dart';
 import 'package:college_buddy/features/cr/data/cr_providers.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
@@ -162,210 +160,31 @@ class _ClassTab extends ConsumerWidget {
       shouldMark: isActive && postsAsync.hasValue,
       routes: const ['/academics'],
     );
-    final canPost = ref.watch(canPostClassProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
-    // Class Adoption & Login Tracker inside Academics is for that class's CR/ACR
-    // (or Admin); DR views student statistics strictly inside the DR Dashboard.
-    final isCr = rolesState?.isCr ?? false;
-    final canTrack =
-        (rolesState?.isAdmin ?? false) || (rolesState?.isCrOf(classId) ?? false);
-
     if (classId == null) {
-      return Column(
-        children: [
-          if (isCr) const _CrDeptStudentsBanner(),
-          Expanded(
-            child: Center(
-              child: Padding(
-                padding: AppSpacing.paddingXl,
-                child: Text(
-                  'Complete your profile to see class announcements.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.adaptiveTextSecondary(
-                      Theme.of(context).brightness,
-                    ),
-                  ),
-                ),
+      return Center(
+        child: Padding(
+          padding: AppSpacing.paddingXl,
+          child: Text(
+            'Complete your profile to see class announcements.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.adaptiveTextSecondary(
+                Theme.of(context).brightness,
               ),
             ),
           ),
-        ],
+        ),
       );
     }
 
-    final Widget? header = (isCr || canTrack)
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isCr) const _CrDeptStudentsBanner(),
-              if (canTrack) const _ClassAdoptionBanner(),
-            ],
-          )
-        : null;
-
     return GroupFeed(
       postsAsync: postsAsync,
-      canPost: canPost,
+      canPost: false,
       groupType: GroupType.classGroup,
       scopeId: classId,
       emptyTitle: 'No Announcements',
       emptySubtitle: 'Your CR / ACR hasn\'t posted anything yet.',
       emptyIcon: Icons.announcement_outlined,
-      headerWidget: header,
-    );
-  }
-}
-
-class _ClassAdoptionBanner extends StatelessWidget {
-  const _ClassAdoptionBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    return GestureDetector(
-      onTap: () => context.push(AppRoutes.adoptionDashboard),
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFF5B8FD4).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border:
-              Border.all(color: const Color(0xFF5B8FD4).withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.how_to_reg_outlined,
-                color: Color(0xFF5B8FD4), size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Class Adoption & Login Tracker',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    'Track enrolled students & copy WhatsApp reminders',
-                    style: TextStyle(fontSize: 11, color: textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios, size: 12, color: textSecondary),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CrDeptStudentsBanner extends ConsumerWidget {
-  const _CrDeptStudentsBanner();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cohort = ref.watch(crCohortProvider).value;
-    final studentsAsync = ref.watch(crYearStudentsProvider);
-    final brightness = Theme.of(context).brightness;
-    final infoColor = AppColors.adaptiveInfo(brightness);
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-
-    final countText = studentsAsync.when(
-      data: (list) => cohort?.hasDeptAndYear == true ? '${list.length}' : '—',
-      loading: () => '...',
-      error: (_, __) => '—',
-    );
-    final scopeText = cohort?.hasDeptAndYear == true
-        ? '${cohort!.displayLabel} • Total students'
-        : 'Department & same-year roster';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.xxs,
-      ),
-      child: Material(
-        color: infoColor.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: InkWell(
-          onTap: () => context.push(AppRoutes.crStudents),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border.all(color: infoColor.withValues(alpha: 0.30)),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.groups_rounded, color: infoColor, size: 22),
-                AppSpacing.gapW12,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        cohort?.hasDeptAndYear == true
-                            ? '$countText Students in ${cohort!.displayLabel}'
-                            : 'Department Students Directory',
-                        style: AppTextStyles.titleSmall.copyWith(
-                          color: textPrimary,
-                        ),
-                      ),
-                      AppSpacing.gapH4,
-                      Text(
-                        '$scopeText • Tap for roll-sorted names & emails',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.xxs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: infoColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                  ),
-                  child: Text(
-                    countText,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: infoColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                AppSpacing.gapW8,
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

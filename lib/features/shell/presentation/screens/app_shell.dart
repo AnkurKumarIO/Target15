@@ -160,9 +160,7 @@ class AppShell extends ConsumerWidget {
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) &&
-        !(rolesState?.isCouncilMember ?? false) &&
-        (rolesState?.isCr ?? false)) {
+    if (!(rolesState?.isAdmin ?? false) && (rolesState?.isCr ?? false)) {
       entries.add(_RoleEntry(
         icon: Icons.assignment_ind_rounded,
         label: 'CR Dashboard',

@@ -58,10 +58,19 @@ void main() {
     expect(find.text('My Posts'), findsNothing);
   });
 
-  testWidgets('Role holders still see Post Notice or Event and can open CreatePostSheet',
+  testWidgets('CR does not see Post Notice or Event or My Posts on normal Home screen',
+      (tester) async {
+    await tester.pumpWidget(buildHome(role: DevPreviewRole.cr));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Campus Announcements'), findsOneWidget);
+    expect(find.byTooltip('Post Notice or Event'), findsNothing);
+    expect(find.text('My Posts'), findsNothing);
+  });
+
+  testWidgets('Other leadership role holders still see Post Notice or Event and can open CreatePostSheet',
       (tester) async {
     for (final role in [
-      DevPreviewRole.cr,
       DevPreviewRole.dr,
       DevPreviewRole.clubHead,
       DevPreviewRole.councilMember,

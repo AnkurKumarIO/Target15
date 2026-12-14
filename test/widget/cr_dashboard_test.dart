@@ -109,6 +109,11 @@ void main() {
     expect(find.byType(StudentViewButton), findsOneWidget);
     expect(find.text('3'), findsAtLeastNWidgets(1));
 
+    // Switch to Announcements tab -> CR sees Post FAB inside CR Dashboard
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    expect(find.text('Post'), findsOneWidget);
+
     // Switch to Students tab and verify roll-sorted order
     await tester.tap(find.text('Students'));
     await tester.pumpAndSettle();
@@ -155,7 +160,8 @@ void main() {
 
     expect(find.text('View Mode'), findsNothing);
     expect(find.byType(Switch), findsNothing);
-    expect(container.read(canCreateCampusPostProvider), isTrue);
+    expect(container.read(canCreateCampusPostProvider), isFalse);
+    expect(container.read(effectiveUserRolesProvider).value?.isCr, isTrue);
 
     // Check SettingsScreen before Student View -> extra CR & Adoption settings exist
     await tester.pumpWidget(
@@ -260,50 +266,43 @@ void main() {
     expect(find.text('bt25cse010@students.vnit.ac.in'), findsOneWidget);
   });
 
-  testWidgets('AcademicsScreen shows Dept & Year student count banner and opens sorted list',
+  testWidgets(
+      'AcademicsScreen never shows student count, tracker, or Post FAB even for CR',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
 
-    final router = GoRouter(
-      initialLocation: AppRoutes.academics,
-      routes: [
-        GoRoute(
-          path: AppRoutes.academics,
-          builder: (_, __) => const Scaffold(body: AcademicsScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.adoptionDashboard,
-          builder: (_, __) => const Scaffold(body: Text('Adoption dashboard')),
-        ),
-        GoRoute(
-          path: AppRoutes.crStudents,
-          builder: (_, __) => const DeptYearStudentsScreen(),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp.router(routerConfig: router),
+        child: const MaterialApp(
+          home: Scaffold(body: AcademicsScreen()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Class Adoption & Login Tracker'));
-    await tester.pumpAndSettle();
-    expect(find.text('Adoption dashboard'), findsOneWidget);
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
-    await tester.tap(find.textContaining('3 Students in CSE'));
+    // Even when user is a CR, normal Academics Class tab never shows Post FAB, student count, or tracker
+    expect(find.text('Post'), findsNothing);
+    expect(find.textContaining('Students in CSE'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+
+    // Toggle Student View Mode ON -> still hidden
+    container.read(studentViewModeProvider.notifier).state = true;
     await tester.pumpAndSettle();
 
-    expect(find.text('Department Students'), findsOneWidget);
-    expect(find.text('BT25CSE001'), findsOneWidget);
-    expect(find.text('bt25cse010@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('Post'), findsNothing);
+    expect(find.textContaining('Students in CSE'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
+
+    // Switch back off & set devRoleProvider to DevPreviewRole.student -> still hidden
+    container.read(studentViewModeProvider.notifier).state = false;
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Post'), findsNothing);
+    expect(find.textContaining('Students in CSE'), findsNothing);
+    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
   });
 
   testWidgets('ComposePostSheet publishes schedule metadata rendered in GroupPostCard',
@@ -389,7 +388,7 @@ void main() {
   });
 
   testWidgets(
-      'Student Mode and DevPreviewRole.student hide Post FAB, student count, and tracker in Academics',
+      'Student Mode keeps Academics Class tab free of CR controls',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -404,22 +403,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // CR Mode sees all 3 CR items
-    expect(find.text('Post'), findsOneWidget);
-    expect(find.textContaining('3 Students in CSE'), findsOneWidget);
-    expect(find.text('Class Adoption & Login Tracker'), findsOneWidget);
-
-    // Toggle Student View Mode ON -> all 3 disappear
     container.read(studentViewModeProvider.notifier).state = true;
-    await tester.pumpAndSettle();
-
-    expect(find.text('Post'), findsNothing);
-    expect(find.textContaining('Students in CSE'), findsNothing);
-    expect(find.text('Class Adoption & Login Tracker'), findsNothing);
-
-    // Switch back off & set devRoleProvider to DevPreviewRole.student -> still hidden
-    container.read(studentViewModeProvider.notifier).state = false;
-    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.student);
     await tester.pumpAndSettle();
 
     expect(find.text('Post'), findsNothing);
