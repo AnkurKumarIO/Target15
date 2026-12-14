@@ -1,9 +1,13 @@
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/communities/data/communities_repository.dart';
+import 'package:college_buddy/features/communities/domain/group_post_model.dart';
+import 'package:college_buddy/features/communities/presentation/widgets/group_post_card.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
+import 'package:college_buddy/features/roles/domain/dept_council_member_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/models/post_model.dart' show samplePosts;
 import 'package:college_buddy/providers/feed_provider.dart';
@@ -15,6 +19,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 class _Repo extends Mock implements CampusFeedRepository {}
+
+class _GroupRepo extends Mock implements CommunitiesRepository {}
 
 void main() {
   bool allowed(DevPreviewRole role, PostSource source,
@@ -135,4 +141,67 @@ void main() {
     expect(remaining.length, samplePosts.length - 1);
     expect(remaining.any((p) => p.id == post.id), isFalse);
   });
+
+  for (final postRole in ['cr', 'acr']) {
+    testWidgets(
+        'Non-dev $postRole can delete another rep class announcement via repository',
+        (tester) async {
+      final groupRepo = _GroupRepo();
+      when(() => groupRepo.deletePost('gp-other-1')).thenAnswer((_) async {});
+
+      final roles = UserRolesState(
+        roles: const [],
+        deptCouncilRoles: [
+          DeptCouncilMemberModel(
+            id: 'dcm-1',
+            departmentId: 'dept-cse',
+            userId: 'me',
+            post: postRole,
+            classId: 'cls-cse-3a',
+            canPost: true,
+            canManageMembers: false,
+            createdAt: DateTime(2026, 12, 14),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentUserProvider.overrideWithValue(
+              User.fromJson({...devUser.toJson(), 'id': 'me'}),
+            ),
+            effectiveUserRolesProvider.overrideWithValue(AsyncData(roles)),
+            communitiesRepositoryProvider.overrideWithValue(groupRepo),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: GroupPostCard(
+                  canDeleteAny: true,
+                  post: GroupPostModel(
+                    id: 'gp-other-1',
+                    authorId: 'other-cr-or-acr',
+                    authorName: 'Other Rep',
+                    groupType: GroupType.classGroup,
+                    classId: 'cls-cse-3a',
+                    title: 'Quiz Tomorrow',
+                    body: 'Bring calculators.',
+                    createdAt: DateTime(2026, 12, 14, 10, 0),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tap(tester, find.byTooltip('Delete announcement'));
+      await tap(tester, find.widgetWithText(ElevatedButton, 'Delete'));
+
+      verify(() => groupRepo.deletePost('gp-other-1')).called(1);
+      expect(find.text('Post deleted.'), findsOneWidget);
+    });
+  }
 }
