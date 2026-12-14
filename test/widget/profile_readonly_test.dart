@@ -28,6 +28,7 @@ class _FakeProfileRepository implements ProfileRepository {
   _FakeProfileRepository(this._profile);
 
   final ProfileModel _profile;
+  ProfileModel? lastUpdatedProfile;
 
   @override
   Future<ProfileModel?> getProfile(String userId) async => _profile;
@@ -40,6 +41,26 @@ class _FakeProfileRepository implements ProfileRepository {
           code: 'CSE',
         ),
       ];
+
+  @override
+  Future<List<ClassModel>> getClassesByDepartmentAndYear({
+    required String departmentId,
+    required int year,
+  }) async =>
+      const [
+        ClassModel(
+          id: 'cls-cse-2a',
+          departmentId: 'dept-cse',
+          year: 2,
+          section: 'A',
+        ),
+      ];
+
+  @override
+  Future<ProfileModel> updateProfile(ProfileModel profile) async {
+    lastUpdatedProfile = profile;
+    return profile;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -223,5 +244,65 @@ void main() {
 
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(find.byType(OnboardingScreen), findsNothing);
+  });
+
+  testWidgets('OnboardingScreen allows submission without selecting a section',
+      (tester) async {
+    const incompleteProfile = ProfileModel(
+      id: 'student-1',
+      email: 'ananya@students.vnit.ac.in',
+      isOnboarded: false,
+    );
+    final repo = _FakeProfileRepository(incompleteProfile);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(repo),
+          currentProfileProvider.overrideWith(
+            (ref) => CurrentProfileNotifier(
+              repo,
+              'student-1',
+              userEmail: incompleteProfile.email,
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: OnboardingScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Ananya Rao',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'BT23CSE002',
+    );
+
+    // Select Department
+    await tester.tap(find.text('Select your department'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CSE - Computer Science and Engineering').last);
+    await tester.pumpAndSettle();
+
+    // Select Year
+    await tester.tap(find.text('Select your year'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2nd Year').last);
+    await tester.pumpAndSettle();
+
+    // Section dropdown appears marked optional, leave unselected and submit
+    expect(find.text('Class / Section (Optional)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Complete Onboarding'));
+    await tester.tap(find.text('Complete Onboarding'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastUpdatedProfile, isNotNull);
+    expect(repo.lastUpdatedProfile!.isOnboarded, isTrue);
+    expect(repo.lastUpdatedProfile!.departmentId, 'dept-cse');
+    expect(repo.lastUpdatedProfile!.year, 2);
+    expect(repo.lastUpdatedProfile!.classId, isNull);
   });
 }

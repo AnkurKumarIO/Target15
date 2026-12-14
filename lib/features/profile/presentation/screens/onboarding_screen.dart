@@ -48,12 +48,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedDepartment == null ||
-        _selectedYear == null ||
-        _selectedClass == null) {
+    if (_selectedDepartment == null || _selectedYear == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Please select department, year, and class/section')),
+            content: Text('Please select your department and year')),
       );
       return;
     }
@@ -66,7 +64,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               rollNo: _rollNoController.text.trim().toUpperCase(),
               departmentId: _selectedDepartment!.id,
               year: _selectedYear!,
-              classId: _selectedClass!.id,
+              classId: _selectedClass?.id,
               department: _selectedDepartment,
               classModel: _selectedClass,
             );
@@ -208,9 +206,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 AppSpacing.gapH16,
 
-                // Class / Section Dropdown (enabled if department & year selected)
+                // Class / Section Dropdown (optional, shown when department & year selected)
                 if (_selectedDepartment != null && _selectedYear != null) ...[
-                  const Text('Class / Section',
+                  const Text('Class / Section (Optional)',
                       style: AppTextStyles.labelMedium),
                   AppSpacing.gapH8,
                   Consumer(
@@ -230,29 +228,36 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   classes.contains(_selectedClass)
                               ? _selectedClass
                               : null;
-                          return DropdownButtonFormField<ClassModel>(
+                          return DropdownButtonFormField<ClassModel?>(
                             key: ValueKey(
                               'class_${_selectedDepartment?.id}_$_selectedYear',
                             ),
                             initialValue: selectedClass,
                             isExpanded: true,
                             decoration: const InputDecoration(
-                              hintText: 'Select section',
+                              hintText: 'Select section (optional)',
                               prefixIcon: Icon(Icons.groups_outlined),
                             ),
-                            items: classes.map((c) {
-                              return DropdownMenuItem(
-                                value: c,
+                            items: [
+                              const DropdownMenuItem<ClassModel?>(
+                                value: null,
                                 child: Text(
-                                  c.displayName,
+                                  'No section (Optional)',
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                              );
-                            }).toList(),
+                              ),
+                              ...classes.map((c) {
+                                return DropdownMenuItem<ClassModel?>(
+                                  value: c,
+                                  child: Text(
+                                    c.displayName,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }),
+                            ],
                             onChanged: (c) =>
                                 setState(() => _selectedClass = c),
-                            validator: (v) =>
-                                v == null ? 'Please select your section' : null,
                           );
                         },
                         loading: () =>

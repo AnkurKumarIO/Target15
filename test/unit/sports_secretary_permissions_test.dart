@@ -214,7 +214,7 @@ class _FakeProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>>
     required String rollNo,
     required String departmentId,
     required int year,
-    required String classId,
+    String? classId,
     DepartmentModel? department,
     ClassModel? classModel,
   }) async =>

@@ -113,7 +113,7 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     required String rollNo,
     required String departmentId,
     required int year,
-    required String classId,
+    String? classId,
     DepartmentModel? department,
     ClassModel? classModel,
   }) async {
@@ -132,8 +132,12 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
       final resolvedDepartment = department ??
           devDepartments.where((d) => d.id == departmentId).firstOrNull;
       final resolvedClass = classModel ??
-          devClasses.where((c) => c.id == classId).firstOrNull;
-      final updated = baseProfile.copyWith(
+          (classId != null
+              ? devClasses.where((c) => c.id == classId).firstOrNull
+              : null);
+      final updated = ProfileModel(
+        id: baseProfile.id,
+        email: baseProfile.email,
         fullName: fullName,
         rollNo: rollNo,
         departmentId: departmentId,
@@ -142,6 +146,7 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
         isOnboarded: true,
         department: resolvedDepartment,
         classModel: resolvedClass,
+        createdAt: baseProfile.createdAt,
       );
       if (!mounted) return false;
       state = AsyncValue.data(updated);
@@ -150,13 +155,18 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
 
     try {
       final updated = await _repository.updateProfile(
-        baseProfile.copyWith(
+        ProfileModel(
+          id: baseProfile.id,
+          email: baseProfile.email,
           fullName: fullName,
           rollNo: rollNo,
           departmentId: departmentId,
           year: year,
           classId: classId,
           isOnboarded: true,
+          department: department ?? baseProfile.department,
+          classModel: classModel,
+          createdAt: baseProfile.createdAt,
         ),
       );
       if (!mounted) return false;

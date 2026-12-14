@@ -197,5 +197,50 @@ void main() {
       expect(notifier.state.value?.rollNo, 'BT23CSE002');
       verifyNever(() => mockRepo.updateProfile(any()));
     });
+
+    test('updateProfile saves successfully when classId is omitted (optional section)',
+        () async {
+      const savedWithoutSection = ProfileModel(
+        id: 'student-2',
+        email: 'student2@students.vnit.ac.in',
+        fullName: 'Riya Verma',
+        rollNo: 'BT25CSE010',
+        departmentId: 'dept-cse',
+        year: 1,
+        classId: null,
+        isOnboarded: true,
+      );
+
+      when(() => mockRepo.getProfile('student-2'))
+          .thenAnswer((_) async => null);
+      when(() => mockRepo.ensureProfile(
+            userId: 'student-2',
+            email: 'student2@students.vnit.ac.in',
+          )).thenAnswer((_) async => null);
+      when(() => mockRepo.updateProfile(any()))
+          .thenAnswer((_) async => savedWithoutSection);
+
+      final notifier = CurrentProfileNotifier(
+        mockRepo,
+        'student-2',
+        userEmail: 'student2@students.vnit.ac.in',
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final saved = await notifier.updateProfile(
+        fullName: 'Riya Verma',
+        rollNo: 'BT25CSE010',
+        departmentId: 'dept-cse',
+        year: 1,
+      );
+
+      expect(saved, isTrue);
+      final captured =
+          verify(() => mockRepo.updateProfile(captureAny())).captured.single
+              as ProfileModel;
+      expect(captured.classId, isNull);
+      expect(captured.isOnboarded, isTrue);
+      expect(notifier.state.value?.classId, isNull);
+    });
   });
 }
