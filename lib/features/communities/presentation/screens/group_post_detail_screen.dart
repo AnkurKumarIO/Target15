@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
+import '../widgets/group_post_card.dart';
 import '../widgets/schedule_metadata_card.dart';
 
 /// Full-screen Google Classroom-style detail view for class, department, TNP,
 /// sports, intramural, and club announcements.
-class GroupPostDetailScreen extends StatelessWidget {
+class GroupPostDetailScreen extends ConsumerWidget {
   const GroupPostDetailScreen({
     super.key,
     required this.post,
+    this.canDelete = false,
   });
 
   final GroupPostModel post;
+  final bool canDelete;
 
   String _formatPostedTimestamp(BuildContext context, DateTime dt) {
     final local = dt.toLocal();
@@ -25,7 +29,7 @@ class GroupPostDetailScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final accentColor = groupTypeColor(post.groupType);
@@ -76,6 +80,21 @@ class GroupPostDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          if (canDelete)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              tooltip: 'Delete announcement',
+              onPressed: () async {
+                final deleted = await confirmAndDeleteGroupPost(
+                  context: context,
+                  ref: ref,
+                  post: post,
+                );
+                if (deleted && context.mounted) {
+                  Navigator.of(context).pop();
+                }
+              },
             ),
         ],
       ),

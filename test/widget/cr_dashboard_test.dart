@@ -459,4 +459,85 @@ void main() {
     expect(find.text('Timetable.pdf'), findsOneWidget);
     expect(find.text('Course Syllabus'), findsOneWidget);
   });
+
+  testWidgets(
+      'Any CR can delete another CR class announcement inside CR Dashboard but not in Student View',
+      (tester) async {
+    final container = createCrContainer();
+    addTearDown(container.dispose);
+
+    // Override devGroupPostsProvider with a class announcement posted by a DIFFERENT CR
+    container.read(devGroupPostsProvider.notifier).state = [
+      GroupPostModel(
+        id: 'gp-other-cr-1',
+        authorId: 'other-cr-999',
+        authorName: 'Riya ACR',
+        groupType: GroupType.classGroup,
+        classId: 'cls-cse-3a',
+        title: 'Lab Rescheduled',
+        body: 'OS Lab moved to Thursday.',
+        createdAt: DateTime(2026, 12, 14, 9, 0),
+      ),
+    ];
+
+    // 1. In AcademicsScreen (Student View), another CR's post cannot be deleted
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: AcademicsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lab Rescheduled'), findsOneWidget);
+    final studentViewDeleteMenu = find.descendant(
+      of: find.ancestor(
+        of: find.text('Lab Rescheduled'),
+        matching: find.byType(GroupPostCard),
+      ),
+      matching: find.byIcon(Icons.more_vert),
+    );
+    expect(studentViewDeleteMenu, findsNothing);
+
+    // 2. Inside CrDashboardScreen -> Announcements, the CR CAN delete another CR's post
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          key: ValueKey('cr_dashboard_delete_other_test'),
+          home: CrDashboardScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lab Rescheduled'), findsOneWidget);
+    final deleteMenu = find.descendant(
+      of: find.ancestor(
+        of: find.text('Lab Rescheduled'),
+        matching: find.byType(GroupPostCard),
+      ),
+      matching: find.byIcon(Icons.more_vert),
+    );
+    expect(deleteMenu, findsOneWidget);
+
+    await tester.tap(deleteMenu);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Announcement?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container
+          .read(devGroupPostsProvider)
+          .any((p) => p.id == 'gp-other-cr-1'),
+      isFalse,
+    );
+  });
 }

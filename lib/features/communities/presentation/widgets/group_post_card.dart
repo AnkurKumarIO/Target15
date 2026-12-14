@@ -11,15 +11,95 @@ import '../../domain/post_schedule_formatter.dart';
 import '../screens/group_post_detail_screen.dart';
 import 'schedule_metadata_card.dart';
 
+/// Confirms deletion with the user and deletes [post] in Supabase or dev mode.
+/// Returns `true` if the post was deleted.
+Future<bool> confirmAndDeleteGroupPost({
+  required BuildContext context,
+  required WidgetRef ref,
+  required GroupPostModel post,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      final brightness = Theme.of(ctx).brightness;
+      return AlertDialog(
+        title: Text(
+          'Delete Announcement?',
+          style: TextStyle(
+            color: AppColors.adaptiveTextPrimary(brightness),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          'This post will be permanently removed for everyone in the class.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.adaptiveTextSecondary(brightness),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      );
+    },
+  );
+
+  if (confirmed != true || !context.mounted) return false;
+
+  try {
+    final isDev = ref.read(devModeProvider);
+    if (isDev) {
+      final current = ref.read(devGroupPostsProvider);
+      ref.read(devGroupPostsProvider.notifier).state =
+          current.where((p) => p.id != post.id).toList();
+    } else {
+      await ref.read(communitiesRepositoryProvider).deletePost(post.id);
+    }
+    ref.invalidate(classPostsProvider(post.classId));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Announcement deleted.'),
+          backgroundColor: AppColors.warning,
+        ),
+      );
+    }
+    return true;
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to delete: $e'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+    return false;
+  }
+}
+
 class GroupPostCard extends ConsumerWidget {
   const GroupPostCard({
     super.key,
     required this.post,
     this.showAuthor = true,
+    this.canDeleteAny = false,
   });
 
   final GroupPostModel post;
   final bool showAuthor;
+  final bool canDeleteAny;
 
   String _relativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -29,89 +109,25 @@ class GroupPostCard extends ConsumerWidget {
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 
-  void _openFullScreen(BuildContext context) {
+  void _openFullScreen(BuildContext context, bool canDelete) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => GroupPostDetailScreen(post: post),
+        builder: (_) => GroupPostDetailScreen(
+          post: post,
+          canDelete: canDelete,
+        ),
       ),
     );
-  }
-
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final brightness = Theme.of(ctx).brightness;
-        return AlertDialog(
-          title: Text(
-            'Delete Announcement?',
-            style: TextStyle(
-                color: AppColors.adaptiveTextPrimary(brightness),
-                fontWeight: FontWeight.bold),
-          ),
-          content: Text(
-            'This post will be permanently removed for everyone in the class.',
-            style: TextStyle(
-                fontSize: 13,
-                color: AppColors.adaptiveTextSecondary(brightness)),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                  foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
-    try {
-      final isDev = ref.read(devModeProvider);
-      if (isDev) {
-        // Remove from the in-memory dev posts list
-        final current = ref.read(devGroupPostsProvider);
-        ref.read(devGroupPostsProvider.notifier).state =
-            current.where((p) => p.id != post.id).toList();
-      } else {
-        await ref.read(communitiesRepositoryProvider).deletePost(post.id);
-      }
-      ref.invalidate(classPostsProvider(post.classId));
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Announcement deleted.'),
-            backgroundColor: AppColors.warning,
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to delete: $e'),
-            backgroundColor: AppColors.danger,
-          ),
-        );
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDev = ref.read(devModeProvider);
     final currentUserId = isDev
-        ? devUser.id  // 'dev-user-001' — matches authorId on all dev posts
+        ? devUser.id // 'dev-user-001' — matches authorId on all dev posts
         : ref.read(supabaseClientProvider).auth.currentUser?.id;
     final isOwn = currentUserId != null && post.authorId == currentUserId;
+    final canDelete = isOwn || canDeleteAny;
     final color = groupTypeColor(post.groupType);
     final brightness = Theme.of(context).brightness;
     final cardColor = AppColors.adaptiveCard(brightness);
@@ -128,7 +144,7 @@ class GroupPostCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openFullScreen(context),
+          onTap: () => _openFullScreen(context, canDelete),
           child: Container(
             decoration: BoxDecoration(
               border: Border(left: BorderSide(color: color, width: 3)),
@@ -204,16 +220,22 @@ class GroupPostCard extends ConsumerWidget {
                           color: textMuted,
                         ),
                       ),
-                      // Delete option for own posts
-                      if (isOwn) ...[
+                      // Delete option for authors or CR moderation
+                      if (canDelete) ...[
                         const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () =>
-                              _confirmDelete(context, ref),
-                          child: Icon(
-                            Icons.more_vert,
-                            size: 16,
-                            color: textMuted,
+                        Tooltip(
+                          message: 'Delete announcement',
+                          child: GestureDetector(
+                            onTap: () => confirmAndDeleteGroupPost(
+                              context: context,
+                              ref: ref,
+                              post: post,
+                            ),
+                            child: Icon(
+                              Icons.more_vert,
+                              size: 16,
+                              color: textMuted,
+                            ),
                           ),
                         ),
                       ],

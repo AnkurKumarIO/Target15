@@ -169,6 +169,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
             GroupFeed(
               postsAsync: classPostsAsync,
               canPost: !isStudentView && (rolesState?.isCr ?? true),
+              canDeleteAny: !isStudentView && (rolesState?.isCr ?? false),
               groupType: GroupType.classGroup,
               scopeId: cohort?.classId,
               emptyIcon: Icons.campaign_outlined,
