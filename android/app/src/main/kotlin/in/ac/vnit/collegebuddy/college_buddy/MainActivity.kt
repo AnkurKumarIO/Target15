@@ -23,9 +23,16 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(android.app.NotificationManager::class.java)
-            manager.createNotificationChannel(android.app.NotificationChannel(
-                "reviews", "Submission decisions", android.app.NotificationManager.IMPORTANCE_DEFAULT
-            ))
+            val channel = android.app.NotificationChannel(
+                "reviews",
+                "Submission Decisions",
+                android.app.NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts when your campus post is approved or rejected."
+                enableVibration(true)
+                enableLights(true)
+            }
+            manager.createNotificationChannel(channel)
         }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
