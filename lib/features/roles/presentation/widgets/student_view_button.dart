@@ -9,19 +9,31 @@ import '../role_provider.dart';
 /// Council, DR, CR, Club Head) to return to the normal student interface with
 /// all elevated UI and extra settings hidden.
 class StudentViewButton extends ConsumerWidget {
-  const StudentViewButton({super.key});
+  const StudentViewButton({super.key, this.compact = false});
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textSecondary = AppColors.adaptiveTextSecondary(
       Theme.of(context).brightness,
     );
+    void switchToStudent() {
+      ref.read(clubHeadViewModeProvider.notifier).state = false;
+      ref.read(activeClubRoleTypeProvider.notifier).state = '';
+      ref.read(activeDashboardProvider.notifier).state = null;
+      ref.read(studentViewModeProvider.notifier).state = true;
+      context.go(AppRoutes.mainPage);
+    }
+
+    if (compact) {
+      return IconButton(
+        tooltip: 'Student View',
+        onPressed: switchToStudent,
+        icon: const Icon(Icons.switch_account_outlined),
+      );
+    }
     return TextButton.icon(
-      onPressed: () {
-        ref.read(clubHeadViewModeProvider.notifier).state = false;
-        ref.read(studentViewModeProvider.notifier).state = true;
-        context.go(AppRoutes.mainPage);
-      },
+      onPressed: switchToStudent,
       icon: Icon(
         Icons.switch_account_outlined,
         size: 16,

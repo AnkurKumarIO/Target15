@@ -10,6 +10,7 @@ import 'package:college_buddy/core/widgets/unread_red_dot.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -21,35 +22,56 @@ class ClubsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clubsAsync = ref.watch(clubsListProvider);
     final isClubView = ref.watch(clubHeadViewModeProvider);
-    final clubRoleType = ref.watch(activeClubRoleTypeProvider);
-    final rolesState = ref.watch(rawUserRolesProvider).value;
-
+    final allowed = <String>{};
+    if (isClubView) {
+      final roles = ref.watch(effectiveUserRolesProvider);
+      if (roles.isLoading) return const LoadingView();
+      if (roles.hasError) {
+        return const ErrorView(message: 'Could not load club assignments.');
+      }
+      final state = roles.valueOrNull;
+      if (state != null) {
+        allowed.addAll(switch (ref.watch(activeClubRoleTypeProvider)) {
+          'head' => state.clubsLedBy,
+          'core' => state.coreManagedClubIds,
+          _ => state.managedClubIds,
+        });
+      }
+    }
     return clubsAsync.when(
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(message: e.toString()),
       data: (List<ClubModel> clubs) {
-        // Filter clubs when in a club role view
-        List<ClubModel> visibleClubs = clubs;
-        if (isClubView && rolesState != null) {
-          Set<String> allowedIds;
-          if (clubRoleType == 'head') {
-            allowedIds = rolesState.clubsLedBy.toSet();
-          } else if (clubRoleType == 'core') {
-            allowedIds = rolesState.coreManagedClubIds.toSet();
-          } else {
-            allowedIds = {};
-          }
-          visibleClubs = clubs.where((c) => allowedIds.contains(c.id)).toList();
+        // Filtering preserves the provider's alphabetical order.
+        final visibleClubs = isClubView
+            ? clubs.where((club) => allowed.contains(club.id)).toList()
+            : clubs;
+        if (isClubView && visibleClubs.isEmpty) {
+          return const EmptyView(icon: Icons.groups_outlined,
+            title: 'No managed clubs', subtitle: 'No clubs are assigned to this role.');
         }
-        // Always sorted lexicographically (clubsListProvider already sorts,
-        // but re-sort after filtering to be safe)
-        visibleClubs.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
         if (visibleClubs.isEmpty) {
           return const EmptyView(
             icon: Icons.groups_outlined,
             title: 'No Clubs Yet',
             subtitle: 'Clubs will appear here once they are added by the admin.',
+          );
+        }
+        if (isClubView) {
+          return ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            itemCount: visibleClubs.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final club = visibleClubs[i];
+              return ListTile(
+                leading: const Icon(Icons.groups_outlined),
+                title: Text(club.name),
+                subtitle: const Text('Open dashboard'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.clubDashboard(club.id)),
+              );
+            },
           );
         }
         return ListView.builder(
@@ -249,9 +271,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    isHead
-                                        ? 'Your club — Manage'
-                                        : 'Your club — Manage',
+                                    'Your club — Manage',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,

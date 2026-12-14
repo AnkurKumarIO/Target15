@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/dashboard_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -98,7 +99,7 @@ class DrOverviewTab extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: _KpiTile(
+                child: DashboardMetric(
                   icon: Icons.how_to_reg_outlined,
                   accentColor: infoColor,
                   value: rosterAsync.isLoading ? '...' : '$crCount',
@@ -108,7 +109,7 @@ class DrOverviewTab extends ConsumerWidget {
               ),
               AppSpacing.gapW12,
               Expanded(
-                child: _KpiTile(
+                child: DashboardMetric(
                   icon: Icons.work_outline,
                   accentColor: warningColor,
                   value: rosterAsync.isLoading ? '...' : '$tnpCount',
@@ -122,7 +123,7 @@ class DrOverviewTab extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: _KpiTile(
+                child: DashboardMetric(
                   icon: Icons.sports_outlined,
                   accentColor: successColor,
                   value: rosterAsync.isLoading ? '...' : '$sportsCount',
@@ -132,7 +133,7 @@ class DrOverviewTab extends ConsumerWidget {
               ),
               AppSpacing.gapW12,
               Expanded(
-                child: _KpiTile(
+                child: DashboardMetric(
                   icon: Icons.campaign_outlined,
                   accentColor: primaryColor,
                   value: postsAsync.isLoading ? '...' : '$noticesCount',
@@ -166,7 +167,7 @@ class DrOverviewTab extends ConsumerWidget {
           ],
 
           // Quick Actions
-          _QuickNavCard(
+          DashboardAction(
             icon: Icons.badge_outlined,
             accentColor: infoColor,
             title: 'Manage Department Council',
@@ -175,7 +176,7 @@ class DrOverviewTab extends ConsumerWidget {
             onTap: () => onSwitchTab(1),
           ),
           AppSpacing.gapH8,
-          _QuickNavCard(
+          DashboardAction(
             icon: Icons.groups_rounded,
             accentColor: successColor,
             title: 'Department Student Statistics',
@@ -183,147 +184,6 @@ class DrOverviewTab extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.drStudentStats),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({
-    required this.icon,
-    required this.accentColor,
-    required this.value,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color accentColor;
-  final String value;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Material(
-      color: AppColors.adaptiveCard(brightness),
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: Container(
-          padding: AppSpacing.paddingMd,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Icon(icon, size: 20, color: accentColor),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 12,
-                    color: AppColors.adaptiveTextMuted(brightness),
-                  ),
-                ],
-              ),
-              AppSpacing.gapH12,
-              Text(
-                value,
-                style: AppTextStyles.titleLarge.copyWith(
-                  color: AppColors.adaptiveTextPrimary(brightness),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              AppSpacing.gapH4,
-              Text(
-                label,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.adaptiveTextSecondary(brightness),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickNavCard extends StatelessWidget {
-  const _QuickNavCard({
-    required this.icon,
-    required this.accentColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color accentColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Material(
-      color: AppColors.adaptiveCard(brightness),
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: Container(
-          padding: AppSpacing.paddingMd,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: AppSpacing.paddingXs,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: Icon(icon, size: 20, color: accentColor),
-              ),
-              AppSpacing.gapW12,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.titleSmall.copyWith(
-                        color: AppColors.adaptiveTextPrimary(brightness),
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.adaptiveTextMuted(brightness),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.adaptiveTextMuted(brightness),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

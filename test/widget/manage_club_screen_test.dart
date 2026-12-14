@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/features/communities/presentation/screens/clubs_screen.dart';
+import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/presentation/screens/manage_club_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
+import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 
 void main() {
   Future<void> pumpScreen(
@@ -14,7 +20,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+          unreadNotificationsProvider.overrideWithValue(const []),
+          devModeProvider
+              .overrideWith((ref) => DevModeNotifier()..loginAsDev()),
           devRoleProvider.overrideWith(
             (ref) => DevRoleNotifier()..setRole(devRole),
           ),
@@ -26,10 +34,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Club head sees the roster and Add Member action', (tester) async {
+  testWidgets('Club head sees the roster and Add Member action',
+      (tester) async {
     await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
 
-    expect(find.text('Manage ACM Student Chapter'), findsOneWidget);
+    expect(find.text('ACM Student Chapter'), findsOneWidget);
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Club Posts'), findsOneWidget);
+    expect(find.text('Followers'), findsOneWidget);
+    expect(find.text('Post club update'), findsOneWidget);
+    await tester.tap(find.text('Members'));
+    await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
     // Seeded dev roster
     expect(find.text('Arjun Mehta'), findsOneWidget);
@@ -70,15 +85,116 @@ void main() {
 
     // Screen opens (they have canManage = true via can_manage_members)
     expect(
-      find.text('Only the club head or a delegated core member can access this screen.'),
+      find.text(
+          'Only the club head or a delegated core member can access this screen.'),
       findsNothing,
     );
     // Scope banner is visible
-    expect(find.text('You can add new members from the club\'s followers. '
-        'Only the club head can promote, demote, or remove members.'), findsOneWidget);
+    expect(
+        find.text('You can add new members from the club\'s followers. '
+            'Only the club head can promote, demote, or remove members.'),
+        findsOneWidget);
     // Add Member FAB is present
     expect(find.text('Add Member'), findsOneWidget);
+    await tester.tap(find.text('Members'));
+    await tester.pumpAndSettle();
+    expect(find.text('Arjun Mehta'), findsOneWidget);
     // No chevron on member tiles (no action sheet)
     expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  testWidgets('core metric filters roster and search narrows results',
+      (tester) async {
+    await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
+    await tester.tap(find.text('Core members'));
+    await tester.pumpAndSettle();
+    expect(find.text('Arjun Mehta'), findsOneWidget);
+    expect(find.text('Priya Sharma'), findsNothing);
+    await tester.tap(find.text('Core only'));
+    await tester.enterText(find.byType(TextField), 'priya');
+    await tester.pump();
+    expect(find.text('Priya Sharma'), findsOneWidget);
+    expect(find.text('Arjun Mehta'), findsNothing);
+  });
+
+  testWidgets('posts tab opens the composer for this club', (tester) async {
+    await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
+    await tester.ensureVisible(find.text('Club Posts'));
+    await tester.tap(find.text('Club Posts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hackathon – Sign Up Now'), findsOneWidget);
+    await tester.tap(find.text('Post'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<ComposePostSheet>(find.byType(ComposePostSheet)).scopeId,
+        'club-acm');
+  });
+
+  const dualRoles = UserRolesState(roles: [], clubRoles: [
+    ClubMemberModel(
+        id: '1', userId: 'test', clubId: 'club-music', role: 'head'),
+    ClubMemberModel(id: '2', userId: 'test', clubId: 'club-acm', role: 'head'),
+    ClubMemberModel(
+        id: '3',
+        userId: 'test',
+        clubId: 'club-ieee',
+        role: 'core_member',
+        canManageMembers: true),
+    ClubMemberModel(
+        id: '4',
+        userId: 'test',
+        clubId: 'club-lit',
+        role: 'core_member',
+        canPost: true),
+  ]);
+
+  test('single assignment opens directly, several go to the club selector', () {
+    expect(AppRoutes.clubEntry(dualRoles.coreManagedClubIds),
+        '/clubs/club-ieee/manage');
+    expect(AppRoutes.clubEntry(dualRoles.clubsLedBy), AppRoutes.clubs);
+  });
+
+  testWidgets('managed clubs are alphabetical and isolated by role',
+      (tester) async {
+    final container = ProviderContainer(overrides: [
+      devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+      effectiveUserRolesProvider.overrideWithValue(const AsyncData(dualRoles)),
+      clubHeadViewModeProvider.overrideWith((ref) => true),
+      activeClubRoleTypeProvider.overrideWith((ref) => 'head'),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: ClubsScreen()))));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(tester.getTopLeft(find.text('ACM Student Chapter')).dy,
+        lessThan(tester.getTopLeft(find.text('Music Club – Sargam')).dy));
+    container.read(activeClubRoleTypeProvider.notifier).state = 'core';
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.text('IEEE Student Branch'), findsOneWidget);
+  });
+
+  testWidgets('delegated roster access alone does not grant posting rights',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 780);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+      effectiveUserRolesProvider.overrideWithValue(const AsyncData(dualRoles)),
+      unreadNotificationsProvider.overrideWithValue(const []),
+    ], child: const MaterialApp(home: ManageClubScreen(clubId: 'club-ieee'))));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Member'), findsOneWidget);
+    expect(find.text('Post club update'), findsNothing);
+    await tester.ensureVisible(find.text('Club Posts'));
+    await tester.tap(find.text('Club Posts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Post'), findsNothing);
+    expect(find.text('No club posts yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/roles/domain/club_member_model.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/compose_post_sheet.dart';
+import '../widgets/group_feed.dart';
+import 'club_overview_tab.dart';
 
 /// Club Head / delegated core member interface.
 ///
@@ -34,7 +38,11 @@ class ManageClubScreen extends ConsumerStatefulWidget {
   ConsumerState<ManageClubScreen> createState() => _ManageClubScreenState();
 }
 
-class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
+class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
+    with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: 3, vsync: this)
+    ..addListener(_tabChanged);
+  void _tabChanged() => setState(() {});
   bool _busy = false;
 
   ClubModel? _club() {
@@ -65,8 +73,9 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
     }
   }
 
-  void _applyLocal(VoidCallback fn) {
-    setState(fn);
+  void _refreshRoster() {
+    if (!mounted) return;
+    ref.invalidate(clubStatsProvider(widget.clubId));
     ref.invalidate(clubMembersProvider(widget.clubId));
   }
 
@@ -93,7 +102,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
             );
       }
     }, '${member.fullName ?? 'Member'} is now ${newRole == 'core_member' ? 'a Core Member' : 'a Member'}');
-    _applyLocal(() {});
+    _refreshRoster();
   }
 
   Future<void> _setFlag(
@@ -120,7 +129,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
             );
       }
     }, 'Permissions updated');
-    _applyLocal(() {});
+    _refreshRoster();
   }
 
   Future<void> _removeMember(ClubMemberModel member) async {
@@ -137,7 +146,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
             .removeClubMember(member.id);
       }
     }, '${member.fullName ?? 'Member'} removed from the club');
-    _applyLocal(() {});
+    _refreshRoster();
   }
 
   Future<void> _addMember(String userId, String fullName, String role) async {
@@ -162,7 +171,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
             );
       }
     }, '$fullName added to the club');
-    _applyLocal(() {});
+    _refreshRoster();
   }
 
   // ── UI ─────────────────────────────────────────────────────────────────────
@@ -191,377 +200,248 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => _AddFollowerSheet(
         clubId: widget.clubId,
-        existingMemberIds:
-            currentMembers.map((m) => m.userId).toSet(),
+        existingMemberIds: currentMembers.map((m) => m.userId).toSet(),
         onAdd: (userId, name, role) => _addMember(userId, name, role),
       ),
     );
   }
 
+  void _openPost() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) =>
+          ComposePostSheet(groupType: GroupType.club, scopeId: widget.clubId),
+    );
+  }
+
+  bool _coreOnly = false;
+  String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  void _showMembers({bool coreOnly = false}) {
+    _search.clear();
+    setState(() {
+      _query = '';
+      _coreOnly = coreOnly;
+    });
+    _tabs.animateTo(1);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final canManage = ref.watch(canManageClubProvider(widget.clubId));
+    final roles = ref.watch(effectiveUserRolesProvider);
+    if (roles.isLoading && !roles.hasValue) {
+      return const Scaffold(body: LoadingView());
+    }
     final isHead = ref.watch(isClubHeadProvider(widget.clubId));
-    final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
-    final membersAsync = ref.watch(clubMembersProvider(widget.clubId));
-    final club = _club();
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-
+    final canManage = ref.watch(canManageClubProvider(widget.clubId));
     if (!canManage) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Manage Club')),
+        appBar: AppBar(
+            title: const Text('Manage Club'),
+            actions: const [StudentViewButton()]),
         body: const ErrorView(
-          message:
-              'Only the club head or a delegated core member can access this screen.',
-        ),
+            message:
+                'Only the club head or a delegated core member can access this screen.'),
       );
     }
-
+    final canPost = ref.watch(canPostClubProvider(widget.clubId));
+    final members = ref.watch(clubMembersProvider(widget.clubId));
+    final posts = ref.watch(clubPostsProvider(widget.clubId));
+    final club = _club();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final compact = MediaQuery.sizeOf(context).width <
+        (Navigator.canPop(context) ? 440 : 390);
+    final unread = ref.watch(unreadNotificationsCountProvider);
+    final unreadClub = ref.watch(unreadClubIdsProvider).contains(widget.clubId);
+    if (unreadClub && _tabs.index == 2 && !_tabs.indexIsChanging) {
+      scheduleMarkRoutesRead(context, ref,
+          shouldMark: posts.hasValue, routes: ['/clubs/${widget.clubId}']);
+    }
+    final addMember = members.hasValue && !_busy
+        ? () => _openAddMemberSheet(members.requireValue)
+        : null;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 0,
-        title: Text(
-          club != null ? 'Manage ${club.name}' : 'Manage Club',
-          style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
-          overflow: TextOverflow.ellipsis,
+        automaticallyImplyLeading: Navigator.canPop(context),
+        titleSpacing: 8,
+        leadingWidth: 42,
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isHead ? 'Club Head' : 'Core Member',
+              style:
+                  theme.textTheme.labelMedium?.copyWith(color: colors.primary)),
+          Text('Dashboard',
+              style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.onSurface, fontWeight: FontWeight.w700)),
+        ]),
+        actions: [
+          StudentViewButton(compact: compact),
+          IconButton(
+              tooltip: 'Notifications',
+              icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: const Icon(Icons.notifications_outlined)),
+              onPressed: () => context.push(AppRoutes.notifications)),
+          IconButton(
+              tooltip: 'My Profile',
+              onPressed: () => context.push(AppRoutes.profile),
+              icon: const Icon(Icons.account_circle_outlined)),
+          const SignOutIconButton(),
+        ],
+        bottom: TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelColor: colors.primary,
+          unselectedLabelColor: colors.onSurfaceVariant,
+          labelStyle: theme.textTheme.labelMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+          tabs: [
+            for (final (icon, label) in const [
+              (Icons.dashboard_outlined, 'Overview'),
+              (Icons.groups_outlined, 'Members'),
+              (Icons.campaign_outlined, 'Club Posts'),
+            ])
+              Tab(
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Badge(
+                    isLabelVisible: label == 'Club Posts' && unreadClub,
+                    child: Icon(icon, size: 16)),
+                const SizedBox(width: 6),
+                Text(label),
+              ])),
+          ],
         ),
-        iconTheme: IconThemeData(color: textPrimary),
-        actions: const [
-          StudentViewButton(),
-          SignOutIconButton(),
-          SizedBox(width: 8),
-        ],
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          // Post to club feed — head and core members with can_post
-          if (canPostClub)
-            FloatingActionButton.extended(
-              heroTag: 'fab_post_club',
-              onPressed: () {
-                showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => ComposePostSheet(
-                    groupType: GroupType.club,
-                    scopeId: widget.clubId,
-                  ),
-                );
-              },
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Post'),
-            ),
-          if (canPostClub) const SizedBox(height: 12),
-          // Add member — head and delegated core members
-          FloatingActionButton.extended(
-            heroTag: 'fab_add_member',
-            backgroundColor: theme.colorScheme.secondaryContainer,
-            foregroundColor: theme.colorScheme.onSecondaryContainer,
-            onPressed: () {
-              final members = membersAsync.value;
-              if (members != null) _openAddMemberSheet(members);
-            },
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text('Add Member'),
+      body: SafeArea(
+          child: Column(children: [
+        if (_tabs.index != 0 && club != null)
+          Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(club.name, style: theme.textTheme.titleSmall))),
+        Expanded(
+            child: TabBarView(controller: _tabs, children: [
+          ClubOverviewTab(
+            clubId: widget.clubId,
+            club: club,
+            isHead: isHead,
+            canPost: canPost,
+            onMembers: () => _showMembers(),
+            onCore: () => _showMembers(coreOnly: true),
+            onPosts: () => _tabs.animateTo(2),
+            onAdd: addMember,
+            onPost: _openPost,
           ),
-        ],
-      ),
-      body: membersAsync.when(
-        loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString()),
-        data: (members) {
-          final items = <Widget>[
-            // Stats card — head only (core members see a scope banner instead)
-            if (isHead)
-              _ClubStatsCard(clubId: widget.clubId)
-            else
-              _CoreMemberScopeBanner(brightness: brightness),
-          ];
+          members.when(
+            loading: () => const LoadingView(),
+            error: (_, __) => ErrorView(
+                message: 'Could not load the club roster.',
+                onRetry: () =>
+                    ref.invalidate(clubMembersProvider(widget.clubId))),
+            data: (roster) => _membersTab(roster, isHead, addMember),
+          ),
+          GroupFeed(
+              postsAsync: posts,
+              canPost: canPost,
+              groupType: GroupType.club,
+              scopeId: widget.clubId,
+              emptyTitle: 'No club posts yet',
+              emptySubtitle: canPost
+                  ? 'Publish the first update for your followers.'
+                  : 'Published club updates will appear here.',
+              emptyIcon: Icons.campaign_outlined),
+        ])),
+      ])),
+    );
+  }
 
-          if (members.isEmpty) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...items,
-                const Expanded(
-                  child: EmptyView(
-                    icon: Icons.groups_outlined,
-                    title: 'No Members Yet',
-                    subtitle:
-                        'Add students who follow this club to build your roster.',
-                  ),
-                ),
-              ],
-            );
+  Widget _membersTab(
+      List<ClubMemberModel> members, bool isHead, VoidCallback? onAdd) {
+    final filtered = members
+        .where((m) =>
+            (!_coreOnly || m.isCoreMember) &&
+            [m.fullName, m.rollNo, m.email]
+                .whereType<String>()
+                .join(' ')
+                .toLowerCase()
+                .contains(_query))
+        .toList();
+    return Column(children: [
+      Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: _search,
+            onChanged: (text) =>
+                setState(() => _query = text.trim().toLowerCase()),
+            decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search by name, roll number or email',
+                isDense: true,
+                border: OutlineInputBorder()),
+          )),
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(children: [
+            FilterChip(
+                label: const Text('Core only'),
+                selected: _coreOnly,
+                onSelected: (value) => setState(() => _coreOnly = value)),
+            const Spacer(),
+            FilledButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.person_add_alt, size: 17),
+                label: const Text('Add Member')),
+          ])),
+      Expanded(
+          child: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(clubMembersProvider(widget.clubId));
+          try {
+            await ref.read(clubMembersProvider(widget.clubId).future);
+          } catch (_) {
+            // The roster's AsyncValue shows the retry action.
           }
-
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            itemCount: members.length + items.length,
-            itemBuilder: (context, i) {
-              if (i < items.length) return items[i];
-              final member = members[i - items.length];
-              return Padding(
+        },
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          itemCount: filtered.isEmpty ? 1 : filtered.length,
+          itemBuilder: (context, i) {
+            if (filtered.isEmpty) {
+              return Center(
+                  child: Text(members.isEmpty
+                      ? 'No members yet'
+                      : 'No matching members'));
+            }
+            final member = filtered[i];
+            return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _MemberTile(
                   member: member,
                   busy: _busy,
-                  // Core members see the roster but cannot tap to manage.
                   canManage: isHead,
-                  onTap: isHead
+                  onTap: isHead && !member.isHead && !_busy
                       ? () => _openMemberSheet(member, isHead)
                       : null,
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ── Core member scope banner ─────────────────────────────────────────────────
-
-/// Shown instead of the stats card when the user is a core member (not head).
-/// Makes their limited scope explicit so they don't wonder why tapping roster
-/// rows does nothing.
-class _CoreMemberScopeBanner extends StatelessWidget {
-  const _CoreMemberScopeBanner({required this.brightness});
-  final Brightness brightness;
-
-  @override
-  Widget build(BuildContext context) {
-    final infoColor = AppColors.adaptiveInfo(brightness);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Container(
-        decoration: BoxDecoration(
-          color: infoColor.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: infoColor.withValues(alpha: 0.2)),
+                ));
+          },
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline, size: 18, color: infoColor),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'You can add new members from the club\'s followers. '
-                'Only the club head can promote, demote, or remove members.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.adaptiveTextSecondary(brightness),
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Club stats card ──────────────────────────────────────────────────────────
-
-class _ClubStatsCard extends ConsumerWidget {
-  const _ClubStatsCard({required this.clubId});
-  final String clubId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statsAsync = ref.watch(clubStatsProvider(clubId));
-    final membersAsync = ref.watch(clubMembersProvider(clubId));
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final cardColor = AppColors.adaptiveCard(brightness);
-    final borderColor = AppColors.adaptiveBorder(brightness);
-    final colorScheme = theme.colorScheme;
-
-    // Derive breakdown counts from already-loaded roster (no extra request).
-    final roster = membersAsync.value ?? [];
-    final headCount = roster.where((m) => m.isHead).length;
-    final coreCount = roster.where((m) => m.isCoreMember).length;
-    final memberCount = roster.where((m) => !m.isHead && !m.isCoreMember).length;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Container(
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: borderColor),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Club Overview',
-              style: AppTextStyles.titleSmall.copyWith(
-                color: AppColors.adaptiveTextPrimary(brightness),
-              ),
-            ),
-            const SizedBox(height: 14),
-            statsAsync.when(
-              loading: () => const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: LoadingView(),
-                ),
-              ),
-              error: (e, _) => Text(
-                'Could not load stats',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.adaptiveTextMuted(brightness),
-                ),
-              ),
-              data: (stats) => Row(
-                children: [
-                  _StatPill(
-                    icon: Icons.people_alt_outlined,
-                    label: 'Members',
-                    value: stats.members,
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(width: 10),
-                  _StatPill(
-                    icon: Icons.bookmark_outlined,
-                    label: 'Followers',
-                    value: stats.followers,
-                    color: const Color(0xFF7C6FF0),
-                  ),
-                ],
-              ),
-            ),
-            if (roster.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  if (headCount > 0)
-                    _RoleBreakdownChip(
-                      label: 'Head',
-                      count: headCount,
-                      brightness: brightness,
-                    ),
-                  if (coreCount > 0)
-                    _RoleBreakdownChip(
-                      label: 'Core',
-                      count: coreCount,
-                      brightness: brightness,
-                    ),
-                  if (memberCount > 0)
-                    _RoleBreakdownChip(
-                      label: 'Member',
-                      count: memberCount,
-                      brightness: brightness,
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  const _StatPill({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final int value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$value',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                    height: 1.1,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RoleBreakdownChip extends StatelessWidget {
-  const _RoleBreakdownChip({
-    required this.label,
-    required this.count,
-    required this.brightness,
-  });
-
-  final String label;
-  final int count;
-  final Brightness brightness;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveSurfaceVariant(brightness),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-      ),
-      child: Text(
-        '$count $label${count == 1 ? '' : 's'}',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: AppColors.adaptiveTextSecondary(brightness),
-        ),
-      ),
-    );
+      )),
+    ]);
   }
 }
 
@@ -636,8 +516,7 @@ class _MemberTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: member.isHead
                       ? colorScheme.primary.withValues(alpha: 0.12)
@@ -806,7 +685,6 @@ class _MemberActionSheetState extends State<_MemberActionSheet> {
               style: TextStyle(fontSize: 12, color: textSecondary),
             ),
             const SizedBox(height: 20),
-
             if (member.isHead) ...[
               Container(
                 padding: const EdgeInsets.all(14),
@@ -816,8 +694,7 @@ class _MemberActionSheetState extends State<_MemberActionSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline,
-                        size: 18, color: textSecondary),
+                    Icon(Icons.info_outline, size: 18, color: textSecondary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -870,7 +747,8 @@ class _MemberActionSheetState extends State<_MemberActionSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('Can post to club feed',
                     style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                         color: textPrimary)),
                 subtitle: Text(
                   'Publish directly to the club feed without approval.',
@@ -883,7 +761,8 @@ class _MemberActionSheetState extends State<_MemberActionSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('Can manage members',
                     style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                         color: textPrimary)),
                 subtitle: Text(
                   _role == 'core_member'
@@ -979,7 +858,6 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
       _searched = true;
     });
     try {
-      final repo = ref.read(communitiesRepositoryProvider);
       if (ref.read(devModeProvider)) {
         // Dev mode: fake a few followers.
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -1009,16 +887,15 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
             .where((r) {
           final p = r['profile'] as Map<String, dynamic>;
           if (q.isEmpty) return true;
-          return (p['full_name'] as String)
-                  .toLowerCase()
-                  .contains(q) ||
+          return (p['full_name'] as String).toLowerCase().contains(q) ||
               (p['roll_no'] as String).toLowerCase().contains(q);
         }).toList();
       } else {
-        _results = await repo.searchClubFollowers(
-          widget.clubId,
-          query: _searchCtrl.text,
-        );
+        _results =
+            await ref.read(communitiesRepositoryProvider).searchClubFollowers(
+                  widget.clubId,
+                  query: _searchCtrl.text,
+                );
         _results = _results
             .where((r) => !widget.existingMemberIds.contains(r['user_id']))
             .toList();
@@ -1129,8 +1006,7 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
               ),
               isDense: true,
               border: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(AppSpacing.radiusMd),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                 borderSide: BorderSide(color: borderColor),
               ),
             ),
@@ -1170,13 +1046,10 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
                 itemCount: _results.length,
                 itemBuilder: (context, i) {
                   final follower = _results[i];
-                  final profile =
-                      follower['profile'] as Map<String, dynamic>;
-                  final name =
-                      (profile['full_name'] as String?) ?? 'Student';
+                  final profile = follower['profile'] as Map<String, dynamic>;
+                  final name = (profile['full_name'] as String?) ?? 'Student';
                   final roll = (profile['roll_no'] as String?) ?? '—';
-                  final email =
-                      (profile['email'] as String?) ?? '';
+                  final email = (profile['email'] as String?) ?? '';
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(
@@ -1198,12 +1071,10 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
                     ),
                     subtitle: Text(
                       '$roll · $email',
-                      style:
-                          TextStyle(fontSize: 11, color: textSecondary),
+                      style: TextStyle(fontSize: 11, color: textSecondary),
                     ),
                     trailing: IconButton(
-                      icon: Icon(Icons.add_circle,
-                          color: colorScheme.primary),
+                      icon: Icon(Icons.add_circle, color: colorScheme.primary),
                       onPressed: () => _pickRoleAndAdd(follower),
                     ),
                   );

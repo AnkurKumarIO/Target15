@@ -408,12 +408,12 @@ final canPostClubProvider = Provider.family<bool, String>((ref, clubId) {
 });
 
 /// Can the current user manage (add/remove/promote) members of this club?
-/// Head, delegated core member, or admin.
+/// The club head can manage the roster. Delegated core members can add followers.
 final canManageClubProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState == null) return false;
-  return rolesState.canManageClubMembersOf(clubId) || rolesState.isClubHeadOf(clubId);
+  return rolesState.managedClubIds.contains(clubId);
 });
 
 /// True when the current user is specifically the club head (or admin) —

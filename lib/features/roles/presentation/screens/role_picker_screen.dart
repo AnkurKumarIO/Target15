@@ -82,24 +82,9 @@ class RolePickerScreen extends ConsumerWidget {
                               borderColor: borderColor,
                               onTap: () {
                                 ref.read(studentViewModeProvider.notifier).state = false;
-                                final isClubRole = opt.roleType == 'head' || opt.roleType == 'core';
-                                ref.read(clubHeadViewModeProvider.notifier).state = isClubRole;
                                 ref.read(activeClubRoleTypeProvider.notifier).state = opt.roleType;
+                                ref.read(clubHeadViewModeProvider.notifier).state = opt.roleType.isNotEmpty;
                                 ref.read(activeDashboardProvider.notifier).state = opt.route;
-                                // Navigate directly to manage for single-club roles
-                                if (opt.roleType == 'head') {
-                                  final clubIds = rolesState.clubsLedBy;
-                                  if (clubIds.length == 1) {
-                                    context.go('/clubs/${clubIds.first}/manage');
-                                    return;
-                                  }
-                                } else if (opt.roleType == 'core') {
-                                  final clubIds = rolesState.coreManagedClubIds;
-                                  if (clubIds.length == 1) {
-                                    context.go('/clubs/${clubIds.first}/manage');
-                                    return;
-                                  }
-                                }
                                 context.go(opt.route);
                               },
                             ),
@@ -191,7 +176,7 @@ class RolePickerScreen extends ConsumerWidget {
     if (rolesState.isClubHeadAnywhere) {
       final clubs = rolesState.clubsLedBy;
       opts.add(_DashboardOption(
-        route:    AppRoutes.clubs,
+        route:    AppRoutes.clubEntry(clubs),
         icon:     Icons.groups_outlined,
         label:    clubs.length == 1
             ? 'Club Head'
@@ -205,7 +190,7 @@ class RolePickerScreen extends ConsumerWidget {
     if (rolesState.coreManagedClubIds.isNotEmpty) {
       final clubs = rolesState.coreManagedClubIds;
       opts.add(_DashboardOption(
-        route:    AppRoutes.clubs,
+        route:    AppRoutes.clubEntry(clubs),
         icon:     Icons.group_add_outlined,
         label:    clubs.length == 1
             ? 'Core Member'

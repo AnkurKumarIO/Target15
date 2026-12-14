@@ -19,6 +19,15 @@ import '../../domain/club_model.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/group_feed.dart';
 
+void showClubBrandingEditor(BuildContext context, ClubModel club) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _EditClubBrandingSheet(club: club),
+  );
+}
+
 class ClubDetailScreen extends ConsumerStatefulWidget {
   const ClubDetailScreen({super.key, required this.clubId});
   final String clubId;
@@ -52,15 +61,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     } finally {
       if (mounted) setState(() => _followLoading = false);
     }
-  }
-
-  void _openBrandingEditor(ClubModel club) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _EditClubBrandingSheet(club: club),
-    );
   }
 
   @override
@@ -101,9 +101,9 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                       : Icons.group_add_outlined,
                   size: 18,
                 ),
-                label: Text(
-                  isHead ? 'Manage' : 'Add Members',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                label: const Text(
+                  'Manage',
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -128,7 +128,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
               followLoading: _followLoading,
               canEditBranding: canManageClub,
               onToggleFollow: _toggleFollow,
-              onEditBranding: _openBrandingEditor,
+              onEditBranding: (club) => showClubBrandingEditor(context, club),
             ),
           );
         },

@@ -8,6 +8,10 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String clubs = '/clubs';
   static const String clubManage = '/clubs/:id/manage';
+
+  static String clubDashboard(String id) => '/clubs/$id/manage';
+  static String clubEntry(List<String> ids) =>
+      ids.length == 1 ? clubDashboard(ids.single) : clubs;
   static const String academics = '/academics';
   static const String tnpFeed         = '/tnp';
   static const String sportsFeed      = '/sports-feed';

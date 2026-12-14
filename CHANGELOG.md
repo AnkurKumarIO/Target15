@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.8
+- Club heads and delegated core members now have a dashboard with club statistics, members and posts.
+- Search the roster by name, roll number or email and filter by core membership.
+- Open a single club directly or choose from an alphabetical list of clubs you manage in each role.
+
 ## 1.0.7
 - Clubs are listed in alphabetical order.
 - Department notices can now only be deleted from the DR Dashboard, not in Student View.

@@ -10,8 +10,6 @@ import '../../../roles/presentation/role_provider.dart';
 import '../../../roles/presentation/widgets/dev_role_switcher.dart';
 import '../../../roles/presentation/widgets/student_view_button.dart';
 import '../../../update/presentation/update_checker.dart';
-import '../../../communities/data/communities_providers.dart';
-import '../../../communities/domain/club_model.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -25,83 +23,14 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  List<String> _headClubIds(UserRolesState? rolesState) =>
-      rolesState?.clubsLedBy ?? const <String>[];
-
-  List<String> _coreManagedClubIds(UserRolesState? rolesState) =>
-      rolesState?.coreManagedClubIds ?? const <String>[];
-
-  void _openCoreMemberSwitcher(BuildContext context, WidgetRef ref, UserRolesState? rolesState) {
-    final clubIds = _coreManagedClubIds(rolesState);
-    if (clubIds.isEmpty) return;
+  void _openClubDashboard(BuildContext context, WidgetRef ref,
+      String role, List<String> ids) {
+    final location = AppRoutes.clubEntry(ids);
     ref.read(studentViewModeProvider.notifier).state = false;
+    ref.read(activeClubRoleTypeProvider.notifier).state = role;
     ref.read(clubHeadViewModeProvider.notifier).state = true;
-    ref.read(activeClubRoleTypeProvider.notifier).state = 'core';
-    if (clubIds.length == 1) { context.go('/clubs/${clubIds.first}/manage'); return; }
-    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[])
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,8), child: Text('Add members to which club?', style: AppTextStyles.titleMedium)),
-        ...clubIds.map((id) { final club = clubs.where((c) => c.id == id).firstOrNull; return ListTile(leading: const Icon(Icons.group_add_outlined), title: Text(club?.name ?? 'Club'), onTap: () { Navigator.of(ctx).pop(); context.go('/clubs/$id/manage'); }); }),
-        const SizedBox(height: 8),
-      ])),
-    );
-  }
-
-  void _openClubHeadSwitcher(
-    BuildContext context,
-    WidgetRef ref,
-    UserRolesState? rolesState,
-  ) {
-    final clubIds = _headClubIds(rolesState);
-    if (clubIds.isEmpty) return;
-    ref.read(studentViewModeProvider.notifier).state = false;
-    ref.read(clubHeadViewModeProvider.notifier).state = true;
-    ref.read(activeClubRoleTypeProvider.notifier).state = 'head';
-    if (clubIds.length == 1) {
-      context.go('/clubs/${clubIds.first}/manage');
-      return;
-    }
-    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[])
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    final theme = Theme.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text('Manage which club?', style: AppTextStyles.titleMedium),
-              ),
-              ...clubIds.map((id) {
-                final club = clubs.where((c) => c.id == id).firstOrNull;
-                return ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: Text(club?.name ?? 'Club'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    context.go('/clubs/$id/manage');
-                  },
-                );
-              }),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
+    ref.read(activeDashboardProvider.notifier).state = location;
+    context.go(location);
   }
 
   String _getTitleForIndex(int index) {
@@ -209,21 +138,21 @@ class AppShell extends ConsumerWidget {
       ));
     }
 
-    if (_headClubIds(rolesState).isNotEmpty) {
+    if (rolesState != null && rolesState.clubsLedBy.isNotEmpty) {
       entries.add(_RoleEntry(
         icon: Icons.workspace_premium_outlined,
-        label: 'Club Head View',
+        label: 'Club Head Dashboard',
         color: colorScheme.primary,
-        onTap: () => _openClubHeadSwitcher(context, ref, rolesState),
+        onTap: () => _openClubDashboard(context, ref, 'head', rolesState.clubsLedBy),
       ));
     }
 
-    if (_coreManagedClubIds(rolesState).isNotEmpty) {
+    if (rolesState != null && rolesState.coreManagedClubIds.isNotEmpty) {
       entries.add(_RoleEntry(
         icon: Icons.group_add_outlined,
-        label: 'Core Member View',
+        label: 'Core Member Dashboard',
         color: colorScheme.primary,
-        onTap: () => _openCoreMemberSwitcher(context, ref, rolesState),
+        onTap: () => _openClubDashboard(context, ref, 'core', rolesState.coreManagedClubIds),
       ));
     }
 
@@ -370,22 +299,7 @@ class AppShell extends ConsumerWidget {
         actions: [
           // ── Club Head view ─────────────────────────────────────────────
           if (isClubHeadView) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: TextButton.icon(
-                onPressed: () {
-                  ref.read(clubHeadViewModeProvider.notifier).state = false;
-                  ref.read(activeClubRoleTypeProvider.notifier).state = '';
-                  ref.read(studentViewModeProvider.notifier).state = true;
-                  context.go(AppRoutes.mainPage);
-                },
-                icon: Icon(Icons.switch_account_outlined, size: 15, color: mutedColor),
-                label: Text(
-                  'Student View',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: mutedColor),
-                ),
-              ),
-            ),
+            const StudentViewButton(),
             IconButton(
               tooltip: 'My Profile',
               icon: profileAsync.maybeWhen(

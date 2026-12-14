@@ -37,6 +37,7 @@ import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
 import '../../features/roles/presentation/screens/role_picker_screen.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../../features/update/presentation/update_checker.dart';
 import '../supabase/supabase_client.dart';
 import 'app_routes.dart';
 
@@ -92,20 +93,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // Admin always goes straight to admin console — no picker
           if (rolesState.isAdmin) return AppRoutes.adminDashboard;
 
-          // If club head view is already active (set by devLogin or the
-          // login screen before the redirect fires), go straight to clubs.
-          // Core members go directly to manage; heads land on manage too.
-          if (ref.read(clubHeadViewModeProvider)) {
-            if (rolesState.isClubHeadAnywhere) {
-              final clubIds = rolesState.clubsLedBy;
-              if (clubIds.length == 1) return '/clubs/${clubIds.first}/manage';
-              return AppRoutes.clubs;
-            }
-            if (rolesState.managedClubIds.isNotEmpty) {
-              return '/clubs/${rolesState.managedClubIds.first}/manage';
-            }
-            return AppRoutes.clubs;
-          }
           // Check if user holds multiple dashboard-worthy roles
           final hasMultiple = ref.read(hasMultipleDashboardsProvider);
           final chosenDashboard = ref.read(activeDashboardProvider);
@@ -120,13 +107,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           if (rolesState.isCouncilMember)   return AppRoutes.councilDashboard;
           if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
           if (rolesState.isCr)              return AppRoutes.crDashboard;
-          // Club head only (no other elevated role)
-          if (rolesState.isClubHeadAnywhere) {
+          if (rolesState.managedClubIds.isNotEmpty) {
+            ref.read(activeClubRoleTypeProvider.notifier).state =
+                rolesState.isClubHeadAnywhere ? 'head' : 'core';
             ref.read(clubHeadViewModeProvider.notifier).state = true;
-            ref.read(activeClubRoleTypeProvider.notifier).state = 'head';
-            final clubIds = rolesState.clubsLedBy;
-            if (clubIds.length == 1) return '/clubs/${clubIds.first}/manage';
-            return AppRoutes.clubs;
+            return AppRoutes.clubEntry(rolesState.managedClubIds);
           }
         }
         return AppRoutes.mainPage;
@@ -326,6 +311,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.deptNoticesFeed,
         builder: (context, state) => const DeptNoticesFeedScreen(),
       ),
+      // Keep the management dashboard outside the student tab shell.
+      GoRoute(
+        path: AppRoutes.clubManage,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return UpdateChecker(
+            child: ManageClubScreen(key: ValueKey(id), clubId: id),
+          );
+        },
+      ),
       // 5-tab Bottom Navigation Shell
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -344,15 +339,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       final clubId = state.pathParameters['id'] ?? '';
                       return ClubDetailScreen(clubId: clubId);
                     },
-                    routes: [
-                      GoRoute(
-                        path: 'manage',
-                        builder: (context, state) {
-                          final clubId = state.pathParameters['id'] ?? '';
-                          return ManageClubScreen(clubId: clubId);
-                        },
-                      ),
-                    ],
                   ),
                 ],
               ),
