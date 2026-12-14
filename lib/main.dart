@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/widgets/loading_view.dart';
 import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
@@ -8,30 +9,46 @@ import 'core/theme/app_theme.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'core/theme/theme_provider.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables (.env or compile-time flags)
+  runApp(FutureBuilder<SharedPreferences>(
+    future: _initialize(),
+    builder: (context, snapshot) {
+      final prefs = snapshot.data;
+      if (prefs == null) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          home: Scaffold(
+            body: snapshot.hasError
+                ? const Center(
+                    child: Text(
+                        'Unable to start College Buddy. Please restart the app.'))
+                : const LoadingView(size: 208),
+          ),
+        );
+      }
+      return ProviderScope(
+        overrides: [
+          themeModeProvider.overrideWith(
+            (ref) => ThemeModeNotifier(ThemeModeNotifier.load(prefs), prefs),
+          ),
+        ],
+        child: const CollegeBuddyApp(),
+      );
+    },
+  ));
+}
+
+Future<SharedPreferences> _initialize() async {
   await AppEnv.init();
 
   // Initialize Supabase Flutter Client
   await initSupabase();
 
-  // Load persisted theme preference before the first frame
-  final prefs = await SharedPreferences.getInstance();
-  final savedTheme = ThemeModeNotifier.load(prefs);
-
-  runApp(
-    ProviderScope(
-      overrides: [
-        // Inject the persisted theme and the prefs instance into the notifier
-        themeModeProvider.overrideWith(
-          (ref) => ThemeModeNotifier(savedTheme, prefs),
-        ),
-      ],
-      child: const CollegeBuddyApp(),
-    ),
-  );
+  return SharedPreferences.getInstance();
 }
 
 class CollegeBuddyApp extends ConsumerWidget {

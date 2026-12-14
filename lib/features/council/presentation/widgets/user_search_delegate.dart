@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -80,7 +81,7 @@ class UserSearchDelegate extends SearchDelegate<ProfileModel?> {
       future: _ref.read(councilRepositoryProvider).searchUsers(query),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingView();
         }
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}'));

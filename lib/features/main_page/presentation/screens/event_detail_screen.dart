@@ -417,7 +417,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         loading: () => const Center(
                           child: Padding(
                             padding: EdgeInsets.all(16),
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: LoadingView(),
                           ),
                         ),
                         error: (_, __) => const SizedBox.shrink(),

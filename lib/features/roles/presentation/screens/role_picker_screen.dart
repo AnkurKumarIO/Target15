@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -68,7 +69,7 @@ class RolePickerScreen extends ConsumerWidget {
                   const SizedBox(height: 32),
 
                   rolesAsync.when(
-                    loading: () => const CircularProgressIndicator(),
+                    loading: () => const LoadingView(),
                     error:   (e, _) => Text('Error: $e'),
                     data:    (rolesState) {
                       final options = _buildOptions(rolesState);

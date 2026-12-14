@@ -73,7 +73,7 @@ class _DeptStudentStatisticsScreenState
         if (mounted) context.go(AppRoutes.mainPage);
       });
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: LoadingView(),
       );
     }
 

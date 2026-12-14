@@ -70,7 +70,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
         }
       });
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: LoadingView(),
       );
     }
 

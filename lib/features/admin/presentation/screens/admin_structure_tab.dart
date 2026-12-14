@@ -302,7 +302,7 @@ class _DeptStructureCard extends ConsumerWidget {
           classesAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingView(),
             ),
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),

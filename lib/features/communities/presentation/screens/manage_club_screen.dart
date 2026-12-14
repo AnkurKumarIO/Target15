@@ -415,7 +415,7 @@ class _ClubStatsCard extends ConsumerWidget {
               loading: () => const Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: LoadingView(),
                 ),
               ),
               error: (e, _) => Text(
@@ -1139,7 +1139,7 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
           if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingView(),
             )
           else if (!_searched)
             Padding(

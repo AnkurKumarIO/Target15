@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +33,7 @@ class LostFoundFeedScreen extends ConsumerWidget {
 
     return Scaffold(
       body: feed.isLoading && feed.posts.isEmpty
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingView()
           : feed.error != null && feed.posts.isEmpty
               ? Center(
                   child: Column(

@@ -5,6 +5,7 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/env/app_env.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
+import 'package:college_buddy/core/widgets/app_logo.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import '../auth_controller.dart';
 import '../widgets/role_login_form.dart';
@@ -218,14 +219,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── Logo ────────────────────────────────────────────────
-                  Image.asset(
-                    brightness == Brightness.dark
-                        ? 'assets/images/logodark.png'
-                        : 'assets/images/logo.png',
-                    width: 240,
-                    height: 88,
-                    fit: BoxFit.contain,
-                  ),
+                  const AppLogo(width: 224),
                   const SizedBox(height: 16),
                   Text(
                     'College Buddy',
