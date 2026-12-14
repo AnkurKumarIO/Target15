@@ -15,6 +15,16 @@ The Supabase inbox works independently of Firebase. The Android build loads Fire
 
 Community alerts require onboarding and publication. An ordinary edit does not resend one. These are feed links, not deep links to individual group items. A directly published campus post is not a moderation decision. Admins can use **Dashboard → Announcements** to review and send a campus announcement. The confirmation count measures inboxes, not phone deliveries. Apple push is not configured.
 
+## Deleting posts and recalling announcements
+
+After the inbox migrations, apply [class representative deletion](supabase/migrations/20261214000005_allow_cr_delete_class_posts.sql) and [post deletion and recall](supabase/migrations/20261214000006_post_deletion.sql) in order. The latter uses the existing notification queue. No new Edge Function is required.
+
+Authors can remove their own posts. In the CR dashboard, CRs and ACRs can remove class announcements for their assigned class. The **Posts** tab in the Student Council dashboard covers campus posts. In the admin dashboard, **Posts** also covers group announcements and Lost & Found.
+
+To retract a broadcast, choose **Admin Dashboard → Posts → Admin announcements**, review the message and confirm **Recall**. This removes the inbox copies and outstanding queue rows. A notification already claimed by the sender or delivered to a phone may still appear. Deleting a post does not purge uploaded files from Storage.
+
+Run `psql -v ON_ERROR_STOP=1 -d notification_test -f supabase/tests/post_deletion.sql` only on an empty disposable database. The test rolls back its fixture.
+
 ## 1. Prepare a staging database
 
 Confirm that both existing migrations numbered 20261212000001 were applied as intended. They are different files. Compare with deployed history before using a bulk migration command. Pause the sender before upgrading. Apply only missing migrations in the order below.

@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/moderation_tab.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +37,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     'Users',
     'Structure',
     'Settings',
+    'Posts',
   ];
 
   static const _tabIcons = [
@@ -48,6 +50,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     Icons.manage_accounts_outlined,
     Icons.account_tree_outlined,
     Icons.settings_outlined,
+    Icons.article_outlined,
   ];
 
   @override
@@ -274,6 +277,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             AdminUsersTab(),
             AdminStructureTab(),
             AdminSettingsTab(),
+            ModerationTab(),
           ],
         ),
       ),

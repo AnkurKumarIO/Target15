@@ -128,6 +128,15 @@ class FeedController extends StateNotifier<FeedState> {
     }
   }
 
+  Future<void> deletePost(String postId) async {
+    await _service.deletePost(postId);
+    if (!mounted) return;
+    state = FeedState(
+      posts: state.posts.where((post) => post.id != postId).toList(),
+      notifications: state.notifications,
+    );
+  }
+
   Future<void> markResolved(String postId) async {
     final post = _findPost(postId);
     if (post == null) return;

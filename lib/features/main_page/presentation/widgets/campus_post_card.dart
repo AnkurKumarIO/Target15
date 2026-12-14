@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -217,6 +218,14 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           ),
                         ),
                       ],
+                      if (watchCanDelete(ref, PostSource.campus, post.authorId))
+                        IconButton(
+                          tooltip: 'Delete post',
+                          icon: Icon(Icons.delete_outline, color: dangerColor),
+                          onPressed: () => confirmPostDeletion(
+                            context, PostSource.campus, post.id, post.title,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 10),

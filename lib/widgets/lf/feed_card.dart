@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -72,20 +73,29 @@ class FeedCard extends ConsumerWidget {
                         fontWeight: FontWeight.w700),
                   ),
                 ),
-                if (post.userId == currentUserId)
+                if (watchCanDelete(ref, PostSource.lostFound, post.userId))
                   PopupMenuButton<String>(
                     tooltip: 'Post actions',
                     onSelected: (value) async {
-                      if (value == 'resolve') {
+                      if (value == 'delete') {
+                        await confirmPostDeletion(
+                          context, PostSource.lostFound, post.id, post.title,
+                        );
+                      } else if (value == 'resolve') {
                         await ref
                             .read(feedProvider.notifier)
                             .markResolved(post.id);
                       }
                     },
                     itemBuilder: (_) => [
+                      if (post.userId == currentUserId)
+                        const PopupMenuItem(
+                          value: 'resolve',
+                          child: Text('Mark as resolved'),
+                        ),
                       const PopupMenuItem(
-                        value: 'resolve',
-                        child: Text('Mark as resolved'),
+                        value: 'delete',
+                        child: Text('Delete post'),
                       ),
                     ],
                   ),

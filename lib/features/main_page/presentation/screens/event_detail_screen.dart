@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -83,6 +86,23 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         elevation: 0,
         title: const Text('Post Details', style: AppTextStyles.titleMedium),
         actions: [
+          if (postAsync.valueOrNull case final post?)
+            if (watchCanDelete(ref, PostSource.campus, post.authorId))
+              IconButton(
+                tooltip: 'Delete post',
+                icon: Icon(Icons.delete_outline, color: colorScheme.error),
+                onPressed: () async {
+                  final deleted = await confirmPostDeletion(
+                    context, PostSource.campus, post.id, post.title,
+                  );
+                  if (!deleted || !context.mounted) return;
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.mainPage);
+                  }
+                },
+              ),
           postAsync.maybeWhen(
             data: (post) {
               final isAuthor = post.authorId == currentUserId;

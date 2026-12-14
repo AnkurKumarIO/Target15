@@ -409,7 +409,7 @@ class CommunitiesRepository {
   }
 
   Future<void> deletePost(String postId) async {
-    await _supabase.from('group_posts').delete().eq('id', postId);
+    await _supabase.from('group_posts').delete().eq('id', postId).select('id').single();
   }
 
   /// Calls the DB function to approve a club post (only head / admin).

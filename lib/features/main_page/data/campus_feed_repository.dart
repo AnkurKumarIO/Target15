@@ -13,6 +13,10 @@ class CampusFeedRepository {
   CampusFeedRepository(this._supabase);
   final SupabaseClient _supabase;
 
+  Future<void> deletePost(String id) async {
+    await _supabase.from('posts').delete().eq('id', id).select('id').single();
+  }
+
   /// Fetch approved posts with optional filtering by club, kind, and date.
   Future<List<CampusPostModel>> getApprovedPosts({
     String? clubId,

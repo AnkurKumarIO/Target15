@@ -24,6 +24,14 @@ class PostService {
   List<NotificationModel> get notifications =>
       List.unmodifiable(_notifications);
 
+  Future<void> deletePost(String id) async {
+    if (!isBackendEnabled) {
+      _posts.removeWhere((post) => post.id == id);
+      return;
+    }
+    await _client!.from('lost_found_posts').delete().eq('id', id).select('id').single();
+  }
+
   Future<List<PostModel>> loadPosts() async {
     if (!isBackendEnabled) return posts;
     final rows = await _client!

@@ -10,6 +10,8 @@ import 'communities_repository.dart';
 
 // --- Dev fixtures & local overrides -------------------------------------------
 
+final deletedDevGroupIdsProvider = StateProvider<Set<String>>((_) => {});
+
 final devGroupPostsProvider =
     StateProvider<List<GroupPostModel>>((ref) => const []);
 
@@ -246,7 +248,8 @@ List<GroupPostModel> _devFilteredPosts(
   bool Function(GroupPostModel) predicate,
 ) {
   final added = ref.watch(devGroupPostsProvider);
-  return [...added, ..._devPosts].where(predicate).toList();
+  final deleted = ref.watch(deletedDevGroupIdsProvider);
+  return [...added, ..._devPosts].where((post) => !deleted.contains(post.id) && predicate(post)).toList();
 }
 
 final classPostsProvider = StreamProvider.family<List<GroupPostModel>, String?>((ref, classId) {

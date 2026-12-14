@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/moderation_tab.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,7 @@ class _CouncilDashboardScreenState
     'Departments',
     'Clubs',
     'Members',
+    'Posts',
   ];
 
   static const _tabIcons = [
@@ -45,12 +47,13 @@ class _CouncilDashboardScreenState
     Icons.business_outlined,
     Icons.groups_outlined,
     Icons.how_to_reg_outlined,
+    Icons.article_outlined,
   ];
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 5, vsync: this);
+    _tabs = TabController(length: _tabLabels.length, vsync: this);
   }
 
   @override
@@ -224,6 +227,7 @@ class _CouncilDashboardScreenState
             CouncilDepartmentsTab(),
             CouncilClubsTab(),
             CouncilMembersTab(),
+            ModerationTab(),
           ],
         ),
       ),

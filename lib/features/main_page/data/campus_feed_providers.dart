@@ -237,13 +237,16 @@ final canCreateCampusPostProvider = Provider<bool>((ref) {
   return ref.watch(hasClubPostingRoleProvider).value ?? false;
 });
 
+final deletedDevCampusIdsProvider = StateProvider<Set<String>>((_) => {});
+
 List<CampusPostModel> _mergedDevPosts(Ref ref) {
+  final deleted = ref.watch(deletedDevCampusIdsProvider);
   final overrides = ref.watch(devCampusPostOverridesProvider);
   final overrideIds = overrides.map((p) => p.id).toSet();
   return [
     ...overrides,
     ..._devCampusPosts.where((p) => !overrideIds.contains(p.id)),
-  ];
+  ].where((p) => !deleted.contains(p.id)).toList();
 }
 
 final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {

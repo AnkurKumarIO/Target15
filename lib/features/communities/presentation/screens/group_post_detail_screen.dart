@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
-import '../widgets/group_post_card.dart';
 import '../widgets/schedule_metadata_card.dart';
 
 /// Full-screen Google Classroom-style detail view for class, department, TNP,
@@ -86,10 +86,8 @@ class GroupPostDetailScreen extends ConsumerWidget {
               icon: const Icon(Icons.delete_outline, color: AppColors.danger),
               tooltip: 'Delete announcement',
               onPressed: () async {
-                final deleted = await confirmAndDeleteGroupPost(
-                  context: context,
-                  ref: ref,
-                  post: post,
+                final deleted = await confirmPostDeletion(
+                  context, PostSource.group, post.id, post.title ?? post.body,
                 );
                 if (deleted && context.mounted) {
                   Navigator.of(context).pop();
