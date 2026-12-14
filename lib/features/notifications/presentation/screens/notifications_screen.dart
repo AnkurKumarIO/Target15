@@ -1,3 +1,4 @@
+import '../push_coordinator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,6 +47,8 @@ class NotificationsScreen extends ConsumerWidget {
         return Icons.edit_calendar_outlined;
       case AppNotificationType.match:
         return Icons.find_in_page_outlined;
+      case AppNotificationType.adminAnnouncement:
+        return Icons.campaign_outlined;
       case AppNotificationType.general:
         return Icons.notifications_outlined;
     }
@@ -61,6 +64,8 @@ class NotificationsScreen extends ConsumerWidget {
         return const Color(0xFF5B8FD4);
       case AppNotificationType.match:
         return const Color(0xFF8B6FD4);
+      case AppNotificationType.adminAnnouncement:
+        return const Color(0xFF5B8FD4);
       case AppNotificationType.general:
         return AppColors.adaptiveTextSecondary(brightness);
     }
@@ -111,138 +116,144 @@ class NotificationsScreen extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: notificationsAsync.when(
-        loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(
-            message: 'Unable to refresh notifications.',
-            onRetry: () => ref.invalidate(notificationsControllerProvider)),
-        data: (notifications) {
-          if (notifications.isEmpty) {
-            return const EmptyView(
-              icon: Icons.notifications_none_outlined,
-              title: 'No Notifications Yet',
-              subtitle:
-                  'You are all caught up! Updates regarding post approvals, event changes, and Lost & Found will appear here.',
-            );
-          }
+      body: Column(children: [
+        const ReviewPushTile(),
+        Expanded(
+            child: notificationsAsync.when(
+          loading: () => const LoadingView(),
+          error: (e, _) => ErrorView(
+              message: 'Unable to refresh notifications.',
+              onRetry: () => ref.invalidate(notificationsControllerProvider)),
+          data: (notifications) {
+            if (notifications.isEmpty) {
+              return const EmptyView(
+                icon: Icons.notifications_none_outlined,
+                title: 'No Notifications Yet',
+                subtitle:
+                    'You are all caught up! Updates regarding post approvals, event changes, and Lost & Found will appear here.',
+              );
+            }
 
-          return RefreshIndicator(
-            color: colorScheme.primary,
-            backgroundColor: colorScheme.surface,
-            onRefresh: () async {
-              ref.invalidate(notificationsControllerProvider);
-            },
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: notifications.length,
-              separatorBuilder: (_, __) => Divider(
-                color: borderColor,
-                height: 1,
-                indent: 16,
-                endIndent: 16,
-              ),
-              itemBuilder: (context, index) {
-                final item = notifications[index];
-                final iconColor = _getIconColor(item.type, brightness);
-                final icon = _getIcon(item.type);
+            return RefreshIndicator(
+              color: colorScheme.primary,
+              backgroundColor: colorScheme.surface,
+              onRefresh: () async {
+                ref.invalidate(notificationsControllerProvider);
+              },
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: notifications.length,
+                separatorBuilder: (_, __) => Divider(
+                  color: borderColor,
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
+                itemBuilder: (context, index) {
+                  final item = notifications[index];
+                  final iconColor = _getIconColor(item.type, brightness);
+                  final icon = _getIcon(item.type);
 
-                return ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  tileColor: item.isRead
-                      ? Colors.transparent
-                      : colorScheme.primary.withValues(alpha: 0.05),
-                  leading: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: iconColor.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: iconColor.withValues(alpha: 0.25)),
+                  return ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    tileColor: item.isRead
+                        ? Colors.transparent
+                        : colorScheme.primary.withValues(alpha: 0.05),
+                    leading: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: iconColor.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: iconColor.withValues(alpha: 0.25)),
+                          ),
+                          child: Icon(icon, color: iconColor, size: 22),
                         ),
-                        child: Icon(icon, color: iconColor, size: 22),
-                      ),
-                      if (!item.isRead)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: colorScheme.primary,
-                              shape: BoxShape.circle,
+                        if (!item.isRead)
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: colorScheme.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: item.isRead
+                                  ? FontWeight.w500
+                                  : FontWeight.bold,
+                              color: textPrimary,
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                  title: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
+                        Text(
+                          _formatTime(item.createdAt),
                           style: TextStyle(
-                            fontSize: 14,
-                            fontWeight:
-                                item.isRead ? FontWeight.w500 : FontWeight.bold,
-                            color: textPrimary,
+                            fontSize: 11,
+                            color: textSecondary,
                           ),
                         ),
-                      ),
-                      Text(
-                        _formatTime(item.createdAt),
+                      ],
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        item.body,
                         style: TextStyle(
-                          fontSize: 11,
-                          color: textSecondary,
+                          fontSize: 13,
+                          color: item.isRead ? textSecondary : textPrimary,
+                          height: 1.35,
                         ),
                       ),
-                    ],
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      item.body,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: item.isRead ? textSecondary : textPrimary,
-                        height: 1.35,
-                      ),
                     ),
-                  ),
-                  onTap: () async {
-                    final repo = ref.read(notificationsActionsProvider);
-                    if (!item.isRead) {
-                      try {
-                        await repo.markAsRead(item.id);
-                        if (context.mounted) {
-                          ref.invalidate(notificationsControllerProvider);
-                        }
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Read status was not saved.')));
+                    onTap: () async {
+                      final repo = ref.read(notificationsActionsProvider);
+                      if (!item.isRead) {
+                        try {
+                          await repo.markAsRead(item.id);
+                          if (context.mounted) {
+                            ref.invalidate(notificationsControllerProvider);
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content:
+                                        Text('Read status was not saved.')));
+                          }
                         }
                       }
-                    }
-                    if (!context.mounted) return;
-                    refreshNotificationTarget(ref, item);
-                    final route = item.effectiveRoute;
-                    if (route.isNotEmpty && context.mounted) {
-                      context.push(route);
-                    }
-                  },
-                );
-              },
-            ),
-          );
-        },
-      ),
+                      if (!context.mounted) return;
+                      refreshNotificationTarget(ref, item);
+                      final route = item.effectiveRoute;
+                      if (route.isNotEmpty && context.mounted) {
+                        context.push(route);
+                      }
+                    },
+                  );
+                },
+              ),
+            );
+          },
+        )),
+      ]),
     );
   }
 }

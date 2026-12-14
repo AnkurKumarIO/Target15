@@ -27,6 +27,27 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Validate release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PATH: ${{ runner.temp }}/college_buddy_release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing release secret $name"
+              exit 1
+            fi
+          done
+          umask 077
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"; then
+            echo "::error::KEYSTORE_BASE64 is not valid base64."
+            exit 1
+          fi
+          java .github/scripts/CheckSigning.java
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -57,22 +78,6 @@ jobs:
             printf '%s' "$FIREBASE_ANDROID_JSON" > android/app/google-services.json
           fi
 
-      - name: Set up release keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/college_buddy_release.jks
-            echo "KEYSTORE_PATH=$(pwd)/android/app/college_buddy_release.jks" >> $GITHUB_ENV
-            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> $GITHUB_ENV
-            echo "KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
-            echo "KEY_PASSWORD=$KEY_PASSWORD" >> $GITHUB_ENV
-            echo "USE_RELEASE_SIGNING=true" >> $GITHUB_ENV
-          fi
-
       - name: Install dependencies
         run: flutter pub get
 
@@ -88,6 +93,11 @@ jobs:
           echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
 
       - name: Build Release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/college_buddy_release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: flutter build apk --release
 
       - name: Rename APK for distribution

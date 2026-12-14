@@ -3,10 +3,13 @@ enum AppNotificationType {
   postApproved,
   postRejected,
   eventUpdated,
+  adminAnnouncement,
   general;
 
   static AppNotificationType fromString(String value) {
     switch (value.toLowerCase()) {
+      case 'admin_announcement':
+        return AppNotificationType.adminAnnouncement;
       case 'post_approved':
       case 'postapproved':
         return AppNotificationType.postApproved;
@@ -34,6 +37,8 @@ enum AppNotificationType {
         return 'post_rejected';
       case AppNotificationType.eventUpdated:
         return 'event_updated';
+      case AppNotificationType.adminAnnouncement:
+        return 'admin_announcement';
       case AppNotificationType.general:
         return 'general';
     }
@@ -91,6 +96,8 @@ class NotificationModel {
         return '/my-posts';
       case AppNotificationType.eventUpdated:
         return postId != null ? '/post/$postId' : '/main-page';
+      case AppNotificationType.adminAnnouncement:
+        return '';
       case AppNotificationType.general:
         return '/main-page';
     }

@@ -75,4 +75,52 @@ begin
   perform bind_review_push('testing-device-1');
   assert not exists(select from claim_review_jobs());
 end $$;
+create function public.is_admin(uid uuid) returns boolean language sql as $$
+  select uid='00000000-0000-0000-0000-000000000001'::uuid
+$$;
+\ir ../migrations/20261214000003_admin_announcements.sql
+\ir ../migrations/20261214000004_inbox_push.sql
+do $$
+declare
+  admin_id uuid := '00000000-0000-0000-0000-000000000001';
+  recipient uuid := auth.uid();
+  job record;
+  kind text;
+  sent int;
+begin
+  begin
+    perform send_admin_announcement('Test','Denied');
+    raise exception 'Non-admin was allowed to send';
+  exception when insufficient_privilege then null;
+  end;
+  assert not has_function_privilege('authenticated','public.claim_inbox_jobs()','execute');
+  perform bind_inbox_push('full-inbox-device');
+  insert into profiles(id,is_onboarded) values(gen_random_uuid(),false);
+  perform set_config('test.uid',admin_id::text,true);
+  begin
+    perform send_admin_announcement('Test',E' \t');
+    raise exception 'Blank message accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  sent := send_admin_announcement('Campus update','Library open');
+  assert sent=2;
+  assert not exists(select from notifications where user_id=admin_id and type='admin_announcement');
+  select * into strict job from claim_inbox_jobs();
+  assert job.token='full-inbox-device' and job.title='Admin · Campus update' and job.body='Library open';
+  perform finish_review_job(job.job_id,job.attempt,'accepted');
+  foreach kind in array array['match','general','event_updated','post_rejected','post_approved'] loop
+    insert into notifications(user_id,title,body,type) values(recipient,kind,'Details',kind);
+    assert (select count(*) from claim_inbox_jobs() j where
+      (j.token='full-inbox-device' and j.title=kind and j.body='Details')
+      or (j.token='testing-device-1' and j.title='College Buddy')) =
+      (case when kind in ('post_rejected','post_approved') then 2 else 1 end);
+  end loop;
+  insert into notifications(user_id,title,body,type) values(recipient,'Already seen','Details','general');
+  update notifications set is_read=true where title='Already seen';
+  assert not exists(select from claim_inbox_jobs());
+  perform set_config('test.uid',recipient::text,true);
+  perform unbind_review_push('full-inbox-device');
+  insert into notifications(user_id,title,body,type) values(recipient,'Opted out','Details','general');
+  assert not exists(select from claim_inbox_jobs());
+end $$;
 rollback;

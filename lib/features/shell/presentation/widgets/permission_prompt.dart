@@ -1,105 +1,132 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 
-/// Checks notification + install-unknown-apps permissions once per session
-/// and shows a bottom sheet if any are missing.
-///
-/// Call [PermissionPrompt.checkAndPrompt] from a [PostFrameCallback] after
-/// the shell is rendered.
 class PermissionPrompt {
   PermissionPrompt._();
 
-  static bool _shown = false;
+  static const _notifications = _PermEntry(
+    icon: Icons.notifications_outlined,
+    title: 'Phone notifications',
+    subtitle:
+        'Show inbox messages on this phone after sign-in, including on the lock screen if allowed.',
+    permission: Permission.notification,
+  );
+  static const _updates = _PermEntry(
+    icon: Icons.system_update_outlined,
+    title: 'Install app updates',
+    subtitle:
+        'For APK updates, turn on “Allow from this source” for College Buddy in Android settings.',
+    permission: Permission.requestInstallPackages,
+  );
 
-  static Future<void> checkAndPrompt(BuildContext context) async {
-    if (_shown || !Platform.isAndroid) return;
-    _shown = true;
-
-    final missing = <_PermEntry>[];
-
-    // ── Notification permission (Android 13+) ─────────────────────────────
-    final notifStatus = await Permission.notification.status;
-    if (!notifStatus.isGranted) {
-      missing.add(const _PermEntry(
-        icon: Icons.notifications_outlined,
-        title: 'Allow Notifications',
-        subtitle:
-            'Get instant alerts for campus announcements, events and updates.',
-        permission: Permission.notification,
-        isInstall: false,
-      ));
-    }
-
-    // ── Install unknown apps (Android 8+) ─────────────────────────────────
-    final installStatus = await Permission.requestInstallPackages.status;
-    if (!installStatus.isGranted) {
-      missing.add(const _PermEntry(
-        icon: Icons.system_update_outlined,
-        title: 'Allow App Updates',
-        subtitle:
-            'Let College Buddy install its own updates directly — no manual APK needed.',
-        permission: Permission.requestInstallPackages,
-        isInstall: true,
-      ));
-    }
-
-    if (missing.isEmpty) return;
-    if (!context.mounted) return;
-
+  static Future<void> checkAndPrompt(
+    BuildContext context, {
+    required int sdk,
+    required VoidCallback onNotificationsAllowed,
+  }) async {
+    final status = await Permission.notification.status;
+    final missing = [
+      if (!status.isGranted) _notifications,
+      if (sdk >= 26 && !await Permission.requestInstallPackages.isGranted)
+        _updates,
+    ];
+    if (!context.mounted || missing.isEmpty) return;
     await showModalBottomSheet<void>(
       context: context,
-      isDismissible: false,
-      enableDrag: false,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _PermissionSheet(entries: missing),
+      builder: (_) => _PermissionSheet(
+        entries: missing,
+        notificationSettings: sdk < 33 || status.isPermanentlyDenied,
+        onNotificationsAllowed: onNotificationsAllowed,
+      ),
     );
   }
 }
 
-// ── Bottom sheet ──────────────────────────────────────────────────────────────
-
 class _PermissionSheet extends StatefulWidget {
-  const _PermissionSheet({required this.entries});
+  const _PermissionSheet(
+      {required this.entries,
+      required this.notificationSettings,
+      required this.onNotificationsAllowed});
   final List<_PermEntry> entries;
+  final bool notificationSettings;
+  final VoidCallback onNotificationsAllowed;
 
   @override
   State<_PermissionSheet> createState() => _PermissionSheetState();
 }
 
 class _PermissionSheetState extends State<_PermissionSheet> {
-  late final List<_PermEntry> _pending;
-  bool _loading = false;
+  late final _pending = List.of(widget.entries);
+  late bool _settings = widget.notificationSettings;
+  late final AppLifecycleListener _listener;
+  _PermEntry? _busy;
+  bool _closing = false;
 
   @override
   void initState() {
     super.initState();
-    _pending = List.of(widget.entries);
+    _listener = AppLifecycleListener(onResume: _refresh);
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted || _closing) return;
+    try {
+      for (final entry in List.of(_pending)) {
+        final status = await entry.permission.status;
+        if (!mounted || _closing) return;
+        if (status.isGranted &&
+            _pending.remove(entry) &&
+            entry.permission == Permission.notification) {
+          widget.onNotificationsAllowed();
+        }
+        if (entry.permission == Permission.notification &&
+            status.isPermanentlyDenied) {
+          _settings = true;
+        }
+      }
+      if (!mounted || _closing) return;
+      setState(() {});
+      if (_pending.isEmpty && ModalRoute.of(context)?.isCurrent == true) {
+        _closing = true;
+        Navigator.pop(context);
+      }
+    } on PlatformException {
+      debugPrint('Unable to refresh Android permissions.');
+    }
   }
 
   Future<void> _grant(_PermEntry entry) async {
-    setState(() => _loading = true);
-
-    if (entry.isInstall) {
-      // Opens Settings → Install unknown apps for this app
-      await openAppSettings();
-    } else {
-      await entry.permission.request();
+    setState(() => _busy = entry);
+    try {
+      if (entry.permission == Permission.notification && _settings) {
+        await openAppSettings();
+      } else {
+        // requestInstallPackages opens the per-app Android installer settings.
+        await entry.permission.request();
+      }
+      await _refresh();
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Please check permissions in Android settings.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = null);
     }
-
-    // Re-check after returning from Settings / dialog
-    final status = await entry.permission.status;
-    setState(() {
-      _loading = false;
-      if (status.isGranted) _pending.remove(entry);
-    });
-
-    if (_pending.isEmpty && mounted) Navigator.of(context).pop();
   }
-
-  void _skipAll() => Navigator.of(context).pop();
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +136,9 @@ class _PermissionSheetState extends State<_PermissionSheet> {
     final border = AppColors.adaptiveBorder(brightness);
     final muted = AppColors.adaptiveTextSecondary(brightness);
 
-    return Container(
+    return SafeArea(
+        child: SingleChildScrollView(
+            child: Container(
       padding: EdgeInsets.fromLTRB(
           24, 20, 24, MediaQuery.of(context).viewInsets.bottom + 32),
       decoration: BoxDecoration(
@@ -137,7 +166,7 @@ class _PermissionSheetState extends State<_PermissionSheet> {
                   .copyWith(color: cs.onSurface, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Text(
-            'Allow these permissions so College Buddy works fully.',
+            'Choose what to allow. We’ll ask about missing permissions when you reopen the app.',
             style: TextStyle(fontSize: 13, color: muted),
           ),
           const SizedBox(height: 20),
@@ -145,18 +174,20 @@ class _PermissionSheetState extends State<_PermissionSheet> {
           // Permission cards
           ..._pending.map((entry) => _PermCard(
                 entry: entry,
-                loading: _loading,
+                loading: _busy != null,
+                active: _busy == entry,
+                settings:
+                    entry.permission == Permission.notification && _settings,
                 onGrant: () => _grant(entry),
               )),
 
           const SizedBox(height: 16),
 
-          // "Skip for now" only after all granted or user wants to dismiss
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
-                onPressed: _loading ? null : _skipAll,
+                onPressed: _busy != null ? null : () => Navigator.pop(context),
                 child: Text('Skip for now',
                     style: TextStyle(fontSize: 13, color: muted)),
               ),
@@ -164,7 +195,7 @@ class _PermissionSheetState extends State<_PermissionSheet> {
           ),
         ],
       ),
-    );
+    )));
   }
 }
 
@@ -172,10 +203,14 @@ class _PermCard extends StatelessWidget {
   const _PermCard({
     required this.entry,
     required this.loading,
+    required this.active,
+    required this.settings,
     required this.onGrant,
   });
   final _PermEntry entry;
   final bool loading;
+  final bool active;
+  final bool settings;
   final VoidCallback onGrant;
 
   @override
@@ -230,21 +265,20 @@ class _PermCard extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: cs.primary,
                 foregroundColor: cs.onPrimary,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8)),
-                textStyle: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.bold),
+                textStyle:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
-              child: loading
+              child: active
                   ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: cs.onPrimary),
                     )
-                  : const Text('Allow'),
+                  : Text(settings ? 'Settings' : 'Allow'),
             ),
           ),
         ],
@@ -261,11 +295,9 @@ class _PermEntry {
     required this.title,
     required this.subtitle,
     required this.permission,
-    required this.isInstall,
   });
   final IconData icon;
   final String title;
   final String subtitle;
   final Permission permission;
-  final bool isInstall; // install perm needs openAppSettings() not .request()
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -8,6 +10,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../main_page/data/campus_feed_providers.dart';
 import '../data/review_push.dart';
+import '../../shell/presentation/widgets/permission_prompt.dart';
 import 'notifications_controller.dart';
 
 class PushCoordinator extends ConsumerStatefulWidget {
@@ -19,20 +22,56 @@ class PushCoordinator extends ConsumerStatefulWidget {
 }
 
 class _PushCoordinatorState extends ConsumerState<PushCoordinator> {
+  static const _alerts = MethodChannel('college_buddy/inbox');
   StreamSubscription<RemoteMessage>? _opened, _received;
   late final AppLifecycleListener _lifecycle;
   String? _pending;
   bool _opening = false;
+  bool _checkingPermissions = false;
+  bool _paused = false;
+
+  Future<void> _checkPermissions() async {
+    if (!mounted ||
+        _checkingPermissions ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) return;
+    _checkingPermissions = true;
+    try {
+      final sdk = await _alerts.invokeMethod<int>('sdkInt');
+      if (!mounted || sdk == null) return;
+      final overlay =
+          widget.router.routerDelegate.navigatorKey.currentState?.overlay;
+      if (overlay == null) return;
+      await PermissionPrompt.checkAndPrompt(
+        overlay.context,
+        sdk: sdk,
+        onNotificationsAllowed: () {
+          if (mounted) ref.read(reviewPushProvider).allowFromSetup();
+        },
+      );
+    } on PlatformException {
+      debugPrint('Android permission check unavailable.');
+    } on MissingPluginException {
+      debugPrint('Android permission channel unavailable.');
+    } finally {
+      _checkingPermissions = false;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     widget.router.routerDelegate.addListener(_tryOpen);
-    _lifecycle = AppLifecycleListener(onResume: () {
-      ref.invalidate(notificationsControllerProvider);
-      ref.read(reviewPushProvider).sync();
-      _tryOpen();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkPermissions());
+    _lifecycle = AppLifecycleListener(
+        onPause: () => _paused = true,
+        onResume: () {
+          if (_paused) _checkPermissions();
+          _paused = false;
+          ref.invalidate(notificationsControllerProvider);
+          ref.read(reviewPushProvider).sync();
+          _tryOpen();
+        });
     _start();
   }
 
@@ -40,21 +79,41 @@ class _PushCoordinatorState extends ConsumerState<PushCoordinator> {
     final push = ref.read(reviewPushProvider);
     await push.initialize();
     if (!mounted || !push.available) return;
-    _received = FirebaseMessaging.onMessage.listen((_) {
+    _alerts.setMethodCallHandler((call) async {
+      if (mounted && call.method == 'tap') _openId(call.arguments as String?);
+    });
+    _received = FirebaseMessaging.onMessage.listen((message) async {
+      if (!mounted || !push.enabled) return;
       ref.invalidate(notificationsControllerProvider);
       ref.invalidate(myPostsProvider);
+      final id = message.data['notification_id'];
+      if (id is! String || message.notification == null) return;
+      try {
+        await _alerts.invokeMethod<void>('show', {
+          'id': id,
+          'title': message.notification!.title,
+          'body': message.notification!.body,
+        });
+      } on PlatformException {
+        debugPrint('Could not display foreground phone alert.');
+      }
     });
     _opened = FirebaseMessaging.onMessageOpenedApp.listen(_queue);
     try {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (mounted && initial != null) _queue(initial);
+      final localId = await _alerts.invokeMethod<String>('initialTap');
+      if (mounted && localId != null) _openId(localId);
     } catch (_) {
       debugPrint('Could not restore notification tap.');
     }
   }
 
-  void _queue(RemoteMessage message) {
-    _pending = message.data['notification_id'] as String?;
+  void _queue(RemoteMessage message) =>
+      _openId(message.data['notification_id'] as String?);
+
+  void _openId(String? id) {
+    _pending = id;
     _tryOpen();
   }
 
@@ -85,7 +144,12 @@ class _PushCoordinatorState extends ConsumerState<PushCoordinator> {
         return;
       }
       refreshNotificationTarget(ref, item);
-      widget.router.push(item.effectiveRoute);
+      final route = item.effectiveRoute;
+      final destination = route.isEmpty ? AppRoutes.notifications : route;
+      if (widget.router.routerDelegate.currentConfiguration.uri.path !=
+          destination) {
+        widget.router.push(destination);
+      }
       await repo.markAsRead(id);
     } catch (_) {
       if (mounted && ref.read(currentUserProvider)?.id == uid) {
@@ -102,6 +166,7 @@ class _PushCoordinatorState extends ConsumerState<PushCoordinator> {
   void dispose() {
     widget.router.routerDelegate.removeListener(_tryOpen);
     _lifecycle.dispose();
+    _alerts.setMethodCallHandler(null);
     _opened?.cancel();
     _received?.cancel();
     super.dispose();
@@ -127,12 +192,20 @@ class ReviewPushTile extends ConsumerWidget {
     return Card(
         child: Column(children: [
       SwitchListTile(
-        title: const Text('Submission alerts'),
+        title: const Text('Phone alerts'),
         subtitle: const Text(
-            'Notify this phone when a post is approved or rejected.'),
-        value: push.enabled,
+            'Show every new inbox title and message on this phone, including the lock screen if allowed.'),
+        value: push.inboxEnabled,
         onChanged: push.busy ? null : (value) => push.sync(optIn: value),
       ),
+      if (push.enabled && !push.inboxEnabled)
+        ListTile(
+          title: const Text('Submission alerts only'),
+          trailing: TextButton(
+            onPressed: push.busy ? null : () => push.sync(optIn: false),
+            child: const Text('Turn off'),
+          ),
+        ),
       if (push.error != null)
         ListTile(
           title: Text(push.error!),

@@ -18,27 +18,20 @@ import '../../../council/presentation/screens/council_overview_tab.dart';
 import '../../../main_page/presentation/screens/council_approvals_screen.dart'
     show CouncilApprovalsBody;
 import '../../data/admin_providers.dart';
+import 'admin_announcements_tab.dart';
 import 'admin_users_tab.dart';
 import 'admin_settings_tab.dart';
 import 'admin_structure_tab.dart';
 
-class AdminDashboardScreen extends ConsumerStatefulWidget {
+class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
-
-  @override
-  ConsumerState<AdminDashboardScreen> createState() =>
-      _AdminDashboardScreenState();
-}
-
-class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs;
 
   static const _tabLabels = [
     'Overview',
     'Approvals',
     'Departments',
     'Clubs',
+    'Announcements',
     'SC Members',
     'Users',
     'Structure',
@@ -50,6 +43,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     Icons.pending_actions_outlined,
     Icons.business_outlined,
     Icons.groups_outlined,
+    Icons.campaign_outlined,
     Icons.how_to_reg_outlined,
     Icons.manage_accounts_outlined,
     Icons.account_tree_outlined,
@@ -57,24 +51,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _tabs = TabController(length: _tabLabels.length, vsync: this);
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DefaultTabController(
+      length: _tabLabels.length,
+      child: _dashboard(context, ref),
+    );
   }
 
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _dashboard(BuildContext context, WidgetRef ref) {
     final isStudentView = ref.watch(studentViewModeProvider);
     final rolesState = ref.watch(effectiveUserRolesProvider).value;
     if (rolesState != null && (isStudentView || !rolesState.isAdmin)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.go(AppRoutes.mainPage);
+        if (context.mounted) context.go(AppRoutes.mainPage);
       });
       return const Scaffold(
         body: LoadingView(),
@@ -227,7 +216,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                   bottom: BorderSide(color: borderColor, width: 1)),
             ),
             child: TabBar(
-              controller:    _tabs,
               isScrollable:  true,
               tabAlignment:  TabAlignment.start,
               labelColor:    colorScheme.primary,
@@ -275,17 +263,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         ),
       ),
       body: DevRoleSwitcher(
-        child: TabBarView(
-          controller: _tabs,
-          children: const [
-            CouncilOverviewTab(),    // 0 — Overview (reused)
-            CouncilApprovalsBody(),  // 1 — Approvals (reused)
-            CouncilDepartmentsTab(), // 2 — Departments (reused)
-            CouncilClubsTab(),       // 3 — Clubs (reused)
-            CouncilMembersTab(),     // 4 — SC Members (reused)
-            AdminUsersTab(),         // 5 — All Users ★ admin-only
-            AdminStructureTab(),     // 6 — Dept & Class structure ★ admin-only
-            AdminSettingsTab(),      // 7 — Platform settings ★ admin-only
+        child: const TabBarView(
+          children: [
+            CouncilOverviewTab(),
+            CouncilApprovalsBody(),
+            CouncilDepartmentsTab(),
+            CouncilClubsTab(),
+            AdminAnnouncementsTab(),
+            CouncilMembersTab(),
+            AdminUsersTab(),
+            AdminStructureTab(),
+            AdminSettingsTab(),
           ],
         ),
       ),

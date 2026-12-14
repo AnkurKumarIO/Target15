@@ -97,6 +97,13 @@ class AdminRepository {
   AdminRepository(this._supabase);
   final SupabaseClient _supabase;
 
+  Future<int> sendAnnouncement(String title, String body) async {
+    return await _supabase.rpc<int>(
+      'send_admin_announcement',
+      params: {'p_title': title, 'p_body': body},
+    );
+  }
+
   // ─── Stats ────────────────────────────────────────────────────────────────
 
   Future<AdminStats> getStats() async {

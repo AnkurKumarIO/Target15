@@ -1,6 +1,7 @@
 package `in`.ac.vnit.collegebuddy.college_buddy
 
-import android.app.Activity
+import android.app.PendingIntent
+import androidx.core.app.NotificationCompat
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,6 +14,8 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
 
+    private var alerts: MethodChannel? = null
+    private val alertId = "college_buddy.inbox_id"
     private val CHANNEL = "college_buddy/install_apk"
     private val REQUEST_INSTALL_PERMISSION = 1001
 
@@ -25,14 +28,33 @@ class MainActivity : FlutterActivity() {
             val manager = getSystemService(android.app.NotificationManager::class.java)
             val channel = android.app.NotificationChannel(
                 "reviews",
-                "Submission Decisions",
+                "Campus notifications",
                 android.app.NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Alerts when your campus post is approved or rejected."
+                description = "New messages from your College Buddy inbox."
                 enableVibration(true)
                 enableLights(true)
             }
             manager.createNotificationChannel(channel)
+        }
+
+        alerts = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "college_buddy/inbox")
+        alerts?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+                "initialTap" -> {
+                    result.success(intent.getStringExtra(alertId))
+                    intent.removeExtra(alertId)
+                }
+                "show" -> {
+                    val id = call.argument<String>("id")
+                    if (id != null) {
+                        showAlert(id, call.argument<String>("title"), call.argument<String>("body"))
+                    }
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
         }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
@@ -58,6 +80,35 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(alertId)?.let { alerts?.invokeMethod("tap", it) }
+    }
+
+    // FCM displays background messages automatically. Foreground messages need a notification.
+    private fun showAlert(id: String, title: String?, body: String?) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        val open = Intent(this, MainActivity::class.java)
+            .setAction("college_buddy.inbox.$id")
+            .putExtra(alertId, id)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val tap = PendingIntent.getActivity(this, 0, open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(this, "reviews")
+            .setSmallIcon(R.drawable.ic_campus_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        getSystemService(android.app.NotificationManager::class.java).notify(id, 0, notification)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
