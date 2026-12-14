@@ -120,10 +120,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // 4. Check onboarding completion
       final profile = profileAsync.value;
-      final isEditingOnboarding =
-          currentLoc == AppRoutes.editProfile ||
-          (currentLoc == AppRoutes.onboarding &&
-              state.uri.queryParameters['edit'] == 'true');
       if (profile != null && !profile.isOnboarded) {
         if (currentLoc != AppRoutes.onboarding) {
           return AppRoutes.onboarding;
@@ -131,13 +127,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 5. Onboarded user on onboarding screen -> redirect to mainPage
-      //    (unless explicitly editing academic info).
-      if (profile != null &&
-          profile.isOnboarded &&
-          currentLoc == AppRoutes.onboarding &&
-          !isEditingOnboarding) {
-        return AppRoutes.mainPage;
+      // 5. Onboarded user cannot re-enter onboarding or edit profile -> redirect
+      if (profile != null && profile.isOnboarded) {
+        if (currentLoc == AppRoutes.onboarding) {
+          return AppRoutes.mainPage;
+        }
+        if (currentLoc == AppRoutes.editProfile) {
+          return AppRoutes.profile;
+        }
       }
 
       // 6. Route-level role guards
@@ -230,9 +227,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => OnboardingScreen(
-          isEditing: state.uri.queryParameters['edit'] == 'true',
-        ),
+        builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: AppRoutes.profile,
@@ -240,7 +235,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.editProfile,
-        builder: (context, state) => const OnboardingScreen(isEditing: true),
+        redirect: (context, state) => AppRoutes.profile,
       ),
       GoRoute(
         path: AppRoutes.settings,

@@ -160,5 +160,42 @@ void main() {
       expect(notifier.state.value?.fullName, 'Role Holder');
       expect(notifier.state.value?.isOnboarded, isTrue);
     });
+
+    test('updateProfile blocks changes once profile is already onboarded',
+        () async {
+      const existingOnboarded = ProfileModel(
+        id: 'student-1',
+        email: 'student1@students.vnit.ac.in',
+        fullName: 'Ananya Rao',
+        rollNo: 'BT23CSE002',
+        departmentId: 'dept-cse',
+        year: 2,
+        classId: 'cls-cse-2a',
+        isOnboarded: true,
+      );
+
+      when(() => mockRepo.getProfile('student-1'))
+          .thenAnswer((_) async => existingOnboarded);
+
+      final notifier = CurrentProfileNotifier(
+        mockRepo,
+        'student-1',
+        userEmail: 'student1@students.vnit.ac.in',
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final saved = await notifier.updateProfile(
+        fullName: 'Spoofed Name',
+        rollNo: 'BT23ECE099',
+        departmentId: 'dept-ece',
+        year: 4,
+        classId: 'cls-ece-4a',
+      );
+
+      expect(saved, isFalse);
+      expect(notifier.state.value?.departmentId, 'dept-cse');
+      expect(notifier.state.value?.rollNo, 'BT23CSE002');
+      verifyNever(() => mockRepo.updateProfile(any()));
+    });
   });
 }

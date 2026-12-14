@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
@@ -11,9 +10,7 @@ import '../../domain/department_model.dart';
 import '../profile_controller.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key, this.isEditing = false});
-
-  final bool isEditing;
+  const OnboardingScreen({super.key});
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -76,16 +73,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     if (mounted) {
       setState(() => _isSubmitting = false);
-      if (success) {
-        if (widget.isEditing) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Academic info updated')),
-          );
-          if (context.canPop()) {
-            context.pop();
-          }
-        }
-      } else {
+      if (!success) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
               content: Text('Failed to save profile. Please try again.')),
@@ -100,9 +88,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.isEditing ? 'Edit Academic Info' : 'Complete Your Profile',
-        ),
+        title: const Text('Complete Your Profile'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -112,15 +98,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  widget.isEditing
-                      ? 'Update Academic Details'
-                      : 'Welcome to College Buddy 👋',
+                const Text(
+                  'Welcome to College Buddy 👋',
                   style: AppTextStyles.displayMedium,
                 ),
                 AppSpacing.gapH8,
                 Text(
-                  'Please fill in your academic details to personalize announcements for your class and department.',
+                  'Please fill in your academic details carefully. Name, roll number, department, year, and class cannot be changed once submitted.',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: Theme.of(context)
                         .colorScheme
@@ -285,14 +269,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
                 // Submit Button
                 AppButton(
-                  label:
-                      widget.isEditing ? 'Save Changes' : 'Complete Onboarding',
+                  label: 'Complete Onboarding',
                   isLoading: _isSubmitting,
-                  icon: Icon(
-                    widget.isEditing
-                        ? Icons.check_rounded
-                        : Icons.arrow_forward_rounded,
-                  ),
+                  icon: const Icon(Icons.arrow_forward_rounded),
                   onPressed: _submit,
                 ),
                 AppSpacing.gapH20,

@@ -99,7 +99,7 @@ class SettingsScreen extends ConsumerWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.person_outline),
-                    title: const Text('View & Edit Profile'),
+                    title: const Text('View Profile'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/profile'),
                   ),

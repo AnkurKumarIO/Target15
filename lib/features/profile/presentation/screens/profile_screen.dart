@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/router/app_routes.dart';
-import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../../auth/presentation/widgets/sign_out_action.dart';
@@ -21,15 +18,6 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Profile'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit Profile',
-            onPressed: () {
-              context.push(AppRoutes.editProfile);
-            },
-          ),
-        ],
       ),
       body: profileAsync.when(
         data: (profile) {
@@ -163,16 +151,33 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                AppSpacing.gapH24,
-
-                // Edit Button
-                AppButton(
-                  label: 'Edit Academic Info',
-                  variant: AppButtonVariant.secondary,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  onPressed: () => context.push(AppRoutes.editProfile),
-                ),
                 AppSpacing.gapH12,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.lock_outline,
+                      size: 14,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.55),
+                    ),
+                    AppSpacing.gapW8,
+                    Flexible(
+                      child: Text(
+                        'Profile details are locked after onboarding.',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                AppSpacing.gapH16,
                 const SignOutButton(),
               ],
             ),
