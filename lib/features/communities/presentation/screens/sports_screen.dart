@@ -1,64 +1,120 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/unread_red_dot.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/group_feed.dart';
 
-class SportsScreen extends ConsumerWidget {
-  const SportsScreen({super.key});
+class SportsScreen extends ConsumerStatefulWidget {
+  const SportsScreen({super.key, this.initialTabIndex = 0});
+
+  final int initialTabIndex;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SportsScreen> createState() => _SportsScreenState();
+}
+
+class _SportsScreenState extends ConsumerState<SportsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(
+      length: 2,
+      initialIndex: widget.initialTabIndex.clamp(0, 1),
+      vsync: this,
+    );
+    _tabs.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(covariant SportsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex) {
+      _tabs.index = widget.initialTabIndex.clamp(0, 1);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs.removeListener(_onTabChanged);
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(currentProfileProvider).value;
     final isFirstYear = profile?.year == 1;
+    final activeBranch = ref.watch(activeShellBranchProvider);
+    final isSportsVisible = activeBranch == null || activeBranch == 4;
+    final hasUnreadSports = ref.watch(hasUnreadSportsMainProvider);
+    final hasUnreadIntramural = ref.watch(hasUnreadIntramuralProvider);
 
     if (isFirstYear) {
       final theme = Theme.of(context);
       final colorScheme = theme.colorScheme;
       final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
-      return DefaultTabController(
-        length: 2,
-        child: Column(
-          children: [
-            Container(
-              color: colorScheme.surface,
-              child: TabBar(
-                labelColor: colorScheme.primary,
-                unselectedLabelColor: textSecondary,
-                indicatorColor: const Color(0xFFF39C12),
-                indicatorSize: TabBarIndicatorSize.tab,
-                tabs: const [
-                  Tab(text: 'Sports'),
-                  Tab(text: 'Intramural'),
-                ],
-              ),
+      return Column(
+        children: [
+          Container(
+            color: colorScheme.surface,
+            child: TabBar(
+              controller: _tabs,
+              labelColor: colorScheme.primary,
+              unselectedLabelColor: textSecondary,
+              indicatorColor: const Color(0xFFF39C12),
+              indicatorSize: TabBarIndicatorSize.tab,
+              tabs: [
+                Tab(
+                  child: TabLabelWithDot(
+                    label: 'Sports',
+                    showDot: hasUnreadSports,
+                  ),
+                ),
+                Tab(
+                  child: TabLabelWithDot(
+                    label: 'Intramural',
+                    showDot: hasUnreadIntramural,
+                  ),
+                ),
+              ],
             ),
-            const Expanded(
-              child: TabBarView(
-                children: [
-                  _SportsTab(),
-                  _IntramuralTab(),
-                ],
-              ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                _SportsTab(isActive: isSportsVisible && _tabs.index == 0),
+                _IntramuralTab(isActive: isSportsVisible && _tabs.index == 1),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
-    return const Column(
+    return Column(
       children: [
-        Expanded(child: _SportsTab()),
+        Expanded(child: _SportsTab(isActive: isSportsVisible)),
       ],
     );
   }
 }
 
 class _SportsTab extends ConsumerWidget {
-  const _SportsTab();
+  const _SportsTab({required this.isActive});
+  final bool isActive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,6 +131,13 @@ class _SportsTab extends ConsumerWidget {
             ?.departmentId;
 
     final postsAsync = ref.watch(sportsPostsProvider(departmentId));
+    ref.watch(hasUnreadSportsMainProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: isActive && postsAsync.hasValue,
+      routes: const ['/sports-feed'],
+    );
     final canPost = ref.watch(canPostSportsProvider(departmentId));
 
     return GroupFeed(
@@ -91,11 +154,19 @@ class _SportsTab extends ConsumerWidget {
 }
 
 class _IntramuralTab extends ConsumerWidget {
-  const _IntramuralTab();
+  const _IntramuralTab({required this.isActive});
+  final bool isActive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(intramuralPostsProvider);
+    ref.watch(hasUnreadIntramuralProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: isActive && postsAsync.hasValue,
+      routes: const ['/sports'],
+    );
     final canPost = ref.watch(canPostIntramuralProvider);
 
     return GroupFeed(

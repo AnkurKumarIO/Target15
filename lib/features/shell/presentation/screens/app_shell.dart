@@ -25,15 +25,35 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  List<String> _managedClubIds(UserRolesState? rolesState) =>
-      rolesState?.managedClubIds ?? const <String>[];
+  List<String> _headClubIds(UserRolesState? rolesState) =>
+      rolesState?.clubsLedBy ?? const <String>[];
+
+  List<String> _coreManagedClubIds(UserRolesState? rolesState) =>
+      rolesState?.coreManagedClubIds ?? const <String>[];
+
+  void _openCoreMemberSwitcher(BuildContext context, WidgetRef ref, UserRolesState? rolesState) {
+    final clubIds = _coreManagedClubIds(rolesState);
+    if (clubIds.isEmpty) return;
+    if (clubIds.length == 1) { context.go('/clubs/${clubIds.first}/manage'); return; }
+    final clubs = (ref.read(clubsListProvider).value ?? const <ClubModel>[]);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20,16,20,8), child: Text('Add members to which club?', style: AppTextStyles.titleMedium)),
+        ...clubIds.map((id) { final club = clubs.where((c) => c.id == id).firstOrNull; return ListTile(leading: const Icon(Icons.group_add_outlined), title: Text(club?.name ?? 'Club'), onTap: () { Navigator.of(ctx).pop(); context.go('/clubs/$id/manage'); }); }),
+        const SizedBox(height: 8),
+      ])),
+    );
+  }
 
   void _openClubHeadSwitcher(
     BuildContext context,
     WidgetRef ref,
     UserRolesState? rolesState,
   ) {
-    final clubIds = _managedClubIds(rolesState);
+    final clubIds = _headClubIds(rolesState);
     if (clubIds.isEmpty) return;
     ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(clubHeadViewModeProvider.notifier).state = true;
@@ -191,15 +211,21 @@ class AppShell extends ConsumerWidget {
       ));
     }
 
-    if (_managedClubIds(rolesState).isNotEmpty) {
-      final isHead = rolesState?.isClubHeadAnywhere ?? false;
+    if (_headClubIds(rolesState).isNotEmpty) {
       entries.add(_RoleEntry(
-        icon: isHead
-            ? Icons.workspace_premium_outlined
-            : Icons.group_add_outlined,
-        label: isHead ? 'Club Head View' : 'Club Core View',
+        icon: Icons.workspace_premium_outlined,
+        label: 'Club Head View',
         color: colorScheme.primary,
         onTap: () => _openClubHeadSwitcher(context, ref, rolesState),
+      ));
+    }
+
+    if (_coreManagedClubIds(rolesState).isNotEmpty) {
+      entries.add(_RoleEntry(
+        icon: Icons.group_add_outlined,
+        label: 'Core Member View',
+        color: colorScheme.primary,
+        onTap: () => _openCoreMemberSwitcher(context, ref, rolesState),
       ));
     }
 
@@ -287,6 +313,15 @@ class AppShell extends ConsumerWidget {
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final currentIndex = navigationShell.currentIndex;
+    if (ref.read(activeShellBranchProvider) != currentIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(activeShellBranchProvider.notifier).state = currentIndex;
+      });
+    }
+    final hasUnreadClubs = ref.watch(hasUnreadClubsAnyProvider);
+    final hasUnreadAcademics = ref.watch(hasUnreadAcademicsAnyProvider);
+    final hasUnreadLostFound = ref.watch(hasUnreadLostFoundProvider);
+    final hasUnreadSports = ref.watch(hasUnreadSportsAnyProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -485,35 +520,78 @@ class AppShell extends ConsumerWidget {
                 onDestinationSelected: _onDestinationSelected,
                 indicatorColor: colorScheme.primary.withValues(alpha: 0.12),
                 shadowColor: Colors.transparent,
-                destinations: const [
+                destinations: [
                   NavigationDestination(
-                    icon: Icon(Icons.groups_outlined),
-                    selectedIcon: Icon(Icons.groups),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadClubs,
+                      child: const Icon(Icons.groups_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadClubs,
+                      child: const Icon(Icons.groups),
+                    ),
                     label: 'Clubs',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.menu_book_outlined),
-                    selectedIcon: Icon(Icons.menu_book),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadAcademics,
+                      child: const Icon(Icons.menu_book_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadAcademics,
+                      child: const Icon(Icons.menu_book),
+                    ),
                     label: 'Academics',
                   ),
-                  NavigationDestination(
+                  const NavigationDestination(
                     icon: Icon(Icons.home_outlined),
                     selectedIcon: Icon(Icons.home),
                     label: 'Home',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.find_in_page_outlined),
-                    selectedIcon: Icon(Icons.find_in_page),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadLostFound,
+                      child: const Icon(Icons.find_in_page_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadLostFound,
+                      child: const Icon(Icons.find_in_page),
+                    ),
                     label: 'Lost & Found',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.sports_basketball_outlined),
-                    selectedIcon: Icon(Icons.sports_basketball),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadSports,
+                      child: const Icon(Icons.sports_basketball_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadSports,
+                      child: const Icon(Icons.sports_basketball),
+                    ),
                     label: 'Sports',
                   ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _NavDotBadge extends StatelessWidget {
+  const _NavDotBadge({
+    required this.showDot,
+    required this.child,
+  });
+
+  final bool showDot;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: showDot,
+      backgroundColor: Theme.of(context).colorScheme.error,
+      child: child,
     );
   }
 }

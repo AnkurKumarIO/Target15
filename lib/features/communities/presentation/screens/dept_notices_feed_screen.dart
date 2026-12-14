@@ -66,6 +66,13 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
         postTitles.isNotEmpty ? postTitles : 'Department Council';
 
     final postsAsync = ref.watch(departmentPostsProvider(departmentId));
+    ref.watch(hasUnreadAcademicsDeptProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: !isStudentView && hasAccess && postsAsync.hasValue,
+      routes: const ['/dept-notices'],
+    );
     final canPost = !isStudentView &&
         departmentId != null &&
         (rolesState?.canPostToDept(departmentId) ?? false);

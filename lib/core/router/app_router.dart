@@ -79,10 +79,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // A new account can verify email before its profile and roles are ready.
       final profileAsync = ref.read(currentProfileProvider);
-      final rolesState = ref.read(effectiveUserRolesProvider).value;
+      final rolesAsync = ref.read(effectiveUserRolesProvider);
+      final rolesState = rolesAsync.value;
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
+        if (rolesState == null && rolesAsync.isLoading) {
+          return null;
+        }
         if (rolesState != null) {
           // Admin always goes straight to admin console — no picker
           if (rolesState.isAdmin) return AppRoutes.adminDashboard;
@@ -350,10 +354,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.academics,
-                builder: (context, state) => AcademicsScreen(
-                  initialTabIndex:
-                      state.uri.queryParameters['tab'] == 'tnp' ? 2 : 0,
-                ),
+                builder: (context, state) {
+                  final tab = state.uri.queryParameters['tab'];
+                  final initialIndex = tab == 'dept'
+                      ? 1
+                      : tab == 'tnp'
+                          ? 2
+                          : 0;
+                  return AcademicsScreen(initialTabIndex: initialIndex);
+                },
               ),
             ],
           ),
@@ -377,7 +386,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.sports,
-                builder: (context, state) => const SportsScreen(),
+                builder: (context, state) {
+                  final tab = state.uri.queryParameters['tab'];
+                  final initialIndex = tab == 'intramural' ? 1 : 0;
+                  return SportsScreen(initialTabIndex: initialIndex);
+                },
               ),
             ],
           ),

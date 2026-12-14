@@ -207,7 +207,26 @@ void main() {
       expect(state.managedClubIds, ['club-acm']);
     });
 
-    test('managedClubIds collects head plus delegated clubs', () {
+    test('Head and delegated core shortcuts stay separate for the same user', () {
+      const state = UserRolesState(
+        roles: [UserRoleModel(id: '1', userId: 'head-1', role: AppRole.student)],
+        clubRoles: [
+          headRow,
+          ClubMemberModel(
+            id: 'cm-5',
+            clubId: 'club-ieee',
+            userId: 'head-1',
+            role: 'core_member',
+            canManageMembers: true,
+          ),
+        ],
+      );
+      expect(state.clubsLedBy, ['club-acm']);
+      expect(state.coreManagedClubIds, ['club-ieee']);
+      expect(state.managedClubIds, ['club-acm', 'club-ieee']);
+    });
+
+    test('managedClubIds excludes core memberships without delegation', () {
       const otherClub = ClubMemberModel(
         id: 'cm-6',
         clubId: 'club-ieee',

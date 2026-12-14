@@ -36,6 +36,13 @@ class SportsFeedScreen extends ConsumerWidget {
     final deptCode = profile?.department?.code ?? '';
 
     final postsAsync = ref.watch(sportsPostsProvider(departmentId));
+    ref.watch(hasUnreadSportsMainProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: postsAsync.hasValue,
+      routes: const ['/sports-feed'],
+    );
     final canPost = ref.watch(canPostSportsProvider(departmentId));
 
     final theme = Theme.of(context);
