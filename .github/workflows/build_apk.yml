@@ -57,6 +57,22 @@ jobs:
             printf '%s' "$FIREBASE_ANDROID_JSON" > android/app/google-services.json
           fi
 
+      - name: Set up release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/college_buddy_release.jks
+            echo "KEYSTORE_PATH=$(pwd)/android/app/college_buddy_release.jks" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> $GITHUB_ENV
+            echo "KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> $GITHUB_ENV
+            echo "USE_RELEASE_SIGNING=true" >> $GITHUB_ENV
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 

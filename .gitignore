@@ -34,3 +34,7 @@ coverage/
 *.log
 
 /android/app/google-services.json
+
+# Release keystore — never commit
+*.jks
+*.keystore
