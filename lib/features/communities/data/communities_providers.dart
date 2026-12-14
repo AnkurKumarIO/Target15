@@ -237,12 +237,17 @@ final _devPosts = [
 final clubsListProvider = FutureProvider<List<ClubModel>>((ref) async {
   if (ref.watch(devModeProvider)) {
     final overrides = ref.watch(devClubOverridesProvider);
-    return _devClubs.map((c) => overrides[c.id] ?? c).toList();
+    final clubs = _devClubs.map((c) => overrides[c.id] ?? c).toList()
+      ..sort((a, b) => ClubModel.compareNames(a.name, b.name));
+    return clubs;
   }
   final repo = ref.watch(communitiesRepositoryProvider);
   final clubs = await repo.getClubs();
   final followedIds = await repo.getFollowedClubIds();
-  return clubs.map((c) => c.copyWith(isFollowing: followedIds.contains(c.id))).toList();
+  return clubs
+      .map((c) => c.copyWith(isFollowing: followedIds.contains(c.id)))
+      .toList()
+    ..sort((a, b) => ClubModel.compareNames(a.name, b.name));
 });
 
 final clubFollowedIdsProvider = FutureProvider<Set<String>>((ref) async {

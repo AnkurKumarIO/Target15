@@ -31,9 +31,11 @@ class CommunitiesRepository {
         .order('name');
     // Fetch member counts in one round-trip alongside the main query.
     final rows = resp as List<dynamic>;
-    return rows
+    final clubs = rows
         .map((e) => ClubModel.fromJson(e as Map<String, dynamic>))
-        .toList();
+        .toList()
+      ..sort((a, b) => ClubModel.compareNames(a.name, b.name));
+    return clubs;
   }
 
   Future<ClubModel> getClub(String clubId) async {

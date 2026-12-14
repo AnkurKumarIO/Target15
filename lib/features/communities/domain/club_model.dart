@@ -23,6 +23,14 @@ class ClubModel {
   final int memberCount;
   final bool isFollowing;
 
+  /// Case-insensitive alphabetical comparator for club names.
+  static int compareNames(String a, String b) {
+    final trimmedA = a.trim();
+    final trimmedB = b.trim();
+    final primary = trimmedA.toLowerCase().compareTo(trimmedB.toLowerCase());
+    return primary != 0 ? primary : trimmedA.compareTo(trimmedB);
+  }
+
   ClubModel copyWith({
     String? description,
     String? logoUrl,

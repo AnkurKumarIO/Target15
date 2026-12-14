@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import '../../communities/domain/club_model.dart';
 import '../../profile/domain/profile_model.dart';
 import '../../profile/domain/department_model.dart';
 
@@ -240,7 +241,8 @@ class CouncilRepository {
         headName:     profile?['full_name'] as String?,
         headRollNo:   profile?['roll_no'] as String?,
       );
-    }).toList();
+    }).toList()
+      ..sort((a, b) => ClubModel.compareNames(a.clubName, b.clubName));
   }
 
   Future<void> assignClubHead({
