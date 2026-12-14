@@ -34,6 +34,13 @@ class TnpFeedScreen extends ConsumerWidget {
             ?.departmentId;
 
     final postsAsync = ref.watch(tnpPostsProvider(departmentId));
+    ref.watch(hasUnreadAcademicsTnpProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: postsAsync.hasValue,
+      routes: const ['/tnp'],
+    );
     final canPost = ref.watch(canPostTnpProvider(departmentId));
 
     final theme = Theme.of(context);

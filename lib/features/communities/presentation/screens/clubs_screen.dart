@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -7,7 +6,9 @@ import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
+import 'package:college_buddy/core/widgets/unread_red_dot.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -94,6 +95,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
     final textMuted = AppColors.adaptiveTextMuted(brightness);
     final canManage = ref.watch(canManageClubProvider(club.id));
     final isHead = ref.watch(isClubHeadProvider(club.id));
+    final hasUnread = ref.watch(unreadClubIdsProvider).contains(club.id);
 
     return GestureDetector(
       onTap: () => context.push('/clubs/${club.id}'),
@@ -144,11 +146,21 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          club.name,
-                          style: AppTextStyles.titleSmall.copyWith(
-                            color: textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                club.name,
+                                style: AppTextStyles.titleSmall.copyWith(
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (hasUnread) ...[
+                              const SizedBox(width: 8),
+                              const UnreadRedDot(size: 9),
+                            ],
+                          ],
                         ),
                         if (club.headName != null) ...[
                           const SizedBox(height: 2),

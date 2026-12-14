@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/core/widgets/unread_red_dot.dart';
 import 'package:college_buddy/features/cr/data/cr_providers.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
@@ -35,6 +37,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
       initialIndex: widget.initialTabIndex,
       vsync: this,
     );
+    _tabs.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -47,6 +54,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
 
   @override
   void dispose() {
+    _tabs.removeListener(_onTabChanged);
     _tabs.dispose();
     super.dispose();
   }
@@ -56,6 +64,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
     final profile = ref.watch(currentProfileProvider).value;
     final cohort = ref.watch(crCohortProvider).value;
     final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final activeBranch = ref.watch(activeShellBranchProvider);
+    final isAcademicsVisible = activeBranch == null || activeBranch == 1;
+    final hasUnreadClass = ref.watch(hasUnreadAcademicsClassProvider);
+    final hasUnreadDept = ref.watch(hasUnreadAcademicsDeptProvider);
+    final hasUnreadTnp = ref.watch(hasUnreadAcademicsTnpProvider);
     final drDeptId = rolesState?.deptCouncilRoles
         .where((r) => r.isLead)
         .firstOrNull
@@ -83,10 +96,25 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
             unselectedLabelColor: textSecondary,
             indicatorColor: colorScheme.primary,
             indicatorSize: TabBarIndicatorSize.tab,
-            tabs: const [
-              Tab(text: 'Class'),
-              Tab(text: 'Department'),
-              Tab(text: 'TNP'),
+            tabs: [
+              Tab(
+                child: TabLabelWithDot(
+                  label: 'Class',
+                  showDot: hasUnreadClass,
+                ),
+              ),
+              Tab(
+                child: TabLabelWithDot(
+                  label: 'Department',
+                  showDot: hasUnreadDept,
+                ),
+              ),
+              Tab(
+                child: TabLabelWithDot(
+                  label: 'TNP',
+                  showDot: hasUnreadTnp,
+                ),
+              ),
             ],
           ),
         ),
@@ -95,15 +123,22 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
             controller: _tabs,
             children: [
               // Class announcements
-              _ClassTab(classId: effectiveClassId),
+              _ClassTab(
+                classId: effectiveClassId,
+                isActive: isAcademicsVisible && _tabs.index == 0,
+              ),
               // Department news
               _DepartmentTab(
                 departmentId: effectiveDeptId,
                 departmentCode: effectiveDeptCode,
                 studentYear: effectiveStudentYear,
+                isActive: isAcademicsVisible && _tabs.index == 1,
               ),
               // TNP notices
-              _TnpTab(departmentId: effectiveDeptId),
+              _TnpTab(
+                departmentId: effectiveDeptId,
+                isActive: isAcademicsVisible && _tabs.index == 2,
+              ),
             ],
           ),
         ),
@@ -113,12 +148,20 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
 }
 
 class _ClassTab extends ConsumerWidget {
-  const _ClassTab({required this.classId});
+  const _ClassTab({required this.classId, required this.isActive});
   final String? classId;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(classPostsProvider(classId));
+    ref.watch(hasUnreadAcademicsClassProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: isActive && postsAsync.hasValue,
+      routes: const ['/academics'],
+    );
     final canPost = ref.watch(canPostClassProvider);
     final rolesState = ref.watch(effectiveUserRolesProvider).value;
     // Class Adoption & Login Tracker inside Academics is for that class's CR/ACR
@@ -331,17 +374,26 @@ class _CrDeptStudentsBanner extends ConsumerWidget {
 class _DepartmentTab extends ConsumerWidget {
   const _DepartmentTab({
     required this.departmentId,
+    required this.isActive,
     this.departmentCode,
     this.studentYear,
   });
 
   final String? departmentId;
+  final bool isActive;
   final String? departmentCode;
   final int? studentYear;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(departmentPostsProvider(departmentId));
+    ref.watch(hasUnreadAcademicsDeptProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: isActive && postsAsync.hasValue,
+      routes: const ['/dept-notices'],
+    );
     final canPost = ref.watch(canPostDeptProvider);
 
     if (departmentId == null) {
@@ -388,13 +440,21 @@ class _DepartmentTab extends ConsumerWidget {
 }
 
 class _TnpTab extends ConsumerWidget {
-  const _TnpTab({required this.departmentId});
+  const _TnpTab({required this.departmentId, required this.isActive});
 
   final String? departmentId;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postsAsync = ref.watch(tnpPostsProvider(departmentId));
+    ref.watch(hasUnreadAcademicsTnpProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: isActive && postsAsync.hasValue,
+      routes: const ['/tnp'],
+    );
     final canPost = ref.watch(canPostTnpProvider(departmentId));
 
     return GroupFeed(

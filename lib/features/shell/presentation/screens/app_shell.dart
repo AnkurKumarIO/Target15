@@ -287,6 +287,15 @@ class AppShell extends ConsumerWidget {
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final currentIndex = navigationShell.currentIndex;
+    if (ref.read(activeShellBranchProvider) != currentIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(activeShellBranchProvider.notifier).state = currentIndex;
+      });
+    }
+    final hasUnreadClubs = ref.watch(hasUnreadClubsAnyProvider);
+    final hasUnreadAcademics = ref.watch(hasUnreadAcademicsAnyProvider);
+    final hasUnreadLostFound = ref.watch(hasUnreadLostFoundProvider);
+    final hasUnreadSports = ref.watch(hasUnreadSportsAnyProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -485,35 +494,78 @@ class AppShell extends ConsumerWidget {
                 onDestinationSelected: _onDestinationSelected,
                 indicatorColor: colorScheme.primary.withValues(alpha: 0.12),
                 shadowColor: Colors.transparent,
-                destinations: const [
+                destinations: [
                   NavigationDestination(
-                    icon: Icon(Icons.groups_outlined),
-                    selectedIcon: Icon(Icons.groups),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadClubs,
+                      child: const Icon(Icons.groups_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadClubs,
+                      child: const Icon(Icons.groups),
+                    ),
                     label: 'Clubs',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.menu_book_outlined),
-                    selectedIcon: Icon(Icons.menu_book),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadAcademics,
+                      child: const Icon(Icons.menu_book_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadAcademics,
+                      child: const Icon(Icons.menu_book),
+                    ),
                     label: 'Academics',
                   ),
-                  NavigationDestination(
+                  const NavigationDestination(
                     icon: Icon(Icons.home_outlined),
                     selectedIcon: Icon(Icons.home),
                     label: 'Home',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.find_in_page_outlined),
-                    selectedIcon: Icon(Icons.find_in_page),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadLostFound,
+                      child: const Icon(Icons.find_in_page_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadLostFound,
+                      child: const Icon(Icons.find_in_page),
+                    ),
                     label: 'Lost & Found',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.sports_basketball_outlined),
-                    selectedIcon: Icon(Icons.sports_basketball),
+                    icon: _NavDotBadge(
+                      showDot: hasUnreadSports,
+                      child: const Icon(Icons.sports_basketball_outlined),
+                    ),
+                    selectedIcon: _NavDotBadge(
+                      showDot: hasUnreadSports,
+                      child: const Icon(Icons.sports_basketball),
+                    ),
                     label: 'Sports',
                   ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _NavDotBadge extends StatelessWidget {
+  const _NavDotBadge({
+    required this.showDot,
+    required this.child,
+  });
+
+  final bool showDot;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: showDot,
+      backgroundColor: Theme.of(context).colorScheme.error,
+      child: child,
     );
   }
 }

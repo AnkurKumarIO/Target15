@@ -10,6 +10,7 @@ import 'package:college_buddy/features/main_page/data/campus_feed_repository.dar
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/domain/post_change_model.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 
 class EventDetailScreen extends ConsumerStatefulWidget {
   const EventDetailScreen({super.key, required this.postId});
@@ -54,6 +55,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final postAsync = ref.watch(postDetailProvider(widget.postId));
+    ref.watch(unreadNotificationsProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: postAsync.hasValue,
+      routes: ['/post/${widget.postId}'],
+    );
     final changesAsync = ref.watch(postChangesProvider(widget.postId));
     final isCouncil = ref.watch(isCouncilMemberProvider);
     final supabase = ref.watch(supabaseClientProvider);

@@ -8,6 +8,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/models/notification_model.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import '../../../roles/presentation/role_provider.dart';
 import '../notifications_controller.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -100,6 +101,11 @@ class NotificationsScreen extends ConsumerWidget {
                 final user = ref.read(currentUserProvider);
                 final items = notificationsAsync.valueOrNull;
                 if (user == null || items == null || items.isEmpty) return;
+                final unreadIds =
+                    items.where((n) => !n.isRead).map((n) => n.id).toSet();
+                final optNotifier =
+                    ref.read(optimisticReadNotificationIdsProvider.notifier);
+                optNotifier.state = {...optNotifier.state, ...unreadIds};
                 try {
                   await repo.markAllAsRead(user.id, items.first.createdAt);
                   if (context.mounted) {
@@ -107,6 +113,8 @@ class NotificationsScreen extends ConsumerWidget {
                   }
                 } catch (_) {
                   if (context.mounted) {
+                    optNotifier.state =
+                        optNotifier.state.difference(unreadIds);
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                         content: Text('Could not mark all read. Try again.')));
                   }
@@ -226,6 +234,9 @@ class NotificationsScreen extends ConsumerWidget {
                     onTap: () async {
                       final repo = ref.read(notificationsActionsProvider);
                       if (!item.isRead) {
+                        final optNotifier = ref.read(
+                            optimisticReadNotificationIdsProvider.notifier);
+                        optNotifier.state = {...optNotifier.state, item.id};
                         try {
                           await repo.markAsRead(item.id);
                           if (context.mounted) {
@@ -233,6 +244,8 @@ class NotificationsScreen extends ConsumerWidget {
                           }
                         } catch (_) {
                           if (context.mounted) {
+                            optNotifier.state =
+                                optNotifier.state.difference({item.id});
                             ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                     content:
@@ -242,9 +255,20 @@ class NotificationsScreen extends ConsumerWidget {
                       }
                       if (!context.mounted) return;
                       refreshNotificationTarget(ref, item);
-                      final route = item.effectiveRoute;
+                      final rolesState =
+                          ref.read(effectiveUserRolesProvider).value;
+                      final isStudentView = ref.read(studentViewModeProvider);
+                      final route = resolveNotificationNavigationRoute(
+                        item,
+                        rolesState,
+                        isStudentView: isStudentView,
+                      );
                       if (route.isNotEmpty && context.mounted) {
-                        context.push(route);
+                        if (isShellTabNotificationRoute(route)) {
+                          context.go(route);
+                        } else {
+                          context.push(route);
+                        }
                       }
                     },
                   );

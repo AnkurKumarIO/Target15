@@ -12,6 +12,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -65,6 +66,13 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final postsAsync = ref.watch(clubPostsProvider(widget.clubId));
+    ref.watch(unreadClubIdsProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: postsAsync.hasValue,
+      routes: ['/clubs/${widget.clubId}'],
+    );
     final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
     final canManageClub = ref.watch(canManageClubProvider(widget.clubId));
     final isHead = ref.watch(isClubHeadProvider(widget.clubId));

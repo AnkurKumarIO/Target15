@@ -32,6 +32,17 @@ class NotificationsRepository {
         .single();
   }
 
+  Future<void> markIdsAsRead(String uid, Iterable<String> ids) async {
+    final idList = ids.toSet().toList();
+    if (idList.isEmpty) return;
+    await _supabase
+        .from('notifications')
+        .update({'is_read': true})
+        .eq('user_id', uid)
+        .eq('is_read', false)
+        .inFilter('id', idList);
+  }
+
   Future<void> markAllAsRead(String uid, DateTime through) async {
     await _supabase
         .from('notifications')

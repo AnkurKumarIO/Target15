@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_routes.dart';
 import '../../core/supabase/supabase_client.dart';
+import '../../features/notifications/presentation/notifications_controller.dart';
 import '../../models/post_model.dart';
 import '../../providers/feed_provider.dart';
 import '../../widgets/lf/feed_card.dart';
@@ -22,6 +23,15 @@ class LostFoundFeedScreen extends ConsumerWidget {
     final email = user?.email;
     final userName = email == null ? 'Campus member' : email.split('@').first;
     final colors = Theme.of(context).colorScheme;
+    final activeBranch = ref.watch(activeShellBranchProvider);
+    ref.watch(hasUnreadLostFoundProvider);
+    scheduleMarkRoutesRead(
+      context,
+      ref,
+      shouldMark: (activeBranch == null || activeBranch == 3) &&
+          !feed.isLoading,
+      routes: const ['/lost-found'],
+    );
 
     ref.listen<String?>(feedProvider.select((state) => state.error),
         (previous, error) {
