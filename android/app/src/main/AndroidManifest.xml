@@ -35,7 +35,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="in.ac.vnit.collegebuddy.college_buddy"
+                <data android:scheme="collegebuddy"
                       android:host="login-callback"/>
             </intent-filter>
         </activity>

@@ -26,7 +26,7 @@ class AuthRepository {
     await _supabase.auth.signInWithOtp(
       email: email.trim().toLowerCase(),
       shouldCreateUser: createUser,
-      emailRedirectTo: 'in.ac.vnit.collegebuddy.college_buddy://login-callback/',
+      emailRedirectTo: 'collegebuddy://login-callback/',
     );
   }
 
