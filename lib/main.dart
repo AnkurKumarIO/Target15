@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'core/widgets/loading_view.dart';
+import 'core/widgets/logo_reveal.dart';
 import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
@@ -17,27 +17,31 @@ void main() {
     future: _initialize(),
     builder: (context, snapshot) {
       final prefs = snapshot.data;
-      if (prefs == null) {
-        return MaterialApp(
+      return LogoIntro(
+        destination: prefs == null
+            ? null
+            : ProviderScope(
+                overrides: [
+                  themeModeProvider.overrideWith(
+                    (ref) =>
+                        ThemeModeNotifier(ThemeModeNotifier.load(prefs), prefs),
+                  ),
+                ],
+                child: const CollegeBuddyApp(),
+              ),
+        child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
-          home: Scaffold(
-            body: snapshot.hasError
-                ? const Center(
-                    child: Text(
-                        'Unable to start College Buddy. Please restart the app.'))
-                : const LoadingView(size: 208),
-          ),
-        );
-      }
-      return ProviderScope(
-        overrides: [
-          themeModeProvider.overrideWith(
-            (ref) => ThemeModeNotifier(ThemeModeNotifier.load(prefs), prefs),
-          ),
-        ],
-        child: const CollegeBuddyApp(),
+          themeMode:
+              prefs == null ? ThemeMode.system : ThemeModeNotifier.load(prefs),
+          home: snapshot.hasError
+              ? const Scaffold(
+                  body: Center(
+                      child: Text(
+                          'Unable to start College Buddy. Please restart the app.')))
+              : const LogoLaunchScreen(),
+        ),
       );
     },
   ));

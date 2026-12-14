@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:college_buddy/core/constants/design_tokens.dart';
+import 'package:college_buddy/core/widgets/app_logo.dart';
 import '../data/app_update_service.dart';
 import '../domain/app_release_model.dart';
 
-/// Shows a bottom-sheet style dialog informing the user of a new version.
-///
-/// If [release.isMandatory] is true the dialog is not dismissible and the
-/// entire app is blocked until the update is installed.
 class UpdateDialog extends ConsumerStatefulWidget {
   const UpdateDialog({super.key, required this.release});
-
   final AppReleaseModel release;
 
   @override
@@ -19,259 +15,178 @@ class UpdateDialog extends ConsumerStatefulWidget {
 
 class _UpdateDialogState extends ConsumerState<UpdateDialog> {
   bool _downloading = false;
+  int _received = 0;
+  int _total = 0;
   String? _error;
 
   Future<void> _startDownload() async {
+    if (_downloading) return;
     setState(() {
       _downloading = true;
+      _received = 0;
+      _total = widget.release.sizeBytes ?? 0;
       _error = null;
     });
 
     try {
       await ref.read(appUpdateServiceProvider).downloadAndInstall(
         widget.release,
-        onProgress: (p) {
-          ref.read(downloadProgressProvider.notifier).state = p;
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _received = received;
+            _total = total;
+          });
         },
       );
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _downloading = false;
-          _error = e.toString();
-        });
-        ref.read(downloadProgressProvider.notifier).state = null;
-      }
+    } on PlatformException catch (e) {
+      _error = e.code == 'PERMISSION_DENIED'
+          ? 'Allow College Buddy to install updates in Android settings, then try again.'
+          : 'The installer could not open. Please try again.';
+    } catch (_) {
+      _error = 'The download failed. Check your connection and try again.';
+    } finally {
+      // Android may return to this sheet if installation is cancelled.
+      if (mounted) setState(() => _downloading = false);
     }
-    // Don't reset _downloading on success — the installer UI takes over.
   }
+
+  String _mb(int bytes) => '${(bytes / 1000000).toStringAsFixed(1)} MB';
 
   @override
   Widget build(BuildContext context) {
-    final progress = ref.watch(downloadProgressProvider);
+    final release = widget.release;
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final brightness = theme.brightness;
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final isMandatory = widget.release.isMandatory;
-
+    final colors = theme.colorScheme;
+    final gold = logoGold(theme.brightness == Brightness.dark);
+    final date = release.publishedAt;
+    final current = release.installedVersion;
+    final progress = _total > 0 ? (_received / _total).clamp(0.0, 1.0) : null;
+    final details = [
+      if (date != null) MaterialLocalizations.of(context).formatShortDate(date),
+      if ((release.sizeBytes ?? 0) > 0) _mb(release.sizeBytes!),
+    ];
+    final secondary =
+        theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
     return PopScope(
-      // Prevent back-button dismiss if mandatory
-      canPop: !isMandatory && !_downloading,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Handle bar
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveBorder(brightness),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Icon + headline
-            Row(
+      canPop: !release.isMandatory && !_downloading,
+      child: Material(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.system_update_outlined,
-                    color: colorScheme.primary,
-                    size: 26,
-                  ),
+                Center(
+                    child: SizedBox.square(
+                  dimension: 108,
+                  child: Stack(alignment: Alignment.center, children: [
+                    const AppLogo(width: 86),
+                    if (_downloading)
+                      Positioned.fill(
+                          child: CircularProgressIndicator(
+                        value: progress,
+                        color: gold,
+                        strokeWidth: 3,
+                        strokeCap: StrokeCap.round,
+                        backgroundColor: gold.withValues(alpha: .16),
+                      )),
+                  ]),
+                )),
+                Text(
+                  _downloading
+                      ? 'Downloading update'
+                      : release.isMandatory
+                          ? 'Update required'
+                          : 'Update available',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isMandatory
-                            ? 'Required Update'
-                            : 'Update Available',
-                        style: AppTextStyles.titleMedium
-                            .copyWith(color: textPrimary),
-                      ),
-                      Text(
-                        'Version ${widget.release.versionName}',
-                        style: TextStyle(fontSize: 13, color: textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Mandatory warning
-            if (isMandatory) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                      color: AppColors.warning.withValues(alpha: 0.3)),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: AppColors.warning, size: 16),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'This update is required to continue using the app.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.warning,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-
-            // Release notes
-            if (widget.release.releaseNotes.isNotEmpty) ...[
-              Text(
-                "What's new",
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                widget.release.releaseNotes,
-                style: TextStyle(fontSize: 13, color: textSecondary, height: 1.5),
-              ),
-              const SizedBox(height: 20),
-            ],
-
-            // Progress bar
-            if (_downloading) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 6,
-                  backgroundColor:
-                      colorScheme.primary.withValues(alpha: 0.15),
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(colorScheme.primary),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  progress != null
-                      ? 'Downloading… ${(progress * 100).toStringAsFixed(0)}%'
-                      : 'Starting download…',
-                  style: TextStyle(fontSize: 12, color: textSecondary),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            // Error
-            if (_error != null) ...[
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.danger.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Download failed. Tap "Update Now" to retry.\n$_error',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.danger),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-
-            // Action buttons
-            Row(
-              children: [
-                // Skip (only shown for optional updates, not while downloading)
-                if (!isMandatory && !_downloading) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(
-                            color: AppColors.adaptiveBorder(brightness)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text(
-                        'Later',
-                        style: TextStyle(color: textSecondary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
+                const SizedBox(height: 8),
+                Text('College Buddy  ·  Version ${release.versionName}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                if (details.isNotEmpty)
+                  Text(details.join('  ·  '),
+                      style: secondary, textAlign: TextAlign.center),
+                if (current != null && current != release.versionName)
+                  Text('Installed version $current',
+                      style: secondary, textAlign: TextAlign.center),
+                if (release.isMandatory) ...[
+                  const SizedBox(height: 16),
+                  const Text('Update College Buddy to continue using the app.',
+                      textAlign: TextAlign.center),
                 ],
-
-                // Update / downloading
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: _downloading ? null : _startDownload,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colorScheme.primary,
-                      foregroundColor: colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      disabledBackgroundColor:
-                          colorScheme.primary.withValues(alpha: 0.6),
-                    ),
-                    child: _downloading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text(
-                            'Update Now',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                if (_downloading) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                      progress == null
+                          ? '${_mb(_received)} downloaded'
+                          : '${(progress * 100).floor()}%  ·  ${_mb(_received)} of ${_mb(_total)}',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                      'Android will prompt you to install the update when the download is complete.',
+                      style: secondary,
+                      textAlign: TextAlign.center),
+                ] else ...[
+                  if (release.releaseNotes.isNotEmpty) ...[
+                    const Divider(height: 36),
+                    Text('Release highlights',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                    for (final note in release.releaseNotes.split('\n'))
+                      Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                    padding: const EdgeInsets.only(
+                                        top: 7, right: 12),
+                                    child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                            color: gold,
+                                            shape: BoxShape.circle),
+                                        child: const SizedBox.square(
+                                            dimension: 5))),
+                                Expanded(
+                                    child: Text(note,
+                                        style: theme.textTheme.bodyMedium)),
+                              ])),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 16),
+                    Semantics(
+                        liveRegion: true,
+                        child: Text(_error!,
+                            style: TextStyle(color: colors.error))),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: _startDownload,
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12))),
+                    child: Text(_error == null ? 'Update now' : 'Try again'),
                   ),
-                ),
+                  if (!release.isMandatory)
+                    TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Later')),
+                ],
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

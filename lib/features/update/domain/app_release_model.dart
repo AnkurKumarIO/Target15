@@ -11,6 +11,8 @@ class AppReleaseModel {
     required this.releaseNotes,
     required this.isMandatory,
     required this.publishedAt,
+    this.installedVersion,
+    this.sizeBytes,
   });
 
   /// Integer build number used for ordering. Parsed from the tag name.
@@ -29,7 +31,9 @@ class AppReleaseModel {
   /// Encoded in the release body as the line `mandatory: true`.
   final bool isMandatory;
 
-  final DateTime publishedAt;
+  final DateTime? publishedAt;
+  final String? installedVersion;
+  final int? sizeBytes;
 
   /// Parses a GitHub Releases API JSON object.
   ///
@@ -43,7 +47,8 @@ class AppReleaseModel {
   ///   "assets": [{ "name": "college-buddy-latest.apk", "browser_download_url": "..." }]
   /// }
   /// ```
-  factory AppReleaseModel.fromGitHub(Map<String, dynamic> json) {
+  factory AppReleaseModel.fromGitHub(Map<String, dynamic> json,
+      {String? installedVersion}) {
     final tag = (json['tag_name'] as String? ?? '').replaceFirst('v', '');
     final body = (json['body'] as String?) ?? '';
 
@@ -61,11 +66,13 @@ class AppReleaseModel {
     }
 
     // Parse APK URL from assets list
+    int? size;
     String apkUrl = '';
     final assets = json['assets'] as List<dynamic>? ?? [];
     for (final asset in assets) {
       final name = (asset['name'] as String? ?? '').toLowerCase();
       if (name.endsWith('.apk')) {
+        size = asset['size'] as int?;
         apkUrl = (asset['browser_download_url'] as String?) ?? '';
         break;
       }
@@ -74,10 +81,23 @@ class AppReleaseModel {
     // Check if release is marked mandatory in the release body
     final isMandatory = body.toLowerCase().contains('mandatory: true');
 
-    // Strip the mandatory marker from the displayed notes
+    // Only publish plain changelog bullets. Older releases contained
+    // build identifiers and Android installation instructions.
+    final technical = RegExp(
+      r'https?://|\.apk\b|\bcommit\b|\b[0-9a-f]{7,40}\b|mandatory:|[\x60]|\+\d+\b',
+      caseSensitive: false,
+    );
+    final emoji = RegExp(
+      r'[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]',
+      unicode: true,
+    );
     final notes = body
-        .replaceAll(RegExp(r'mandatory:\s*true', caseSensitive: false), '')
-        .trim();
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.startsWith('- ') && !technical.hasMatch(line))
+        .map((line) => line.substring(2).replaceAll(emoji, '').trim())
+        .where((line) => line.isNotEmpty)
+        .join('\n');
 
     return AppReleaseModel(
       versionCode: versionCode,
@@ -85,9 +105,10 @@ class AppReleaseModel {
       apkUrl: apkUrl,
       releaseNotes: notes,
       isMandatory: isMandatory,
-      publishedAt: DateTime.tryParse(
-              (json['published_at'] as String?) ?? '') ??
-          DateTime.now(),
+      installedVersion: installedVersion,
+      sizeBytes: size,
+      publishedAt:
+          DateTime.tryParse(json['published_at'] as String? ?? '')?.toLocal(),
     );
   }
 }

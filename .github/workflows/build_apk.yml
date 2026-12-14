@@ -115,18 +115,22 @@ jobs:
           TAG="${{ steps.version.outputs.TAG }}"
           VERSION="${{ steps.version.outputs.VERSION }}"
 
+          NAME="${VERSION%%+*}"
+          # Publish only the matching release section, without build metadata.
+          awk -v heading="## $NAME" '
+            /^## / { active = ($0 == heading); next }
+            active && /^- / { print }
+          ' CHANGELOG.md > release-notes.txt
+          if [ ! -s release-notes.txt ]; then
+            echo "A new version of College Buddy is available." > release-notes.txt
+          fi
+
           # Delete existing release + tag with the same name (re-push of same version)
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
 
           gh release create "$TAG" college-buddy-latest.apk \
-            --title "College Buddy $VERSION" \
-            --notes "Built from commit \`${{ github.sha }}\`.
-          Download \`college-buddy-latest.apk\` to install on Android.
-
-          **Install steps:**
-          1. Download the APK below.
-          2. Open it on your Android device.
-          3. Tap Install (allow unknown sources if prompted)." \
+            --title "College Buddy $NAME" \
+            --notes-file release-notes.txt \
             --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

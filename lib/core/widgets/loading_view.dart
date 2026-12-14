@@ -14,6 +14,7 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gold = logoGold(Theme.of(context).brightness == Brightness.dark);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -32,10 +33,8 @@ class LoadingView extends StatelessWidget {
                         semanticsLabel: message == null ? 'Loading' : null,
                         strokeWidth: 3,
                         strokeCap: StrokeCap.round,
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .withValues(alpha: 0.12),
+                        color: gold,
+                        backgroundColor: gold.withValues(alpha: 0.16),
                       ),
                     ),
                   ],
