@@ -1,4 +1,5 @@
 import 'package:college_buddy/features/posts/post_author.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,11 +16,13 @@ class GroupPostCard extends ConsumerWidget {
     required this.post,
     this.showAuthor = true,
     this.canDeleteAny = false,
+    this.allowDelete = true,
   });
 
   final GroupPostModel post;
   final bool showAuthor;
   final bool canDeleteAny;
+  final bool allowDelete;
 
   String _relativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -42,11 +45,14 @@ class GroupPostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canDelete = watchCanDelete(
-      ref, PostSource.group, post.authorId,
-      classId: canDeleteAny && post.groupType == GroupType.classGroup
-          ? post.classId : null,
-    );
+    final isStudentView = ref.watch(studentViewModeProvider);
+    final canDelete = allowDelete &&
+        !isStudentView &&
+        watchCanDelete(
+          ref, PostSource.group, post.authorId,
+          classId: canDeleteAny && post.groupType == GroupType.classGroup
+              ? post.classId : null,
+        );
     final color = groupTypeColor(post.groupType);
     final brightness = Theme.of(context).brightness;
     final cardColor = AppColors.adaptiveCard(brightness);

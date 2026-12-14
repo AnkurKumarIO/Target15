@@ -1,12 +1,23 @@
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/data/communities_repository.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
+import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/communities/presentation/screens/dept_notices_feed_screen.dart';
+import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_post_card.dart';
+import 'package:college_buddy/features/cr/data/cr_providers.dart';
+import 'package:college_buddy/features/cr/data/cr_repository.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
+import 'package:college_buddy/features/profile/data/profile_repository.dart';
+import 'package:college_buddy/features/profile/domain/department_model.dart';
+import 'package:college_buddy/features/profile/domain/profile_model.dart';
+import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/domain/dept_council_member_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/models/post_model.dart' show samplePosts;
@@ -204,4 +215,150 @@ void main() {
       expect(find.text('Post deleted.'), findsOneWidget);
     });
   }
+
+  testWidgets(
+      'Department notices hide delete option in Academics & Student View, and only allow delete in DR dashboard',
+      (tester) async {
+    const drUser = User(
+      id: 'dr-user-1',
+      appMetadata: <String, dynamic>{},
+      userMetadata: <String, dynamic>{'has_password': true},
+      aud: 'authenticated',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      email: 'dr@students.vnit.ac.in',
+    );
+    final deptPost = GroupPostModel(
+      id: 'gp-dept-1',
+      authorId: 'dr-user-1',
+      authorName: 'DR CSE',
+      groupType: GroupType.department,
+      departmentId: 'dept-cse',
+      title: 'HOD Meeting',
+      body: 'Dept seminar at 4 PM.',
+      createdAt: DateTime(2026, 12, 14, 11, 0),
+    );
+    final drRoles = UserRolesState(
+      roles: const [],
+      deptCouncilRoles: [
+        DeptCouncilMemberModel(
+          id: 'dcm-dr',
+          departmentId: 'dept-cse',
+          userId: 'dr-user-1',
+          post: 'dr',
+          canPost: true,
+          canPostDeptNotices: true,
+          canManageMembers: true,
+          createdAt: DateTime(2026, 12, 1),
+        ),
+      ],
+    );
+    const drProfile = ProfileModel(
+      id: 'dr-user-1',
+      email: 'dr@students.vnit.ac.in',
+      departmentId: 'dept-cse',
+      year: 3,
+      isOnboarded: true,
+      department: DepartmentModel(
+        id: 'dept-cse',
+        name: 'Computer Science and Engineering',
+        code: 'CSE',
+      ),
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(drUser),
+        currentProfileProvider.overrideWith(
+          (ref) => CurrentProfileNotifier(
+            _FakeProfileRepoForDeleteTest(drProfile),
+            drUser.id,
+            userEmail: drUser.email,
+            isDev: false,
+          ),
+        ),
+        crCohortProvider.overrideWith((ref) async => const CrCohortInfo()),
+        effectiveUserRolesProvider.overrideWithValue(AsyncData(drRoles)),
+        rawUserRolesProvider.overrideWithValue(AsyncData(drRoles)),
+        unreadNotificationsCountProvider.overrideWith((ref) => 0),
+        hasUnreadAcademicsClassProvider.overrideWith((ref) => false),
+        hasUnreadAcademicsDeptProvider.overrideWith((ref) => false),
+        hasUnreadAcademicsTnpProvider.overrideWith((ref) => false),
+        classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+        departmentPostsProvider.overrideWith((ref, id) => Stream.value([deptPost])),
+        tnpPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // 1. In AcademicsScreen -> Department tab (even with DR active OR Student View), no delete option
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: AcademicsScreen(initialTabIndex: 1)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('HOD Meeting'), findsOneWidget);
+    expect(find.byTooltip('Delete announcement'), findsNothing);
+
+    // Also open detail screen from Academics -> Department: no trash delete icon
+    await tester.tap(find.text('HOD Meeting'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Delete announcement'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Even in Student View, Academics -> Department hides delete option
+    container.read(studentViewModeProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Delete announcement'), findsNothing);
+
+    // 2. Inside DeptNoticesFeedScreen (non-DR dashboard), delete option is also hidden
+    container.read(studentViewModeProvider.notifier).state = false;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: DeptNoticesFeedScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('HOD Meeting'), findsOneWidget);
+    expect(find.byTooltip('Delete announcement'), findsNothing);
+
+    // 3. Inside DR Dashboard GroupFeed (default allowDelete: true, studentView = false), DR sees delete option
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: GroupFeed(
+              postsAsync: AsyncData([deptPost]),
+              canPost: true,
+              groupType: GroupType.department,
+              scopeId: 'dept-cse',
+              emptyTitle: 'No notices',
+              emptySubtitle: 'None',
+              emptyIcon: Icons.campaign_outlined,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Delete announcement'), findsOneWidget);
+  });
+}
+
+class _FakeProfileRepoForDeleteTest implements ProfileRepository {
+  _FakeProfileRepoForDeleteTest(this._profile);
+  final ProfileModel _profile;
+
+  @override
+  Future<ProfileModel?> getProfile(String userId) async => _profile;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

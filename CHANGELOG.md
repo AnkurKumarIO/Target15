@@ -1,5 +1,9 @@
 # College Buddy
 
+## 1.0.7
+- Clubs are listed in alphabetical order.
+- Department notices can now only be deleted from the DR Dashboard, not in Student View.
+
 ## 1.0.6
 - New posts show the author's name and verified posting role.
 - Authors with multiple eligible roles can choose which role to display before posting.

@@ -233,6 +233,7 @@ class _DepartmentTab extends ConsumerWidget {
     return GroupFeed(
       postsAsync: postsAsync,
       canPost: canPost,
+      allowDelete: false,
       groupType: GroupType.department,
       scopeId: departmentId,
       emptyTitle: 'No Department News',

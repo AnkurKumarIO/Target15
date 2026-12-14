@@ -22,6 +22,7 @@ class GroupFeed extends ConsumerWidget {
     this.headerWidget,
     this.readOnly = false,
     this.canDeleteAny = false,
+    this.allowDelete = true,
   });
 
   final AsyncValue<List<GroupPostModel>> postsAsync;
@@ -38,6 +39,7 @@ class GroupFeed extends ConsumerWidget {
   final Widget? headerWidget;
   final bool readOnly;
   final bool canDeleteAny;
+  final bool allowDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,7 +75,8 @@ class GroupFeed extends ConsumerWidget {
                       final post = posts[headerWidget != null ? index - 1 : index];
                       return GroupPostCard(
                         post: post,
-                        canDeleteAny: !readOnly && canDeleteAny,
+                        allowDelete: !readOnly && allowDelete,
+                        canDeleteAny: !readOnly && allowDelete && canDeleteAny,
                       );
                     },
                   ),
