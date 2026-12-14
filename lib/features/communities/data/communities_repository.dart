@@ -329,7 +329,7 @@ class CommunitiesRepository {
   // or deleted — no manual invalidate needed.
   //
   // Note: .stream() does not support joined columns (no profiles embed).
-  // author_name is omitted here; the UI falls back to 'Unknown' gracefully.
+  // Each post carries its own author_name and author_role snapshot.
 
   List<GroupPostModel> _mapUniquePosts(
     List<Map<String, dynamic>> rows, [

@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,8 +51,7 @@ class FeedCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(post.userName,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      PostAuthor(name: post.userName, role: 'Student'),
                       const SizedBox(height: 2),
                       Text(_relativeTime(post.createdAt),
                           style: Theme.of(context).textTheme.bodySmall),

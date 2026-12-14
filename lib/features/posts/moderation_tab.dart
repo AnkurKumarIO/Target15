@@ -25,11 +25,11 @@ final _posts =
   final (table, columns) = switch (page.source) {
     PostSource.campus => (
         'posts',
-        'title,body,kind,status,profiles!posts_author_id_fkey(full_name)'
+        'title,body,kind,status,author_name,author_role,profiles!posts_author_id_fkey(full_name)'
       ),
     PostSource.group => (
         'group_posts',
-        'title,body,group_type,profiles!group_posts_author_id_fkey(full_name)'
+        'title,body,group_type,author_name,author_role,profiles!group_posts_author_id_fkey(full_name)'
       ),
     PostSource.lostFound => (
         'lost_found_posts',
@@ -118,7 +118,8 @@ class _ModerationTabState extends ConsumerState<ModerationTab> {
                       DateTime.parse(row['created_at'] as String).toLocal();
                   final locale = MaterialLocalizations.of(context);
                   final details = [
-                    row['profiles']?['full_name'] ?? row['user_name'],
+                    row['author_name'] ?? row['profiles']?['full_name'] ?? row['user_name'],
+                    if (source == PostSource.lostFound) 'Student' else row['author_role'],
                     row['group_type'] ?? row['kind'] ?? row['type'],
                     row['status'],
                     locale.formatShortDate(date),

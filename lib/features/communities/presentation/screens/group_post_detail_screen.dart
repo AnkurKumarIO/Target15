@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +49,7 @@ class GroupPostDetailScreen extends ConsumerWidget {
         : groupTypeFullTitle(post.groupType);
     final author = (post.authorName != null && post.authorName!.trim().isNotEmpty)
         ? post.authorName!.trim()
-        : 'Class Representative';
+        : 'Name unavailable';
 
     return Scaffold(
       appBar: AppBar(
@@ -152,12 +153,8 @@ class GroupPostDetailScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            author,
-                            style: AppTextStyles.titleSmall.copyWith(
-                              color: textPrimary,
-                            ),
-                          ),
+                          PostAuthor(name: author, role: post.authorRole,
+                              scope: post.authorContext),
                           Text(
                             'Posted ${_formatPostedTimestamp(context, post.createdAt)}',
                             style: AppTextStyles.bodySmall.copyWith(

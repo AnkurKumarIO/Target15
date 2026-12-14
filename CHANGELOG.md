@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.6
+- New posts show the author's name and verified posting role.
+- Authors with multiple eligible roles can choose which role to display before posting.
+- CRs and ACRs can delete announcements from other representatives in their assigned class.
+
 ## 1.0.5
 - Class / Section selection is now optional during first-time signup onboarding.
 - Notifications support swipe-to-delete, multi-select delete, and clear all with Undo.

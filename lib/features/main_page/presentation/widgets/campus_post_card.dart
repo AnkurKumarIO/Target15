@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,7 +113,6 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final textMuted = AppColors.adaptiveTextMuted(brightness);
     final infoColor = AppColors.adaptiveInfo(brightness);
     final dangerColor = AppColors.adaptiveDanger(brightness);
     final statusColor = _statusColor(post.status, brightness);
@@ -147,6 +147,9 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  PostAuthor(name: post.authorName, role: post.authorRole,
+                      scope: post.authorContext ?? post.clubName, createdAt: post.createdAt),
+                  const SizedBox(height: 10),
                   // Tags row
                   Row(
                     children: [
@@ -166,20 +169,6 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           ),
                         ),
                       ),
-                      if (post.clubName != null) ...[
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            post.clubName!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
                       const Spacer(),
                       if (widget.showStatusBadge) ...[
                         Container(
@@ -384,17 +373,9 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
 
                   const SizedBox(height: 14),
 
-                  // Footer: Author & RSVP button
+                  // Footer actions
                   Row(
                     children: [
-                      if (post.authorName != null) ...[
-                        Icon(Icons.person_outline, size: 14, color: textMuted),
-                        const SizedBox(width: 4),
-                        Text(
-                          post.authorName!,
-                          style: TextStyle(fontSize: 11, color: textMuted),
-                        ),
-                      ],
                       const Spacer(),
 
                       // RSVP button for events

@@ -346,6 +346,7 @@ void main() {
 
     final created = container.read(devGroupPostsProvider);
     expect(created.length, 1);
+    expect(created.first.authorRole, 'CR');
     expect(created.first.title, 'Mid-Sem Timetable');
     expect(created.first.body, contains('Venue: LH-3'));
     expect(created.first.body, contains('09:30 AM'));
@@ -364,6 +365,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('VNIT Test Student'), findsOneWidget);
+    expect(find.text('CR'), findsOneWidget);
     expect(find.text('SCHEDULE'), findsOneWidget);
     expect(find.text('LH-3'), findsOneWidget);
     expect(find.text('09:30 AM'), findsOneWidget);

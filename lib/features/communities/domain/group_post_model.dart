@@ -43,6 +43,8 @@ class GroupPostModel {
     this.isApproved = false,
     required this.createdAt,
     this.authorName,
+    this.authorRole,
+    this.authorContext,
   });
 
   final String id;
@@ -59,6 +61,8 @@ class GroupPostModel {
   final bool isApproved;
   final DateTime createdAt;
   final String? authorName;
+  final String? authorRole;
+  final String? authorContext;
 
   factory GroupPostModel.fromJson(Map<String, dynamic> json) {
     return GroupPostModel(
@@ -78,15 +82,17 @@ class GroupPostModel {
       links: PostLink.parseList(json['links']),
       isApproved: (json['is_approved'] as bool?) ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
-      authorName: json['profiles'] != null
-          ? (json['profiles'] as Map<String, dynamic>)['full_name'] as String?
-          : null,
+      authorName: json['author_name'] as String? ??
+          (json['profiles'] as Map<String, dynamic>?)?['full_name'] as String?,
+      authorRole: json['author_role'] as String?,
+      authorContext: json['author_context'] as String?,
     );
   }
 
   Map<String, dynamic> toInsertJson() {
     return {
       'author_id': authorId,
+      if (authorRole != null) 'author_role': authorRole,
       'group_type': groupType.apiValue,
       if (clubId != null) 'club_id': clubId,
       if (classId != null) 'class_id': classId,

@@ -37,6 +37,7 @@ void main() {
         pendingApprovalsProvider.overrideWith((ref) => Stream.value([])),
       ],
     );
+    addTearDown(container.dispose);
     container.read(devModeProvider.notifier).loginAsDev();
     container.read(devRoleProvider.notifier).setRole(role);
 
@@ -94,6 +95,13 @@ void main() {
     await tester.tap(find.byTooltip('Post Notice or Event'));
     await tester.pumpAndSettle();
     expect(find.byType(CreatePostSheet), findsOneWidget);
+    expect(find.text('Post as'), findsOneWidget);
+    expect(find.text('Admin'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(CreatePostSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(CreatePostSheet), findsNothing);
+    // Flush Riverpod's deferred disposal after the sheet unmounts.
+    await tester.pump(Duration.zero);
   });
 
   testWidgets(

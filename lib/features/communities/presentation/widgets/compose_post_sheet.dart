@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -8,7 +9,6 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
-import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
@@ -44,6 +44,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   DateTime? _selectedDate;
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
+  String? _postingRole;
   bool _submitting = false;
 
   String? _formattedTimeRange(BuildContext context) {
@@ -167,6 +168,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
   Future<void> _submit() async {
     if (_submitting) return;
     if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
     final timeLabel = _formattedTimeRange(context);
     setState(() => _submitting = true);
     var closed = false;
@@ -206,17 +208,6 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
       final isDev = ref.read(devModeProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
-      String? devAuthorName;
-      if (isDev) {
-        final rolesState = ref.read(effectiveUserRolesProvider).value;
-        if (widget.groupType == GroupType.club && widget.scopeId != null) {
-          devAuthorName = (rolesState?.isClubHeadOf(widget.scopeId) ?? false)
-              ? 'Club Head (Dev)' : 'Core Member (Dev)';
-        } else {
-          devAuthorName = 'VNIT Test Student';
-        }
-      }
-
       final composedBody = PostScheduleFormatter.composeBody(
         bodyText: _bodyCtrl.text,
         category: _category,
@@ -248,7 +239,8 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         links: List<PostLink>.from(_links),
         isApproved: true, // club heads are trusted — posts go live immediately
         createdAt: DateTime.now(),
-        authorName: isDev ? devAuthorName : null,
+        authorName: isDev ? 'VNIT Test Student' : null,
+        authorRole: _postingRole,
       );
 
       if (isDev) {
@@ -348,6 +340,11 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 ),
               ),
               AppSpacing.gapH12,
+              PostAsField(
+                target: (channel: widget.groupType.apiValue, scope: widget.scopeId),
+                busy: _submitting,
+                onSaved: (role) => _postingRole = role,
+              ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(

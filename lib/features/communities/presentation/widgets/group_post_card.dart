@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,6 +73,11 @@ class GroupPostCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (showAuthor) ...[
+                    PostAuthor(name: post.authorName, role: post.authorRole,
+                        scope: post.authorContext),
+                    const SizedBox(height: 10),
+                  ],
                   // Header row
                   Row(
                     children: [
@@ -117,20 +123,7 @@ class GroupPostCard extends ConsumerWidget {
                         ),
                       ],
                       const SizedBox(width: 8),
-                      if (showAuthor && post.authorName != null) ...[
-                        Expanded(
-                          child: Text(
-                            post.authorName!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ] else
-                        const Spacer(),
+                      const Spacer(),
                       Text(
                         _relativeTime(post.createdAt),
                         style: TextStyle(

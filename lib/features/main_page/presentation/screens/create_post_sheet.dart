@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -35,6 +36,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   String? _selectedClubId;
   DateTime? _startsAt;
   DateTime? _endsAt;
+  String? _postingRole;
   bool _submitting = false;
 
   @override
@@ -153,6 +155,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
     setState(() => _submitting = true);
 
     try {
@@ -228,6 +231,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
         final newPost = CampusPostModel(
           id: isDev ? 'dev-post-${DateTime.now().microsecondsSinceEpoch}' : '',
           authorId: userId,
+          authorRole: _postingRole,
           authorName: isDev ? 'VNIT Test Student' : null,
           clubId: _selectedClubId,
           kind: _kind,
@@ -405,7 +409,10 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                                 ),
                               ),
                             ],
-                            onChanged: (val) => setState(() => _selectedClubId = val),
+                            onChanged: _submitting || const {'Club Head', 'Core Member', 'Club Member'}
+                                    .contains(widget.existingPost?.authorRole)
+                                ? null
+                                : (val) => setState(() => _selectedClubId = val),
                           ),
                         ),
                       ),
@@ -416,6 +423,12 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 orElse: () => const SizedBox.shrink(),
               ),
 
+              if (!isEditing)
+                PostAsField(
+                  target: (channel: 'campus', scope: _selectedClubId),
+                  busy: _submitting,
+                  onSaved: (role) => _postingRole = role,
+                ),
               // Title
               AppTextField(
                 controller: _titleCtrl,

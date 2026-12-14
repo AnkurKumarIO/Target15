@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
@@ -194,17 +195,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                               ),
                             ),
                           ),
-                          if (post.clubName != null) ...[
-                            const SizedBox(width: 10),
-                            Text(
-                              post.clubName!,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
                           const Spacer(),
                           if (post.version > 1)
                             Container(
@@ -226,6 +216,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       ),
                       const SizedBox(height: 16),
 
+                      PostAuthor(name: post.authorName, role: post.authorRole,
+                          scope: post.authorContext ?? post.clubName, createdAt: post.createdAt),
+                      const SizedBox(height: 10),
                       // Title
                       Text(
                         post.title,

@@ -154,6 +154,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final created = container.read(devGroupPostsProvider).single;
+    expect(created.authorRole, 'Sports Secretary');
     expect(created.groupType, GroupType.sports);
     expect(created.departmentId, 'dept-cse');
   });
@@ -161,6 +162,7 @@ void main() {
   testWidgets('TNP posts are saved under the selected department',
       (tester) async {
     final container = createSportsSecContainer();
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.tnpRep);
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
@@ -189,6 +191,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final created = container.read(devGroupPostsProvider).single;
+    expect(created.authorRole, 'T&P Representative');
     expect(created.groupType, GroupType.tnp);
     expect(created.departmentId, 'dept-cse');
   });

@@ -119,7 +119,8 @@ final _devPosts = [
     ],
     isApproved: true,
     createdAt: _ago(2),
-    authorName: 'VNIT Test Student (CR)',
+    authorName: 'VNIT Test Student',
+    authorRole: 'CR',
   ),
   GroupPostModel(
     id: 'p2',
@@ -134,7 +135,8 @@ final _devPosts = [
     ],
     isApproved: true,
     createdAt: _ago(18),
-    authorName: 'VNIT Test Student (CR)',
+    authorName: 'VNIT Test Student',
+    authorRole: 'CR',
   ),
   GroupPostModel(
     id: 'p3',
@@ -146,7 +148,8 @@ final _devPosts = [
         'CSE Department Annual Tech Fest registrations are now open. Visit the council booth in N-Block foyer.',
     isApproved: true,
     createdAt: _ago(5),
-    authorName: 'Student Council – CSE',
+    authorName: 'VNIT Test Student',
+    authorRole: 'DR',
   ),
   GroupPostModel(
     id: 'p4',
@@ -157,7 +160,8 @@ final _devPosts = [
         'Microsoft campus recruitment: pre-placement talk on 22 Oct at 10 AM, LT-1. Eligible: 7+ CGPA, No active backlogs.',
     isApproved: true,
     createdAt: _ago(1),
-    authorName: 'Training & Placement Cell',
+    authorName: 'VNIT Test Student',
+    authorRole: 'T&P Representative',
   ),
   GroupPostModel(
     id: 'p5',
@@ -169,7 +173,8 @@ final _devPosts = [
         'Resume writing workshop by alumni on 25 Oct, 2 PM, Seminar Hall. Register on the TNP portal.',
     isApproved: true,
     createdAt: _ago(28),
-    authorName: 'Training & Placement Cell',
+    authorName: 'VNIT Test Student',
+    authorRole: 'T&P Representative',
   ),
   GroupPostModel(
     id: 'p6',
@@ -181,7 +186,8 @@ final _devPosts = [
         'Trials for inter-department football championship on Sat 19 Oct, 6 AM at the main ground. Report in proper kit.',
     isApproved: true,
     createdAt: _ago(10),
-    authorName: 'Sports Secretary',
+    authorName: 'VNIT Test Student',
+    authorRole: 'Sports Secretary',
   ),
   GroupPostModel(
     id: 'p7',
@@ -193,7 +199,8 @@ final _devPosts = [
         'Congratulations to the selected players for Inter-NIT Badminton. Full list on the sports notice board.',
     isApproved: true,
     createdAt: _ago(36),
-    authorName: 'Sports Secretary',
+    authorName: 'VNIT Test Student',
+    authorRole: 'Sports Secretary',
   ),
   GroupPostModel(
     id: 'p8',
@@ -204,7 +211,8 @@ final _devPosts = [
         'Intra-batch cricket tournament starts 21 Oct. Register your team of 11 with the sports room by 20 Oct evening.',
     isApproved: true,
     createdAt: _ago(4),
-    authorName: 'Sports Secretary',
+    authorName: 'VNIT Test Student',
+    authorRole: 'Admin',
   ),
   GroupPostModel(
     id: 'p9',
@@ -220,6 +228,7 @@ final _devPosts = [
     isApproved: true,
     createdAt: _ago(6),
     authorName: 'Arjun Mehta',
+    authorRole: 'Club Head',
   ),
 ];
 

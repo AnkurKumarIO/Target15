@@ -67,6 +67,8 @@ class CampusPostModel {
     required this.id,
     required this.authorId,
     this.authorName,
+    this.authorRole,
+    this.authorContext,
     this.clubId,
     this.clubName,
     required this.kind,
@@ -90,6 +92,8 @@ class CampusPostModel {
   final String id;
   final String authorId;
   final String? authorName;
+  final String? authorRole;
+  final String? authorContext;
   final String? clubId;
   final String? clubName;
   final PostKind kind;
@@ -137,6 +141,8 @@ class CampusPostModel {
       id: id ?? this.id,
       authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
+      authorRole: authorRole,
+      authorContext: authorContext,
       clubId: clubId ?? this.clubId,
       clubName: clubName ?? this.clubName,
       kind: kind ?? this.kind,
@@ -179,7 +185,9 @@ class CampusPostModel {
     return CampusPostModel(
       id: json['id'] as String,
       authorId: json['author_id'] as String,
-      authorName: authorName,
+      authorName: json['author_name'] as String? ?? authorName,
+      authorRole: json['author_role'] as String?,
+      authorContext: json['author_context'] as String?,
       clubId: json['club_id'] as String?,
       clubName: clubName,
       kind: PostKind.fromString((json['kind'] as String?) ?? 'notice'),
@@ -206,6 +214,7 @@ class CampusPostModel {
   Map<String, dynamic> toInsertJson() {
     return {
       'author_id': authorId,
+      if (authorRole != null) 'author_role': authorRole,
       if (clubId != null) 'club_id': clubId,
       'kind': kind.apiValue,
       'title': title,
