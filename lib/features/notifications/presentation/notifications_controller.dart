@@ -14,6 +14,59 @@ final optimisticReadNotificationIdsProvider =
   return const <String>{};
 });
 
+/// Tracks notification IDs staged for deletion (pending Undo or DB removal)
+/// so they disappear immediately from the inbox, bell badge, and nav dots.
+final pendingDeletedNotificationIdsProvider = StateNotifierProvider<
+    NotificationDeletionNotifier, Set<String>>((ref) {
+  ref.watch(currentUserProvider);
+  return NotificationDeletionNotifier(ref);
+});
+
+class NotificationDeletionNotifier extends StateNotifier<Set<String>> {
+  NotificationDeletionNotifier(this._ref) : super(const <String>{});
+
+  final Ref _ref;
+
+  /// Temporarily hides [ids] while the Undo SnackBar is open.
+  void stage(Set<String> ids) {
+    if (!mounted || ids.isEmpty) return;
+    state = {...state, ...ids};
+  }
+
+  /// Restores [ids] when the user taps Undo.
+  void undo(Set<String> ids) {
+    if (!mounted || ids.isEmpty) return;
+    state = state.difference(ids);
+  }
+
+  /// Persists deletion for any IDs in [ids] that were not undone.
+  Future<bool> commit(Set<String> ids) async {
+    if (!mounted || ids.isEmpty) return true;
+    final stillPending = ids.intersection(state);
+    if (stillPending.isEmpty) return true;
+
+    final user = _ref.read(currentUserProvider);
+    if (user == null) {
+      state = state.difference(stillPending);
+      return true;
+    }
+
+    try {
+      await _ref
+          .read(notificationsActionsProvider)
+          .deleteIds(user.id, stillPending);
+      if (!mounted) return true;
+      _ref.invalidate(notificationsControllerProvider);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        state = state.difference(stillPending);
+      }
+      return false;
+    }
+  }
+}
+
 /// Tracks the currently visible bottom-navigation branch in [AppShell].
 /// 0=Clubs, 1=Academics, 2=Home, 3=Lost & Found, 4=Sports; null when rendered
 /// outside [AppShell].
@@ -36,13 +89,18 @@ final notificationsControllerProvider =
           rows.map((r) => NotificationModel.fromDatabaseJson(r)).toList());
 });
 
-/// All currently unread notifications (excluding optimistically cleared IDs).
+/// All currently unread notifications (excluding optimistically cleared or
+/// pending-deleted IDs).
 final unreadNotificationsProvider = Provider<List<NotificationModel>>((ref) {
   final state = ref.watch(notificationsControllerProvider);
   final optimisticIds = ref.watch(optimisticReadNotificationIdsProvider);
+  final pendingDeletedIds = ref.watch(pendingDeletedNotificationIdsProvider);
   return state.maybeWhen(
     data: (notifications) => notifications
-        .where((n) => !n.isRead && !optimisticIds.contains(n.id))
+        .where((n) =>
+            !n.isRead &&
+            !optimisticIds.contains(n.id) &&
+            !pendingDeletedIds.contains(n.id))
         .toList(),
     orElse: () => const <NotificationModel>[],
   );

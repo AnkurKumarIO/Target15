@@ -51,4 +51,14 @@ class NotificationsRepository {
         .eq('is_read', false)
         .lte('created_at', through.toUtc().toIso8601String());
   }
+
+  Future<void> deleteIds(String uid, Iterable<String> ids) async {
+    final idList = ids.toSet().toList();
+    if (idList.isEmpty) return;
+    await _supabase
+        .from('notifications')
+        .delete()
+        .eq('user_id', uid)
+        .inFilter('id', idList);
+  }
 }
