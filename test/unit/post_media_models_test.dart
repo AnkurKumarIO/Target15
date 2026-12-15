@@ -169,6 +169,39 @@ void main() {
         'created_at': '2026-10-20T10:00:00.000Z',
       });
       expect(parsed.audience, CampusPostAudience.departmentCouncil);
+
+      final drPost = CampusPostModel(
+        id: 'cp-dr-audience',
+        authorId: 'sc-1',
+        audience: CampusPostAudience.specificDr,
+        audienceTargetIds: const ['dr-user-1', 'adr-user-2'],
+        kind: PostKind.notice,
+        title: 'DR update',
+        body: 'Details inside',
+        createdAt: DateTime.utc(2026, 10, 20),
+      );
+      expect(drPost.toInsertJson()['audience_target_ids'],
+          ['dr-user-1', 'adr-user-2']);
+      expect(
+        drPost.copyWith(
+          audience: CampusPostAudience.everyone,
+          audienceTargetIds: const [],
+        ).audienceTargetIds,
+        isEmpty,
+      );
+      expect(
+        CampusPostModel.fromJson({
+          'id': 'cp-dr-audience',
+          'author_id': 'sc-1',
+          'audience': 'specific_dr',
+          'audience_target_ids': ['dr-user-1', 'adr-user-2'],
+          'kind': 'notice',
+          'title': 'DR update',
+          'body': 'Details inside',
+          'created_at': '2026-10-20T10:00:00.000Z',
+        }).audienceTargetIds,
+        ['dr-user-1', 'adr-user-2'],
+      );
       expect(
         CampusPostModel.fromJson({
           'id': 'cp-legacy',

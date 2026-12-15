@@ -36,6 +36,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   final List<PostLink> _links = [];
   String? _selectedClubId;
   late CampusPostAudience _audience;
+  Set<String> _audienceTargetIds = {};
   DateTime? _startsAt;
   DateTime? _endsAt;
   String? _postingRole;
@@ -61,6 +62,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     }
     _selectedClubId = p?.clubId;
     _audience = p?.audience ?? CampusPostAudience.everyone;
+    _audienceTargetIds = {...(p?.audienceTargetIds ?? const <String>[])};
     _startsAt = p?.startsAt ??
         (widget.existingPost == null
             ? DateTime.now().add(const Duration(days: 1))
@@ -178,6 +180,27 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
+    final selectedPostingRole = widget.existingPost?.authorRole ?? _postingRole;
+    final isCouncilMember =
+        ref.read(effectiveUserRolesProvider).value?.isCouncilMember ?? false;
+    if (_audience != CampusPostAudience.everyone &&
+        (!isCouncilMember || selectedPostingRole != 'Council Member')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Select Council Member under Post as to target an audience.'),
+        ),
+      );
+      return;
+    }
+    if (_audience == CampusPostAudience.specificDr &&
+        _audienceTargetIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Select at least one DR/ADR to receive this post.')),
+      );
+      return;
+    }
     setState(() => _submitting = true);
 
     try {
@@ -232,6 +255,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           kind: _kind,
           clubId: _selectedClubId,
           audience: _audience,
+          audienceTargetIds: _audience == CampusPostAudience.specificDr
+              ? _audienceTargetIds.toList()
+              : const [],
           venue: _venueCtrl.text.trim().isEmpty ? null : _venueCtrl.text.trim(),
           startsAt: _startsAt,
           endsAt: _endsAt,
@@ -261,6 +287,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           authorName: isDev ? 'VNIT Test Student' : null,
           clubId: _selectedClubId,
           audience: _audience,
+          audienceTargetIds: _audience == CampusPostAudience.specificDr
+              ? _audienceTargetIds.toList()
+              : const [],
           kind: _kind,
           title: _titleCtrl.text.trim(),
           body: _bodyCtrl.text.trim(),
@@ -323,8 +352,21 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     final clubsAsync = ref.watch(clubsListProvider);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final isEditing = widget.existingPost != null;
-    final canSelectAudience =
+    final postingTarget = (channel: 'campus', scope: _selectedClubId);
+    final postingRoles =
+        ref.watch(postingRolesProvider(postingTarget)).valueOrNull ??
+            const <String>[];
+    final selectedPostingRole = isEditing
+        ? widget.existingPost?.authorRole
+        : _postingRole != null && postingRoles.contains(_postingRole)
+            ? _postingRole
+            : postingRoles.isEmpty
+                ? null
+                : postingRoles.first;
+    final isCouncilMember =
         ref.watch(effectiveUserRolesProvider).value?.isCouncilMember ?? false;
+    final canSelectAudience =
+        isCouncilMember && selectedPostingRole == 'Council Member';
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -416,16 +458,6 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               ),
               const SizedBox(height: 16),
 
-              if (canSelectAudience) ...[
-                _AudienceField(
-                  audience: _audience,
-                  onChanged: _submitting
-                      ? null
-                      : (value) => setState(() => _audience = value),
-                ),
-                const SizedBox(height: 16),
-              ],
-
               // Club selector (optional)
               clubsAsync.maybeWhen(
                 data: (clubs) {
@@ -488,10 +520,42 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
               if (!isEditing)
                 PostAsField(
-                  target: (channel: 'campus', scope: _selectedClubId),
+                  target: postingTarget,
                   busy: _submitting,
                   onSaved: (role) => _postingRole = role,
+                  onSelectionChanged: (role) => setState(() {
+                    _postingRole = role;
+                    if (role != 'Council Member') {
+                      _audience = CampusPostAudience.everyone;
+                      _audienceTargetIds = {};
+                    }
+                  }),
                 ),
+              if (canSelectAudience) ...[
+                _AudienceField(
+                  audience: _audience,
+                  onChanged: _submitting
+                      ? null
+                      : (value) => setState(() {
+                            _audience = value;
+                            if (value != CampusPostAudience.specificDr) {
+                              _audienceTargetIds = {};
+                            }
+                          }),
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (canSelectAudience &&
+                  _audience == CampusPostAudience.specificDr) ...[
+                _AudienceTargetField(
+                  selectedUserIds: _audienceTargetIds,
+                  onChanged: _submitting
+                      ? null
+                      : (userIds) =>
+                          setState(() => _audienceTargetIds = userIds),
+                ),
+                const SizedBox(height: 16),
+              ],
               // Title
               AppTextField(
                 controller: _titleCtrl,
@@ -687,6 +751,7 @@ class _AudienceField extends StatelessWidget {
     IconData iconFor(CampusPostAudience option) => switch (option) {
           CampusPostAudience.everyone => Icons.groups_outlined,
           CampusPostAudience.departmentCouncil => Icons.badge_outlined,
+          CampusPostAudience.specificDr => Icons.person_search_outlined,
           _ => Icons.school_outlined,
         };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -750,5 +815,88 @@ class _AudienceField extends StatelessWidget {
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
     ]);
+  }
+}
+
+class _AudienceTargetField extends ConsumerWidget {
+  const _AudienceTargetField({
+    required this.selectedUserIds,
+    required this.onChanged,
+  });
+
+  final Set<String> selectedUserIds;
+  final ValueChanged<Set<String>>? onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final targetsAsync = ref.watch(campusPostAudienceTargetsProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Select one or more DR/ADRs',
+            style: theme.textTheme.labelMedium
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        targetsAsync.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (error, stackTrace) => Row(
+            children: [
+              const Expanded(child: Text('Could not load DR/ADR members.')),
+              TextButton(
+                onPressed: () =>
+                    ref.invalidate(campusPostAudienceTargetsProvider),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+          data: (targets) {
+            if (targets.isEmpty) {
+              return const Text('No DR/ADR members are currently assigned.');
+            }
+            return Column(
+              children: [
+                for (final target in targets)
+                  Material(
+                    color: Colors.transparent,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: selectedUserIds.contains(target.userId),
+                      title: Text(
+                        target.displayName,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onChanged: onChanged == null
+                          ? null
+                          : (selected) {
+                              final updated = {...selectedUserIds};
+                              if (selected == true) {
+                                updated.add(target.userId);
+                              } else {
+                                updated.remove(target.userId);
+                              }
+                              onChanged!(updated);
+                            },
+                    ),
+                  ),
+                if (selectedUserIds.isEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Select at least one DR/ADR.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
   }
 }

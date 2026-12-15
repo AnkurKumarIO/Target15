@@ -116,6 +116,7 @@ void main() {
     final post = CampusPostModel(
         id: 'existing',
         authorId: 'council',
+        authorRole: 'Council Member',
         kind: PostKind.notice,
         title: 'Year meeting',
         body: 'Room 4',
@@ -155,6 +156,18 @@ void main() {
       final field = find.byType(DropdownButtonFormField<CampusPostAudience>);
       expect(tester.state<FormFieldState<CampusPostAudience>>(field).value,
           CampusPostAudience.everyone);
+      final postingAs = find.byType(DropdownButtonFormField<String>);
+      await tester.tap(postingAs);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Student').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Audience'), findsNothing);
+      await tester.tap(postingAs);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Council Member').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Audience'), findsOneWidget);
+
       await tester.tap(field);
       await tester.pumpAndSettle();
       for (final option in CampusPostAudience.values.skip(1)) {
@@ -165,6 +178,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.state<FormFieldState<CampusPostAudience>>(field).value,
           CampusPostAudience.departmentCouncil);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.text(CampusPostAudience.specificDr.displayName).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Select one or more DR/ADRs'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNWidgets(2));
+      final recipients = find.byType(CheckboxListTile);
+      await tester.tap(recipients.first);
+      await tester.pumpAndSettle();
+      await tester.tap(recipients.last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(recipients.first).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(recipients.last).value, isTrue);
       expect(tester.takeException(), isNull);
     });
   }

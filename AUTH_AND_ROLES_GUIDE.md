@@ -90,7 +90,7 @@ Position holders use the role shortcuts in the app bar to open their dashboard o
 - DR, CR, Council, and other dashboard screens provide their own Student shortcut.
 - Switching views is local only — it does not change authentication or server-side roles.
 - Plain students do not see role shortcuts.
-- Student Council members can choose one audience for each campus post: everyone, first-, second-, or third-year students across all departments, or DR/ADR members across all departments. The selected audience is enforced by database access rules.
+- In the campus post composer, audience targeting is available only when an SC member selects **Council Member** under **Post as**. They can choose a campus-wide audience, one or more specific DRs/ADRs, all DRs/ADRs, or students in year 1, 2, or 3 across departments. Database access rules enforce the selected audience, and targeted DR/ADR posts stop being visible if a recipient loses that role.
 
 ---
 

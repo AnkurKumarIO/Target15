@@ -192,6 +192,23 @@ final isCouncilMemberProvider = Provider<bool>((ref) {
   return rolesState?.isCouncilMember ?? false;
 });
 
+final campusPostAudienceTargetsProvider =
+    FutureProvider<List<CampusPostAudienceTarget>>((ref) async {
+  if (ref.watch(devModeProvider)) {
+    return const [
+      CampusPostAudienceTarget(
+        userId: 'dev-dr-cse',
+        displayName: 'Demo DR · CSE (DR)',
+      ),
+      CampusPostAudienceTarget(
+        userId: 'dev-adr-ece',
+        displayName: 'Demo ADR · ECE (ADR)',
+      ),
+    ];
+  }
+  return ref.watch(campusFeedRepositoryProvider).getDrAudienceTargets();
+});
+
 /// True if the current user is a trusted poster on the campus feed
 /// (SC only — posts auto-approved, can access approvals panel).
 /// DR/ADR are NOT trusted campus posters; they govern their own dept channels.

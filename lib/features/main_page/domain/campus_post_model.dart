@@ -67,7 +67,8 @@ enum CampusPostAudience {
   firstYear,
   secondYear,
   thirdYear,
-  departmentCouncil;
+  departmentCouncil,
+  specificDr;
 
   String get apiValue {
     switch (this) {
@@ -81,21 +82,25 @@ enum CampusPostAudience {
         return 'year_3';
       case CampusPostAudience.departmentCouncil:
         return 'department_council';
+      case CampusPostAudience.specificDr:
+        return 'specific_dr';
     }
   }
 
   String get displayName {
     switch (this) {
       case CampusPostAudience.everyone:
-        return 'Everyone (all departments)';
+        return 'Campus-wide (everyone)';
       case CampusPostAudience.firstYear:
-        return 'First year (all departments)';
+        return 'Council to Year 1';
       case CampusPostAudience.secondYear:
-        return 'Second year (all departments)';
+        return 'Council to Year 2';
       case CampusPostAudience.thirdYear:
-        return 'Third year (all departments)';
+        return 'Council to Year 3';
       case CampusPostAudience.departmentCouncil:
-        return 'Department Council (DR/ADR, all departments)';
+        return 'Council to all DRs and ADRs';
+      case CampusPostAudience.specificDr:
+        return 'Council to selected DRs/ADRs';
     }
   }
 
@@ -109,6 +114,8 @@ enum CampusPostAudience {
         return CampusPostAudience.thirdYear;
       case 'department_council':
         return CampusPostAudience.departmentCouncil;
+      case 'specific_dr':
+        return CampusPostAudience.specificDr;
       case 'everyone':
       default:
         return CampusPostAudience.everyone;
@@ -126,6 +133,7 @@ class CampusPostModel {
     this.clubId,
     this.clubName,
     this.audience = CampusPostAudience.everyone,
+    this.audienceTargetIds = const [],
     required this.kind,
     required this.title,
     required this.body,
@@ -152,6 +160,7 @@ class CampusPostModel {
   final String? clubId;
   final String? clubName;
   final CampusPostAudience audience;
+  final List<String> audienceTargetIds;
   final PostKind kind;
   final String title;
   final String body;
@@ -176,6 +185,7 @@ class CampusPostModel {
     String? clubId,
     String? clubName,
     CampusPostAudience? audience,
+    List<String>? audienceTargetIds,
     PostKind? kind,
     String? title,
     String? body,
@@ -203,6 +213,7 @@ class CampusPostModel {
       clubId: clubId ?? this.clubId,
       clubName: clubName ?? this.clubName,
       audience: audience ?? this.audience,
+      audienceTargetIds: audienceTargetIds ?? this.audienceTargetIds,
       kind: kind ?? this.kind,
       title: title ?? this.title,
       body: body ?? this.body,
@@ -251,6 +262,9 @@ class CampusPostModel {
       clubId: json['club_id'] as String?,
       clubName: clubName,
       audience: CampusPostAudience.fromString(json['audience'] as String?),
+      audienceTargetIds:
+          (json['audience_target_ids'] as List<dynamic>? ?? const [])
+              .cast<String>(),
       kind: PostKind.fromString((json['kind'] as String?) ?? 'notice'),
       title: (json['title'] as String?) ?? '',
       body: (json['body'] as String?) ?? '',
@@ -282,6 +296,7 @@ class CampusPostModel {
       if (authorRole != null) 'author_role': authorRole,
       if (clubId != null) 'club_id': clubId,
       'audience': audience.apiValue,
+      'audience_target_ids': audienceTargetIds,
       'kind': kind.apiValue,
       'title': title,
       'body': body,
@@ -301,6 +316,7 @@ class CampusPostModel {
     return {
       if (clubId != null) 'club_id': clubId,
       'audience': audience.apiValue,
+      'audience_target_ids': audienceTargetIds,
       'kind': kind.apiValue,
       'title': title,
       'body': body,
@@ -315,4 +331,14 @@ class CampusPostModel {
       'approved_by': approvedBy,
     };
   }
+}
+
+class CampusPostAudienceTarget {
+  const CampusPostAudienceTarget({
+    required this.userId,
+    required this.displayName,
+  });
+
+  final String userId;
+  final String displayName;
 }

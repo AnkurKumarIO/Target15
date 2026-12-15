@@ -49,9 +49,11 @@ class PostAsField extends ConsumerWidget {
       {super.key,
       required this.target,
       required this.onSaved,
+      this.onSelectionChanged,
       required this.busy});
   final PostingTarget target;
   final ValueChanged<String?> onSaved;
+  final ValueChanged<String?>? onSelectionChanged;
   final bool busy;
 
   @override
@@ -90,7 +92,11 @@ class PostAsField extends ConsumerWidget {
                         value: label,
                         child: Text(label, overflow: TextOverflow.ellipsis))
                 ],
-                onChanged: busy ? null : (_) {},
+                onChanged: busy
+                    ? null
+                    : (role) {
+                        if (role != null) onSelectionChanged?.call(role);
+                      },
                 onSaved: onSaved,
               ));
   }
