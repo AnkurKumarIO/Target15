@@ -1,6 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
-import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -11,23 +10,36 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
-import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_repository.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 
-Future<void> showCampusPostComposer(BuildContext context) =>
+Future<void> showCampusPostComposer(
+  BuildContext context, {
+  bool requireApproval = false,
+  String? defaultAuthorRole,
+}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const CreatePostSheet(),
+      builder: (_) => CreatePostSheet(
+        requireApproval: requireApproval,
+        defaultAuthorRole: defaultAuthorRole,
+      ),
     );
 
 class CreatePostSheet extends ConsumerStatefulWidget {
-  const CreatePostSheet({super.key, this.existingPost});
+  const CreatePostSheet({
+    super.key,
+    this.existingPost,
+    this.requireApproval = false,
+    this.defaultAuthorRole,
+  });
   final CampusPostModel? existingPost;
+  final bool requireApproval;
+  final String? defaultAuthorRole;
 
   @override
   ConsumerState<CreatePostSheet> createState() => _CreatePostSheetState();
@@ -43,12 +55,10 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   final List<PendingImageItem> _posterImages = [];
   final List<PendingAttachmentItem> _attachments = [];
   final List<PostLink> _links = [];
-  String? _selectedClubId;
   late CampusPostAudience _audience;
   Set<String> _audienceTargetIds = {};
   DateTime? _startsAt;
   DateTime? _endsAt;
-  String? _postingRole;
   bool _submitting = false;
 
   @override
@@ -69,7 +79,6 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       }
       _links.addAll(p.links);
     }
-    _selectedClubId = p?.clubId;
     _audience = p?.audience ?? CampusPostAudience.everyone;
     _audienceTargetIds = {...(p?.audienceTargetIds ?? const <String>[])};
     _startsAt = p?.startsAt ??
@@ -193,19 +202,13 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
-    final selectedPostingRole = widget.existingPost?.authorRole ?? _postingRole;
     final isCouncilMember =
         ref.read(effectiveUserRolesProvider).asData?.value.isCouncilMember ??
             false;
     if (_audience != CampusPostAudience.everyone &&
-        (!isCouncilMember || selectedPostingRole != 'Council Member')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Select Council Member under Post as to target an audience.'),
-        ),
-      );
-      return;
+        (!isCouncilMember || widget.requireApproval)) {
+      _audience = CampusPostAudience.everyone;
+      _audienceTargetIds = {};
     }
     if (_audience == CampusPostAudience.specificDr &&
         _audienceTargetIds.isEmpty) {
@@ -255,8 +258,11 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       final repo = ref.read(campusFeedRepositoryProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
-      // Only Council members publish directly.
-      final isTrusted = ref.read(isTrustedCampusPosterProvider);
+      // Only Council members publish directly unless submission explicitly
+      // routes through SC approval (e.g. DR -> Main Feed requests).
+      final isTrusted = widget.requireApproval
+          ? false
+          : ref.read(isTrustedCampusPosterProvider);
 
       if (widget.existingPost != null) {
         // Edit existing post
@@ -265,7 +271,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           title: _titleCtrl.text.trim(),
           body: _bodyCtrl.text.trim(),
           kind: _kind,
-          clubId: _selectedClubId,
+          clubId: widget.existingPost!.clubId,
           audience: _audience,
           audienceTargetIds: _audience == CampusPostAudience.specificDr
               ? _audienceTargetIds.toList()
@@ -292,12 +298,14 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
         // Create new post
         final initialStatus =
             isTrusted ? PostStatus.approved : PostStatus.pending;
+        final resolvedAuthorRole = widget.defaultAuthorRole ??
+            (isDev ? _devAuthorRole(ref.read(devRoleProvider)) : null);
         final newPost = CampusPostModel(
           id: isDev ? 'dev-post-${DateTime.now().microsecondsSinceEpoch}' : '',
           authorId: userId,
-          authorRole: _postingRole,
+          authorRole: resolvedAuthorRole,
           authorName: isDev ? 'VNIT Test Student' : null,
-          clubId: _selectedClubId,
+          clubId: null,
           audience: _audience,
           audienceTargetIds: _audience == CampusPostAudience.specificDr
               ? _audienceTargetIds.toList()
@@ -362,27 +370,25 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     }
   }
 
+  String _devAuthorRole(DevPreviewRole preview) => switch (preview) {
+        DevPreviewRole.cr => 'CR',
+        DevPreviewRole.dr => 'DR',
+        DevPreviewRole.adr => 'ADR',
+        DevPreviewRole.techSecretary => 'Department · Technical Secretary',
+        DevPreviewRole.tnpRep => 'T&P Representative',
+        DevPreviewRole.sportsSecretary => 'Sports Secretary',
+        DevPreviewRole.councilMember => 'Council Member',
+        _ => preview.label,
+      };
+
   @override
   Widget build(BuildContext context) {
-    final clubsAsync = ref.watch(clubsListProvider);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final isEditing = widget.existingPost != null;
-    final postingTarget = (channel: 'campus', scope: _selectedClubId);
-    final postingRoles =
-        ref.watch(postingRolesProvider(postingTarget)).valueOrNull ??
-            const <String>[];
-    final selectedPostingRole = isEditing
-        ? widget.existingPost?.authorRole
-        : _postingRole != null && postingRoles.contains(_postingRole)
-            ? _postingRole
-            : postingRoles.isEmpty
-                ? null
-                : postingRoles.first;
     final isCouncilMember =
         ref.watch(effectiveUserRolesProvider).asData?.value.isCouncilMember ??
             false;
-    final canSelectAudience =
-        isCouncilMember && selectedPostingRole == 'Council Member';
+    final canSelectAudience = !widget.requireApproval && isCouncilMember;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -420,6 +426,13 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               ),
 
               SectionTitle(isEditing ? 'Edit Post' : 'Create Campus Post'),
+              if (widget.requireApproval && !isEditing) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Your request goes to Student Council and publishes to the main feed after approval.',
+                  style: TextStyle(fontSize: 12, color: textSecondary),
+                ),
+              ],
               const SizedBox(height: 16),
 
               // Kind Selector
@@ -474,79 +487,6 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               ),
               const SizedBox(height: 16),
 
-              // Club selector (optional)
-              clubsAsync.maybeWhen(
-                data: (clubs) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Posting On Behalf Of (Optional)',
-                          style: TextStyle(fontSize: 12, color: textSecondary)),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: surfaceVariant,
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
-                          border: Border.all(color: borderColor),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String?>(
-                            value: _selectedClubId,
-                            isExpanded: true,
-                            dropdownColor: colorScheme.surface,
-                            hint: Text('Individual / General Notice',
-                                style: TextStyle(
-                                    color: textSecondary, fontSize: 13)),
-                            items: [
-                              DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text('General Notice (No Club)',
-                                    style: TextStyle(
-                                        color: textPrimary, fontSize: 13)),
-                              ),
-                              ...clubs.map(
-                                (c) => DropdownMenuItem<String?>(
-                                  value: c.id,
-                                  child: Text(c.name,
-                                      style: TextStyle(
-                                          color: textPrimary, fontSize: 13)),
-                                ),
-                              ),
-                            ],
-                            onChanged: _submitting ||
-                                    const {
-                                      'Club Head',
-                                      'Core Member',
-                                      'Club Member'
-                                    }.contains(widget.existingPost?.authorRole)
-                                ? null
-                                : (val) =>
-                                    setState(() => _selectedClubId = val),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  );
-                },
-                orElse: () => const SizedBox.shrink(),
-              ),
-
-              if (!isEditing)
-                PostAsField(
-                  target: postingTarget,
-                  busy: _submitting,
-                  onSaved: (role) => _postingRole = role,
-                  onSelectionChanged: (role) => setState(() {
-                    _postingRole = role;
-                    if (role != 'Council Member') {
-                      _audience = CampusPostAudience.everyone;
-                      _audienceTargetIds = {};
-                    }
-                  }),
-                ),
               if (canSelectAudience) ...[
                 _AudienceField(
                   audience: _audience,

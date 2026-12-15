@@ -102,8 +102,8 @@ void main() {
     await tester.tap(find.byTooltip('Post Notice or Event'));
     await tester.pumpAndSettle();
     expect(find.byType(CreatePostSheet), findsOneWidget);
-    expect(find.text('Post as'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Post as'), findsNothing);
+    expect(find.text('Posting On Behalf Of (Optional)'), findsNothing);
     Navigator.of(tester.element(find.byType(CreatePostSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.byType(CreatePostSheet), findsNothing);
@@ -156,17 +156,7 @@ void main() {
       final field = find.byType(DropdownButtonFormField<CampusPostAudience>);
       expect(tester.state<FormFieldState<CampusPostAudience>>(field).value,
           CampusPostAudience.everyone);
-      final postingAs = find.byType(DropdownButtonFormField<String>);
-      await tester.tap(postingAs);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Student').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Audience'), findsNothing);
-      await tester.tap(postingAs);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Council Member').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Audience'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
 
       await tester.tap(field);
       await tester.pumpAndSettle();

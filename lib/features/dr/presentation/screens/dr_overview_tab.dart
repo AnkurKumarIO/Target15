@@ -9,6 +9,7 @@ import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
+import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 import '../../data/dr_providers.dart';
 import '../../data/dr_repository.dart';
 
@@ -117,22 +118,22 @@ class DrOverviewTab extends ConsumerWidget {
           ),
           AppSpacing.gapH16,
 
-          // Primary CTA: Post Department Notice
+          // Primary CTAs: Main Feed Request (via SC approval) & Department Notice
           if (scope.canPost) ...[
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15)),
-                  backgroundColor: brightness == Brightness.dark
-                      ? AppColors.gold
-                      : AppColors.primary,
-                  foregroundColor: brightness == Brightness.dark
-                      ? AppColors.backgroundDark
-                      : Colors.white),
-              label: const Text('Post department notice',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              icon: const Icon(Icons.add_circle_outline, size: 18),
+            _DrActionButton(
+              label: 'Post in main feed',
+              onPressed: () {
+                if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+                showCampusPostComposer(
+                  context,
+                  requireApproval: true,
+                  defaultAuthorRole: scope.post.toUpperCase(),
+                );
+              },
+            ),
+            AppSpacing.gapH12,
+            _DrActionButton(
+              label: 'Post department notice',
               onPressed: () {
                 if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
                 showModalBottomSheet<void>(
@@ -236,5 +237,34 @@ class _AdoptionBanner extends StatelessWidget {
                             style: AppTextStyles.displayMedium))))
           ]))
     ]));
+  }
+}
+
+class _DrActionButton extends StatelessWidget {
+  const _DrActionButton({
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(54),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        backgroundColor:
+            brightness == Brightness.dark ? AppColors.gold : AppColors.primary,
+        foregroundColor: brightness == Brightness.dark
+            ? AppColors.backgroundDark
+            : Colors.white,
+      ),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      icon: const Icon(Icons.add_circle_outline, size: 18),
+      onPressed: onPressed,
+    );
   }
 }
