@@ -95,8 +95,9 @@ class _ClassScheduleState extends State<ClassSchedule>
           CampusBanner(
               child: Column(children: [
             Row(children: [
-              const Icon(Icons.calendar_month_outlined,
-                  color: AppColors.gold, size: 18),
+              Icon(Icons.calendar_month_outlined,
+                  color: AppColors.bannerGold(Theme.of(context).brightness),
+                  size: 18),
               const SizedBox(width: 8),
               Expanded(
                   child: InkWell(
@@ -133,7 +134,8 @@ class _ClassScheduleState extends State<ClassSchedule>
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
                                   color: active
-                                      ? AppColors.gold
+                                      ? AppColors.bannerGold(
+                                          Theme.of(context).brightness)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(15)),
                               child: DefaultTextStyle.merge(
@@ -162,7 +164,9 @@ class _ClassScheduleState extends State<ClassSchedule>
                                                 ? Colors.transparent
                                                 : active
                                                     ? AppColors.primary
-                                                    : AppColors.gold))
+                                                    : AppColors.bannerGold(
+                                                        Theme.of(context)
+                                                            .brightness)))
                                   ])))));
                 }))
             ])

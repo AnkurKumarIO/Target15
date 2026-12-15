@@ -11,7 +11,7 @@ void main() {
   for (final admin in [false, true]) {
     testWidgets('Overview routes to the right dashboard tab (admin=$admin)',
         (tester) async {
-      final tabs = TabController(length: 4, vsync: tester);
+      final tabs = TabController(length: 5, vsync: tester);
       addTearDown(tabs.dispose);
       final controller = admin ? null : tabs;
       await tester.pumpWidget(ProviderScope(
@@ -27,7 +27,7 @@ void main() {
           child: MaterialApp(
               theme: admin ? AppTheme.darkTheme : AppTheme.lightTheme,
               home: DefaultTabController(
-                  length: 4,
+                  length: 5,
                   child: Scaffold(
                       appBar: AppBar(
                           bottom: CampusTabs(
@@ -35,12 +35,14 @@ void main() {
                               controller: controller,
                               tabs: const [
                             Text('Overview'),
+                            Text('Main Feed'),
                             Text('Approvals'),
                             Text('Departments'),
                             Text('Clubs')
                           ])),
                       body: TabBarView(controller: controller, children: [
                         CouncilOverviewTab(onSwitchTab: controller?.animateTo),
+                        const Text('Published posts'),
                         const Text('Review queue'),
                         const Text('Department directory'),
                         const Text('Club directory')

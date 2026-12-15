@@ -43,7 +43,8 @@ class CouncilClubsTab extends ConsumerWidget {
                           icon: const Icon(Icons.add, size: 16),
                           label: const Text('New Club'),
                           style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.gold,
+                              backgroundColor: AppColors.bannerGold(
+                                  Theme.of(context).brightness),
                               foregroundColor: AppColors.primary,
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12))))),

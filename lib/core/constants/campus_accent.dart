@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
-/// Dark ink on pale badges, bright ink on midnight cards.
+/// Dark ink on pale badges, bright ink on charcoal cards.
 enum CampusAccent {
   academic(Color(0xff225886), Color(0xff90caff)),
   placement(Color(0xff146346), Color(0xff72dba6)),

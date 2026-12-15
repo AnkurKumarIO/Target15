@@ -1,5 +1,12 @@
 # College Buddy
 
+## 1.0.14
+- Added a Main Feed tab to Student Council and Admin dashboards for creating campus posts and deleting published posts.
+- Added Instagram links to club pages. Club heads can edit their club’s link.
+- Introduced Obsidian Gold dark mode with charcoal cards, champagne gold accents and warmer dashboard banners.
+- Updated the dark mode logo on the Android launch screen, opening animation, app header and loading screens.
+- Preserved the Heritage Gold light theme and colour-coded role badges.
+
 ## 1.0.13
 - Student Council members can send announcements to selected DRs and ADRs or to all department representatives.
 - DRs and ADRs can read these posts in **Council Messages** on their dashboard. Bell notifications and enabled phone alerts open the relevant post.

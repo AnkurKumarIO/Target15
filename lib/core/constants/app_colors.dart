@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 /// Adaptive color palette for College Buddy light and dark themes.
 abstract final class AppColors {
   // Legacy dark-mode palette constants (kept for backwards compatibility)
-  static const Color background = Color(0xFF071426);
-  static const Color surface = Color(0xFF10243C);
-  static const Color card = Color(0xFF10243C);
-  static const Color border = Color(0xFF243C57);
+  static const Color background = backgroundDark;
+  static const Color surface = surfaceDark;
+  static const Color card = surfaceElevatedDark;
+  static const Color border = borderDark;
   static const Color white = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA5B6CC);
-  static const Color textTertiary = Color(0xFF8FA6C1);
+  static const Color textSecondary = textSecondaryDark;
+  static const Color textTertiary = textMutedDark;
   static const Color accent = Color(0xFFFFFFFF);
   static const Color danger = Color(0xFFE05C5C);
   static const Color success = Color(0xFF16A34A);
@@ -18,14 +18,20 @@ abstract final class AppColors {
   static const Color warning = Color(0xFFD97706);
 
   // Antique gold matches the light logo. Use bronze for text on ivory
-  // and the brighter gold for details on charcoal or midnight surfaces.
+  // and the brighter gold for details on charcoal surfaces.
   static const antiqueGold = Color(0xFFA18142);
   static const champagne = Color(0xFFF3EAD6);
-  static const gold = Color(0xFFECC476);
+  static const gold = Color(0xFFD6B36A);
   static const bronze = Color(0xFF79591F);
   static const Color primary = Color(0xFF171415);
-  static const Color primaryLight = Color(0xFF90BEFF);
-  static const Color primaryDark = Color(0xFF020617);
+  static const Color primaryLight = gold;
+  static const Color primaryDark = backgroundDark;
+  static const selectedDark = Color(0xFF383329);
+  static const heritageGold = Color(0xFFECC476);
+
+  static Color bannerGold(Brightness brightness) =>
+      brightness == Brightness.dark ? gold : heritageGold;
+
   static const Color secondary = Color(0xFF625D55);
   static const Color secondaryLight = Color(0xFFE0E0E0);
 
@@ -45,14 +51,14 @@ abstract final class AppColors {
   static const Color textMutedLight = Color(0xFF746E65);
 
   // Dark Mode Surfaces & Text
-  static const Color backgroundDark = Color(0xFF071426);
-  static const Color surfaceDark = Color(0xFF10243C);
-  static const Color surfaceElevatedDark = Color(0xFF10243C);
-  static const Color surfaceVariantDark = Color(0xFF192F49);
-  static const Color borderDark = Color(0xFF243C57);
-  static const Color textPrimaryDark = Color(0xFFF1F5FC);
-  static const Color textSecondaryDark = Color(0xFFA5B6CC);
-  static const Color textMutedDark = Color(0xFF8FA6C1);
+  static const Color backgroundDark = Color(0xFF0E0E10);
+  static const Color surfaceDark = Color(0xFF19191C);
+  static const Color surfaceElevatedDark = surfaceDark;
+  static const Color surfaceVariantDark = Color(0xFF242428);
+  static const Color borderDark = Color(0xFF303034);
+  static const Color textPrimaryDark = Color(0xFFF5F5F5);
+  static const Color textSecondaryDark = Color(0xFFBAB9BE);
+  static const Color textMutedDark = Color(0xFFA3A2A8);
 
   static Color navigationHighlight(Brightness brightness) =>
       brightness == Brightness.dark ? gold.withValues(alpha: .14) : champagne;
@@ -61,7 +67,7 @@ abstract final class AppColors {
       brightness == Brightness.dark ? gold : bronze;
 
   static Color bannerSecondary(Brightness brightness) =>
-      brightness == Brightness.dark ? const Color(0xFFDAE9FC) : champagne;
+      brightness == Brightness.dark ? const Color(0xFFE8DFCF) : champagne;
 
   static Color adaptivePrimary(Brightness brightness) =>
       brightness == Brightness.dark ? primaryLight : primary;

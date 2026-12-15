@@ -84,8 +84,10 @@ class MainPagePlaceholder extends ConsumerWidget {
                                                   .replaceFirst(
                                                       ', ${now.year}', '')
                                                   .toUpperCase(),
-                                              style: const TextStyle(
-                                                  color: AppColors.gold,
+                                              style: TextStyle(
+                                                  color: AppColors.bannerGold(
+                                                      Theme.of(context)
+                                                          .brightness),
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.w800,
                                                   letterSpacing: .65)),
@@ -138,14 +140,7 @@ class MainPagePlaceholder extends ConsumerWidget {
                             side: BorderSide(color: border),
                           ),
                           icon: Icon(Icons.add, color: text),
-                          onPressed: () {
-                            showModalBottomSheet<void>(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => const CreatePostSheet(),
-                            );
-                          },
+                          onPressed: () => showCampusPostComposer(context),
                         ),
                       // My Submissions button (roles only)
                       if (canCreatePost)

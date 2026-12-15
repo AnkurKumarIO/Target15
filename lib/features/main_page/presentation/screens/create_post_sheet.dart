@@ -16,6 +16,14 @@ import 'package:college_buddy/features/main_page/data/campus_feed_repository.dar
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 
+Future<void> showCampusPostComposer(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const CreatePostSheet(),
+    );
+
 class CreatePostSheet extends ConsumerStatefulWidget {
   const CreatePostSheet({super.key, this.existingPost});
   final CampusPostModel? existingPost;
@@ -241,10 +249,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       final repo = ref.read(campusFeedRepositoryProvider);
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
-      // SC and admin auto-approve; everyone else (including DR/ADR) lands pending.
-      final isTrusted =
-          ref.read(currentUserRolesProvider).value?.isTrustedCampusPoster ??
-              false;
+      // Only Council members publish directly.
+      final isTrusted = ref.read(isTrustedCampusPosterProvider);
 
       if (widget.existingPost != null) {
         // Edit existing post
@@ -314,6 +320,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       }
 
       ref.invalidate(campusFeedProvider);
+      ref.invalidate(dashboardFeedProvider);
       ref.invalidate(myPostsProvider);
       ref.invalidate(pendingApprovalsProvider);
 

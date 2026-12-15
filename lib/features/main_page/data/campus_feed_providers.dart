@@ -163,7 +163,8 @@ final List<CampusPostModel> _devCampusPosts = [
     endsAt: null,
     posterUrl: null,
     status: PostStatus.rejected,
-    rejectionReason: 'Please specify the exact timing and faculty advisor approval.',
+    rejectionReason:
+        'Please specify the exact timing and faculty advisor approval.',
     createdAt: _daysAgo(4),
     version: 1,
     rsvpCount: 0,
@@ -246,8 +247,7 @@ final canCreateCampusPostProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).value;
   if (rolesState != null) {
-    final hasElevatedRole =
-        rolesState.roles.any(
+    final hasElevatedRole = rolesState.roles.any(
           (r) => r.role != AppRole.student && r.role != AppRole.classRep,
         ) ||
         rolesState.deptCouncilRoles.any(
@@ -270,14 +270,22 @@ List<CampusPostModel> _mergedDevPosts(Ref ref) {
   ].where((p) => !deleted.contains(p.id)).toList();
 }
 
-final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
-  final isDev = ref.watch(devModeProvider);
-  final filter = ref.watch(campusFeedFilterProvider);
-
-  if (isDev) {
-    var posts = _mergedDevPosts(ref)
+// Dashboard moderation must not inherit a student's Home filters.
+Stream<List<CampusPostModel>> _approvedPosts(Ref ref) {
+  if (ref.watch(devModeProvider)) {
+    return Stream.value(_mergedDevPosts(ref)
         .where((p) => p.status == PostStatus.approved)
-        .toList();
+        .toList());
+  }
+  return ref.watch(campusFeedRepositoryProvider).watchApprovedPosts();
+}
+
+final dashboardFeedProvider =
+    StreamProvider.autoDispose<List<CampusPostModel>>(_approvedPosts);
+
+final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
+  final filter = ref.watch(campusFeedFilterProvider);
+  return _approvedPosts(ref).map((posts) {
     if (filter.clubId != null && filter.clubId!.isNotEmpty) {
       posts = posts.where((p) => p.clubId == filter.clubId).toList();
     }
@@ -292,28 +300,7 @@ final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
             p.startsAt!.day == filter.date!.day;
       }).toList();
     }
-    return Stream.value(posts);
-  }
-
-  final repo = ref.watch(campusFeedRepositoryProvider);
-
-  return repo.watchApprovedPosts().map((posts) {
-    var filtered = posts;
-    if (filter.clubId != null && filter.clubId!.isNotEmpty) {
-      filtered = filtered.where((p) => p.clubId == filter.clubId).toList();
-    }
-    if (filter.kind != null) {
-      filtered = filtered.where((p) => p.kind == filter.kind).toList();
-    }
-    if (filter.date != null) {
-      filtered = filtered.where((p) {
-        if (p.startsAt == null) return false;
-        return p.startsAt!.year == filter.date!.year &&
-            p.startsAt!.month == filter.date!.month &&
-            p.startsAt!.day == filter.date!.day;
-      }).toList();
-    }
-    return filtered;
+    return posts;
   });
 });
 
@@ -322,18 +309,7 @@ final drCouncilMessagesProvider = StreamProvider<List<CampusPostModel>>((ref) {
       post.audience == CampusPostAudience.specificDr ||
       post.audience == CampusPostAudience.departmentCouncil;
 
-  if (ref.watch(devModeProvider)) {
-    return Stream.value(
-      _mergedDevPosts(ref)
-          .where((post) =>
-              post.status == PostStatus.approved && isCouncilMessage(post))
-          .toList(),
-    );
-  }
-
-  return ref
-      .watch(campusFeedRepositoryProvider)
-      .watchApprovedPosts()
+  return _approvedPosts(ref)
       .map((posts) => posts.where(isCouncilMessage).toList());
 });
 
@@ -360,7 +336,8 @@ final pendingApprovalsProvider = StreamProvider<List<CampusPostModel>>((ref) {
   return ref.watch(campusFeedRepositoryProvider).watchPendingApprovals();
 });
 
-final postDetailProvider = FutureProvider.family<CampusPostModel, String>((ref, postId) async {
+final postDetailProvider =
+    FutureProvider.family<CampusPostModel, String>((ref, postId) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
     return _mergedDevPosts(ref).firstWhere((p) => p.id == postId);
@@ -371,7 +348,8 @@ final postDetailProvider = FutureProvider.family<CampusPostModel, String>((ref, 
   return repo.getPostDetails(postId, currentUserId: currentUserId);
 });
 
-final postChangesProvider = FutureProvider.family<List<PostChangeModel>, String>((ref, postId) async {
+final postChangesProvider =
+    FutureProvider.family<List<PostChangeModel>, String>((ref, postId) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {
     return _devPostChanges.where((c) => c.postId == postId).toList();

@@ -39,7 +39,8 @@ class AdminStructureTab extends ConsumerWidget {
                         icon: const Icon(Icons.add, size: 16),
                         label: const Text('Add Dept'),
                         style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.gold,
+                            backgroundColor: AppColors.bannerGold(
+                                Theme.of(context).brightness),
                             foregroundColor: AppColors.primary,
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 12))))),

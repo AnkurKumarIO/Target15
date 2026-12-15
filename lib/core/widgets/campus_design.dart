@@ -19,9 +19,9 @@ class CampusBanner extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: dark
                     ? const [
-                        Color(0xff163758),
-                        Color(0xff112945),
-                        Color(0xff1b4064)
+                        Color(0xFF242426),
+                        Color(0xFF222021),
+                        Color(0xFF50402B)
                       ]
                     : const [
                         AppColors.primary,
@@ -57,7 +57,7 @@ class _BannerPattern extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final color = dark ? AppColors.primaryLight : AppColors.gold;
+    final color = dark ? AppColors.gold : AppColors.heritageGold;
     final dots = Paint()..color = color.withValues(alpha: dark ? .14 : .17);
     for (double x = size.width - 10; x > size.width * .44; x -= 18) {
       for (double y = 10; y < size.height; y += 18) {
@@ -68,7 +68,7 @@ class _BannerPattern extends CustomPainter {
     final rings = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = .7
-      ..color = AppColors.gold.withValues(alpha: dark ? .20 : .26);
+      ..color = color.withValues(alpha: dark ? .20 : .26);
     final center = Offset(size.width * .84, size.height * .67);
     for (final scale in [.20, .25, .30]) {
       canvas.drawCircle(center, size.width * scale, rings);
@@ -100,7 +100,7 @@ class CampusTabs extends StatelessWidget implements PreferredSizeWidget {
         margin: EdgeInsets.symmetric(horizontal: inset, vertical: 8),
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-            color: dark ? const Color(0xff101f34) : const Color(0xffEFEAE1),
+            color: dark ? AppColors.surfaceDark : const Color(0xffEFEAE1),
             borderRadius: BorderRadius.circular(13)),
         child: TabBar(
             controller: controller,
@@ -111,7 +111,7 @@ class CampusTabs extends StatelessWidget implements PreferredSizeWidget {
             indicatorSize: TabBarIndicatorSize.tab,
             indicator: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
-                color: dark ? const Color(0xff233e5f) : Colors.white),
+                color: dark ? AppColors.selectedDark : Colors.white),
             labelStyle:
                 const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             labelColor: dark ? AppColors.gold : AppColors.primary,
@@ -212,13 +212,14 @@ class AdoptionSummary extends StatelessWidget {
         Expanded(child: Text(title, style: AppTextStyles.titleMedium)),
         AppSpacing.gapW8,
         Text(total == 0 ? '—' : '${rate.toStringAsFixed(1)}%',
-            style: AppTextStyles.titleLarge.copyWith(color: AppColors.gold))
+            style: AppTextStyles.titleLarge.copyWith(
+                color: AppColors.bannerGold(Theme.of(context).brightness)))
       ]),
       AppSpacing.gapH16,
       LinearProgressIndicator(
           value: total == 0 ? 0 : rate.clamp(0, 100) / 100,
           minHeight: 7,
-          color: AppColors.gold,
+          color: AppColors.bannerGold(Theme.of(context).brightness),
           backgroundColor: Colors.white24,
           borderRadius: BorderRadius.circular(8)),
       AppSpacing.gapH16,

@@ -62,7 +62,7 @@ abstract final class AppTheme {
           shape: const StadiumBorder(),
           backgroundColor: colorScheme.surface,
           selectedColor: colorScheme.brightness == Brightness.dark
-              ? const Color(0xff233e5f)
+              ? AppColors.selectedDark
               : AppColors.champagne,
           side: BorderSide(color: colorScheme.outline),
           labelStyle: TextStyle(
@@ -216,7 +216,11 @@ abstract final class AppTheme {
       surface: AppColors.surfaceDark,
       onSurface: AppColors.textPrimaryDark,
       onSurfaceVariant: AppColors.textSecondaryDark,
-      surfaceContainerHighest: AppColors.surfaceElevatedDark,
+      surfaceContainerLowest: AppColors.backgroundDark,
+      surfaceContainerLow: AppColors.surfaceDark,
+      surfaceContainer: AppColors.surfaceDark,
+      surfaceContainerHigh: AppColors.surfaceVariantDark,
+      surfaceContainerHighest: AppColors.surfaceVariantDark,
       error: AppColors.errorLight,
       onError: AppColors.backgroundDark,
       outline: AppColors.borderDark,
@@ -232,7 +236,7 @@ abstract final class AppTheme {
           shape: const StadiumBorder(),
           backgroundColor: colorScheme.surface,
           selectedColor: colorScheme.brightness == Brightness.dark
-              ? const Color(0xff233e5f)
+              ? AppColors.selectedDark
               : AppColors.champagne,
           side: BorderSide(color: colorScheme.outline),
           labelStyle: TextStyle(

@@ -371,7 +371,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             : item.isRead
                                 ? colorScheme.surface
                                 : Color.alphaBlend(
-                                    AppColors.gold.withValues(alpha: .09),
+                                    AppColors.bannerGold(brightness)
+                                        .withValues(alpha: .09),
                                     colorScheme.surface),
                         leading: isSelected
                             ? Container(
@@ -481,38 +482,35 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           }
                           if (!context.mounted) return;
                           refreshNotificationTarget(ref, item);
-                          final rawRoles =
-                              ref.read(rawUserRolesProvider).value;
+                          final rawRoles = ref.read(rawUserRolesProvider).value;
                           final rolesState =
                               ref.read(effectiveUserRolesProvider).value;
                           final isStudentView =
                               ref.read(studentViewModeProvider);
-                          final route = item.effectiveRoute ==
-                                  '/council/dashboard'
-                              ? resolveNotificationNavigationRoute(
-                                  item,
-                                  rawRoles,
-                                  isStudentView: false,
-                                )
-                              : resolveNotificationNavigationRoute(
-                                  item,
-                                  rolesState,
-                                  isStudentView: isStudentView,
-                                );
+                          final route =
+                              item.effectiveRoute == '/council/dashboard'
+                                  ? resolveNotificationNavigationRoute(
+                                      item,
+                                      rawRoles,
+                                      isStudentView: false,
+                                    )
+                                  : resolveNotificationNavigationRoute(
+                                      item,
+                                      rolesState,
+                                      isStudentView: isStudentView,
+                                    );
                           if (route.isNotEmpty && context.mounted) {
                             if (route == '/council/dashboard') {
-                              ref
-                                  .read(studentViewModeProvider.notifier)
-                                  .state = false;
+                              ref.read(studentViewModeProvider.notifier).state =
+                                  false;
                               ref
                                   .read(clubHeadViewModeProvider.notifier)
                                   .state = false;
                               ref
                                   .read(activeClubRoleTypeProvider.notifier)
                                   .state = '';
-                              ref
-                                  .read(activeDashboardProvider.notifier)
-                                  .state = route;
+                              ref.read(activeDashboardProvider.notifier).state =
+                                  route;
                               context.go(route);
                             } else if (isShellTabNotificationRoute(route)) {
                               context.go(route);

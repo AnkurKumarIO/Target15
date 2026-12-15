@@ -117,7 +117,8 @@ class GroupPostDetailScreen extends ConsumerWidget {
                             children: [
                               Text(groupTypeLabel(post.groupType),
                                   style: AppTextStyles.labelSmall.copyWith(
-                                      color: AppColors.gold,
+                                      color: AppColors.bannerGold(
+                                          Theme.of(context).brightness),
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 1)),
                               AppSpacing.gapH8,

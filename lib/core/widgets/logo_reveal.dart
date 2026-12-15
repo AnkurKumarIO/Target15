@@ -76,9 +76,9 @@ class LogoLaunchScreen extends StatelessWidget {
             radius: .96,
             colors: dark
                 ? const [
-                    Color(0xff142d49),
-                    Color(0xff09192c),
-                    Color(0xff050e1e)
+                    Color(0xFF30291F),
+                    Color(0xFF171619),
+                    Color(0xFF0E0E10)
                   ]
                 : const [
                     Color(0xfffffdf6),
@@ -177,7 +177,7 @@ class ArchitecturalLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = LogoIntro.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // The dark asset has transparent margins around a 470 x 262 facade.
+    // The dark asset has transparent margins around a 470 x 267 facade.
     final scale = width / (dark ? 470 : 560);
     return SizedBox(
       width: width,
@@ -194,8 +194,8 @@ class ArchitecturalLogo extends StatelessWidget {
               if (t < .91)
                 Positioned.fill(child: CustomPaint(painter: _Facade(t, dark))),
               Positioned(
-                left: dark ? -37 * scale : 0,
-                top: dark ? (width * .63 - 262 * scale) / 2 - 16 * scale : 0,
+                left: dark ? -38 * scale : 0,
+                top: dark ? (width * .63 - 267 * scale) / 2 - 15 * scale : 0,
                 width: 560 * scale,
                 height: (dark ? 284 : 352) * scale,
                 child: fill == 1
@@ -227,8 +227,9 @@ class ArchitecturalLogo extends StatelessWidget {
 }
 
 class _Facade extends CustomPainter {
-  _Facade(this.t, this.dark, {this.staticOutline = false});
-  final bool staticOutline;
+  _Facade(this.t, this.dark, {this.outlineColor});
+  final Color? outlineColor;
+  bool get staticOutline => outlineColor != null;
   final double t;
   final bool dark;
 
@@ -247,7 +248,7 @@ class _Facade extends CustomPainter {
     c.translate(size.width / 2, size.height / 2);
     c.scale(s);
     c.translate(0, dark ? -147 : -176);
-    final gold = logoGold(dark);
+    final gold = outlineColor ?? logoGold(dark);
     final base = dark ? 274.0 : 347.0;
     final edge = dark ? 231.0 : 275.0;
     final roof = dark ? 151.0 : 181.0;
@@ -396,7 +397,7 @@ class _Facade extends CustomPainter {
 
   @override
   bool shouldRepaint(_Facade old) =>
-      staticOutline != old.staticOutline || t != old.t || dark != old.dark;
+      outlineColor != old.outlineColor || t != old.t || dark != old.dark;
 }
 
 class _StatueLight extends CustomPainter {
@@ -409,7 +410,7 @@ class _StatueLight extends CustomPainter {
     final a = math.sin(math.pi * p);
     final center = Offset(size.width * .5, size.height * (.84 - .35 * p));
     final radius = size.width * .15;
-    final color = dark ? const Color(0xffffdb8c) : const Color(0xffffdf91);
+    final color = dark ? const Color(0xFFEAC77F) : const Color(0xffffdf91);
     c.drawCircle(
         center,
         radius,
@@ -499,5 +500,6 @@ class CampusFacade extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
       size: const Size(232, 146),
-      painter: _Facade(.55, true, staticOutline: true));
+      painter: _Facade(.55, true,
+          outlineColor: AppColors.bannerGold(Theme.of(context).brightness)));
 }

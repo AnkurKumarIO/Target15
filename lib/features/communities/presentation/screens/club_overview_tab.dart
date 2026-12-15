@@ -39,8 +39,8 @@ class ClubOverviewTab extends ConsumerWidget {
     final selected = club;
     final logo = selected?.logoUrl;
     final primary = colors.primary;
-    const placeholder =
-        Icon(Icons.groups_rounded, color: AppColors.gold, size: 28);
+    final placeholder = Icon(Icons.groups_rounded,
+        color: AppColors.bannerGold(Theme.of(context).brightness), size: 28);
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(clubsListProvider);
@@ -82,14 +82,17 @@ class ClubOverviewTab extends ConsumerWidget {
                     Text(selected?.name ?? 'Club overview',
                         style: AppTextStyles.titleLarge),
                     Text(isHead ? 'Club Head' : 'Core Member',
-                        style: theme.textTheme.labelMedium
-                            ?.copyWith(color: AppColors.gold)),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                            color: AppColors.bannerGold(
+                                Theme.of(context).brightness))),
                   ])),
               if (selected != null)
                 IconButton(
                     tooltip: 'Edit club profile',
-                    icon: const Icon(Icons.edit_outlined,
-                        color: AppColors.gold, size: 20),
+                    icon: Icon(Icons.edit_outlined,
+                        color:
+                            AppColors.bannerGold(Theme.of(context).brightness),
+                        size: 20),
                     onPressed: () => showClubBrandingEditor(context, selected)),
             ]),
           ),

@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/moderation_tab.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -30,6 +31,7 @@ class AdminDashboardScreen extends ConsumerWidget {
 
   static const _tabLabels = [
     'Overview',
+    'Main Feed',
     'Approvals',
     'Departments',
     'Clubs',
@@ -38,11 +40,12 @@ class AdminDashboardScreen extends ConsumerWidget {
     'Users',
     'Structure',
     'Settings',
-    'Posts',
+    'Moderation',
   ];
 
   static const _tabIcons = [
     Icons.dashboard_outlined,
+    Icons.dynamic_feed_outlined,
     Icons.pending_actions_outlined,
     Icons.business_outlined,
     Icons.groups_outlined,
@@ -178,7 +181,7 @@ class AdminDashboardScreen extends ConsumerWidget {
               Icon(_tabIcons[i], size: 16),
               const SizedBox(width: 6),
               Text(_tabLabels[i]),
-              if (i == 1 && pendingCount > 0) ...[
+              if (_tabLabels[i] == 'Approvals' && pendingCount > 0) ...[
                 const SizedBox(width: 6),
                 Badge(label: Text('$pendingCount'))
               ]
@@ -189,6 +192,7 @@ class AdminDashboardScreen extends ConsumerWidget {
         child: TabBarView(
           children: [
             CouncilOverviewTab(),
+            MainFeedTab(),
             CouncilApprovalsBody(),
             CouncilDepartmentsTab(),
             CouncilClubsTab(),

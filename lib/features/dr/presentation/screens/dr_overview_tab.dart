@@ -189,11 +189,11 @@ class _AdoptionBanner extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(department.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: .7,
-                color: AppColors.gold)),
+                color: AppColors.bannerGold(Theme.of(context).brightness))),
         const SizedBox(height: 10),
         const Text('Student adoption', style: AppTextStyles.titleLarge),
         const SizedBox(height: 4),
@@ -207,7 +207,9 @@ class _AdoptionBanner extends StatelessWidget {
         const SizedBox(height: 8),
         TextButton.icon(
             style: TextButton.styleFrom(
-                padding: EdgeInsets.zero, foregroundColor: AppColors.gold),
+                padding: EdgeInsets.zero,
+                foregroundColor:
+                    AppColors.bannerGold(Theme.of(context).brightness)),
             onPressed: () => context.push(AppRoutes.drStudentStats),
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.arrow_forward, size: 16),
@@ -221,7 +223,7 @@ class _AdoptionBanner extends StatelessWidget {
                 value: stats.isLoading && data == null ? null : fraction ?? 0,
                 strokeWidth: 8,
                 strokeCap: StrokeCap.round,
-                color: AppColors.gold,
+                color: AppColors.bannerGold(Theme.of(context).brightness),
                 backgroundColor: Colors.white24),
             Center(
                 child: Padding(

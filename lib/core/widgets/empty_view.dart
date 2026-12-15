@@ -31,7 +31,8 @@ class EmptyView extends StatelessWidget {
             Container(
               padding: AppSpacing.paddingMd,
               decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: .16),
+                color: AppColors.bannerGold(theme.brightness)
+                    .withValues(alpha: .16),
                 shape: BoxShape.circle,
               ),
               child: Icon(

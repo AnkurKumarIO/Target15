@@ -11,7 +11,11 @@ void main() {
     final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
     test('Brand text contrast on page and cards, dark=$dark', () {
       expect(theme.scaffoldBackgroundColor,
-          dark ? const Color(0xff071426) : const Color(0xfffaf9f6));
+          dark ? const Color(0xFF0E0E10) : const Color(0xfffaf9f6));
+      expect(theme.colorScheme.surface,
+          dark ? const Color(0xFF19191C) : Colors.white);
+      expect(AppColors.bannerGold(theme.brightness),
+          dark ? const Color(0xFFD6B36A) : const Color(0xFFECC476));
       for (final bg in [
         theme.scaffoldBackgroundColor,
         theme.colorScheme.surface
@@ -68,7 +72,7 @@ void main() {
           .first);
       final gradient = (panel.decoration as BoxDecoration).gradient!;
       expect(gradient.colors.first,
-          dark ? const Color(0xff163758) : const Color(0xff171415));
+          dark ? const Color(0xFF242426) : const Color(0xff171415));
     });
   }
 }

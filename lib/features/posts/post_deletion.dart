@@ -54,6 +54,7 @@ Future<void> _remove(
         await scope.read(campusFeedRepositoryProvider).deletePost(id);
       }
       scope.invalidate(campusFeedProvider);
+      scope.invalidate(dashboardFeedProvider);
       scope.invalidate(myPostsProvider);
       scope.invalidate(pendingApprovalsProvider);
       scope.invalidate(postDetailProvider(id));

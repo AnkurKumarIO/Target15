@@ -65,7 +65,7 @@ class CouncilOverviewTab extends ConsumerWidget {
                           subtitle: pending == 0
                               ? 'No posts awaiting review'
                               : '$pending ${pending == 1 ? 'post' : 'posts'} awaiting review',
-                          onTap: () => switchTab(1)),
+                          onTap: () => switchTab(2)),
                       AppSpacing.gapH12,
                       Row(children: [
                         Expanded(
@@ -76,7 +76,7 @@ class CouncilOverviewTab extends ConsumerWidget {
                                     : AppColors.adaptiveSuccess(brightness),
                                 value: '$depts',
                                 label: 'Missing DR',
-                                onTap: () => switchTab(2))),
+                                onTap: () => switchTab(3))),
                         AppSpacing.gapW12,
                         Expanded(
                             child: DashboardMetric(
@@ -86,7 +86,7 @@ class CouncilOverviewTab extends ConsumerWidget {
                                     : AppColors.adaptiveSuccess(brightness),
                                 value: '$clubs',
                                 label: 'Missing club head',
-                                onTap: () => switchTab(3)))
+                                onTap: () => switchTab(4)))
                       ]),
                       AppSpacing.gapH12
                     ]);

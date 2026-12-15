@@ -51,8 +51,7 @@ class ProfileScreen extends ConsumerWidget {
           final scPhotoUrl = (photoOverride?.trim().isNotEmpty ?? false)
               ? photoOverride
               : rolesState?.scPhotoUrl;
-          final hasScPhoto =
-              scPhotoUrl != null && scPhotoUrl.trim().isNotEmpty;
+          final hasScPhoto = scPhotoUrl != null && scPhotoUrl.trim().isNotEmpty;
           final scPost = rolesState?.scPost?.trim();
 
           return SingleChildScrollView(
@@ -71,7 +70,8 @@ class ProfileScreen extends ConsumerWidget {
                   else
                     CircleAvatar(
                         radius: 30,
-                        backgroundColor: AppColors.gold,
+                        backgroundColor:
+                            AppColors.bannerGold(Theme.of(context).brightness),
                         child: Text(initials,
                             style: AppTextStyles.titleLarge
                                 .copyWith(color: AppColors.primary))),
@@ -93,7 +93,8 @@ class ProfileScreen extends ConsumerWidget {
                           Text(
                             scPost,
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.gold,
+                              color: AppColors.bannerGold(
+                                  Theme.of(context).brightness),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -107,7 +108,8 @@ class ProfileScreen extends ConsumerWidget {
                         hasScPhoto
                             ? Icons.photo_camera_outlined
                             : Icons.add_a_photo_outlined,
-                        color: AppColors.gold,
+                        color:
+                            AppColors.bannerGold(Theme.of(context).brightness),
                       ),
                       onPressed: () => uploadMyScPhoto(context, ref),
                     ),

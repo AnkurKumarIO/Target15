@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/widgets/empty_view.dart';
+import '../../../../core/widgets/error_view.dart';
+import '../../../../core/widgets/loading_view.dart';
+import '../../../roles/presentation/role_provider.dart';
+import '../../data/campus_feed_providers.dart';
+import '../widgets/campus_post_card.dart';
+import 'create_post_sheet.dart';
+
+class MainFeedTab extends ConsumerWidget {
+  const MainFeedTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roles = ref.watch(effectiveUserRolesProvider).valueOrNull;
+    if (roles == null ||
+        !(roles.isAdmin || roles.isCouncilMember) ||
+        ref.watch(studentViewModeProvider)) {
+      return const SizedBox.shrink();
+    }
+    final feed = ref.watch(dashboardFeedProvider);
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                child: FilledButton.icon(
+              onPressed: () => showCampusPostComposer(context),
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Create post'),
+            )),
+            const SizedBox(width: 12),
+            TextButton(
+              onPressed: () => context.push('/my-posts'),
+              child: const Text('My Posts'),
+            ),
+          ]),
+          if (!roles.isTrustedCampusPoster)
+            Text('New posts go to Student Council for approval.',
+                style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      ),
+      Expanded(
+          child: feed.when(
+        loading: () => const LoadingView(),
+        error: (_, __) => ErrorView(
+          message: 'Could not load campus posts.',
+          onRetry: () => ref.invalidate(dashboardFeedProvider),
+        ),
+        data: (posts) => RefreshIndicator(
+          onRefresh: () => ref.refresh(dashboardFeedProvider.future),
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 24),
+            itemCount: posts.isEmpty ? 1 : posts.length,
+            itemBuilder: (_, index) => posts.isEmpty
+                ? const EmptyView(
+                    icon: Icons.dynamic_feed_outlined,
+                    title: 'No published posts',
+                    subtitle: 'Approved campus posts will appear here.')
+                : CampusPostCard(
+                    key: ValueKey(posts[index].id), post: posts[index]),
+          ),
+        ),
+      )),
+    ]);
+  }
+}
