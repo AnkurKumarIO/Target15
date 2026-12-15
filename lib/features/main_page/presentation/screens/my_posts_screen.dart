@@ -9,7 +9,6 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
-import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 
 class MyPostsScreen extends ConsumerWidget {
   const MyPostsScreen({super.key});
@@ -25,20 +24,6 @@ class MyPostsScreen extends ConsumerWidget {
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         title: const Text('My Submissions', style: AppTextStyles.titleMedium),
-        actions: [
-          IconButton(
-            tooltip: 'New Post',
-            icon: Icon(Icons.add, color: colorScheme.onSurface),
-            onPressed: () {
-              showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const CreatePostSheet(),
-              );
-            },
-          ),
-        ],
       ),
       body: postsAsync.when(
         loading: () => const LoadingView(),

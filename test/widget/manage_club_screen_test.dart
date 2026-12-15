@@ -43,6 +43,11 @@ void main() {
     expect(find.text('Club Posts'), findsOneWidget);
     expect(find.text('Followers'), findsOneWidget);
     expect(find.text('Post club update'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.text('Post campus announcement'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Post campus announcement'), findsOneWidget);
     await tester.tap(find.text('Members'));
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
@@ -190,6 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
     expect(find.text('Post club update'), findsNothing);
+    expect(find.text('Post campus announcement'), findsNothing);
     await tester.ensureVisible(find.text('Club Posts'));
     await tester.tap(find.text('Club Posts'));
     await tester.pumpAndSettle();

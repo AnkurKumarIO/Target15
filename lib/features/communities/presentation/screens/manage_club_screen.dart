@@ -18,6 +18,7 @@ import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
 import '../../domain/group_post_model.dart';
 import '../widgets/compose_post_sheet.dart';
+import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 import '../widgets/group_feed.dart';
 import 'club_overview_tab.dart';
 
@@ -219,6 +220,20 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
           ComposePostSheet(groupType: GroupType.club, scopeId: widget.clubId),
     );
   }
+  void _openCampusPost() {
+    // Campus-wide announcement on behalf of this club, authored under the
+    // manager's club designation and sent to Student Council for approval.
+    final rolesState = ref.read(effectiveUserRolesProvider).asData?.value;
+    final postingRole = (rolesState?.isClubHeadOf(widget.clubId) ?? false)
+        ? 'Club Head'
+        : 'Core Member';
+    showCampusPostComposer(
+      context,
+      requireApproval: true,
+      defaultAuthorRole: postingRole,
+      clubId: widget.clubId,
+    );
+  }
 
   bool _coreOnly = false;
   String _query = '';
@@ -330,6 +345,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
             onPosts: () => _tabs.animateTo(2),
             onAdd: addMember,
             onPost: _openPost,
+            onCampusPost: _openCampusPost,
           ),
           members.when(
             loading: () => const LoadingView(),

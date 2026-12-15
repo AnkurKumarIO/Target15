@@ -283,7 +283,10 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
                     final post = posts[i - 1];
                     return Column(
                       children: [
-                        CampusPostCard(post: post, showStatusBadge: true),
+                        CampusPostCard(
+                            post: post,
+                            showStatusBadge: true,
+                            allowDelete: true),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                           child: Row(

@@ -109,6 +109,7 @@ void main() {
       expect(find.text('50%'), findsOneWidget);
       expect(find.text('1 of 2 students'), findsOneWidget);
       expect(find.text('Post department notice'), findsNothing);
+      expect(find.text('Post in main feed'), findsNothing);
     });
     testWidgets('Home highlights the closest future event, dark=$dark',
         (tester) async {

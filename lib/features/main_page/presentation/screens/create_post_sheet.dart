@@ -19,6 +19,7 @@ Future<void> showCampusPostComposer(
   BuildContext context, {
   bool requireApproval = false,
   String? defaultAuthorRole,
+  String? clubId,
 }) =>
     showModalBottomSheet<void>(
       context: context,
@@ -27,6 +28,7 @@ Future<void> showCampusPostComposer(
       builder: (_) => CreatePostSheet(
         requireApproval: requireApproval,
         defaultAuthorRole: defaultAuthorRole,
+        clubId: clubId,
       ),
     );
 
@@ -36,10 +38,14 @@ class CreatePostSheet extends ConsumerStatefulWidget {
     this.existingPost,
     this.requireApproval = false,
     this.defaultAuthorRole,
+    this.clubId,
   });
   final CampusPostModel? existingPost;
   final bool requireApproval;
   final String? defaultAuthorRole;
+
+  /// Club dashboards pass their club so the campus post is attributed to it.
+  final String? clubId;
 
   @override
   ConsumerState<CreatePostSheet> createState() => _CreatePostSheetState();
@@ -305,7 +311,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           authorId: userId,
           authorRole: resolvedAuthorRole,
           authorName: isDev ? 'VNIT Test Student' : null,
-          clubId: null,
+          clubId: widget.clubId,
           audience: _audience,
           audienceTargetIds: _audience == CampusPostAudience.specificDr
               ? _audienceTargetIds.toList()

@@ -20,11 +20,12 @@ class ClubOverviewTab extends ConsumerWidget {
       required this.onCore,
       required this.onPosts,
       required this.onAdd,
-      required this.onPost});
+      required this.onPost,
+      required this.onCampusPost});
   final String clubId;
   final ClubModel? club;
   final bool isHead, canPost;
-  final VoidCallback onMembers, onCore, onPosts, onPost;
+  final VoidCallback onMembers, onCore, onPosts, onPost, onCampusPost;
   final VoidCallback? onAdd;
 
   @override
@@ -167,6 +168,14 @@ class ClubOverviewTab extends ConsumerWidget {
                   : AppButtonVariant.primary,
               icon: const Icon(Icons.person_add_alt, size: 18),
               onPressed: onAdd),
+          if (canPost) ...[
+            AppSpacing.gapH8,
+            AppButton(
+                label: 'Post campus announcement',
+                variant: AppButtonVariant.secondary,
+                icon: const Icon(Icons.campaign_outlined, size: 18),
+                onPressed: onCampusPost),
+          ],
           AppSpacing.gapH16,
           DashboardAction(
               icon: Icons.manage_accounts_outlined,
