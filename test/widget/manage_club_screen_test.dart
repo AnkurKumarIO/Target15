@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
+import 'package:college_buddy/features/communities/presentation/screens/club_overview_tab.dart';
 import 'package:college_buddy/features/communities/presentation/screens/clubs_screen.dart';
 import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,12 +43,12 @@ void main() {
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Club Posts'), findsOneWidget);
     expect(find.text('Followers'), findsOneWidget);
+    expect(find.text('Post in main feed'), findsOneWidget);
     expect(find.text('Post club update'), findsOneWidget);
-    await tester.scrollUntilVisible(
-        find.text('Post campus announcement'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Post campus announcement'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Post in main feed')).dy,
+      lessThan(tester.getTopLeft(find.text('Post club update')).dy),
+    );
     await tester.tap(find.text('Members'));
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
@@ -99,7 +100,16 @@ void main() {
         find.text('You can add new members from the club\'s followers. '
             'Only the club head can promote, demote, or remove members.'),
         findsOneWidget);
-    // Add Member FAB is present
+    // Add Member button is present (scroll if needed below Post buttons)
+    await tester.scrollUntilVisible(
+      find.text('Add Member'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(ClubOverviewTab),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
     await tester.tap(find.text('Members'));
     await tester.pumpAndSettle();
@@ -195,12 +205,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
     expect(find.text('Post club update'), findsNothing);
-    expect(find.text('Post campus announcement'), findsNothing);
+    expect(find.text('Post in main feed'), findsNothing);
     await tester.ensureVisible(find.text('Club Posts'));
     await tester.tap(find.text('Club Posts'));
     await tester.pumpAndSettle();
     expect(find.text('Post'), findsNothing);
     expect(find.text('No club posts yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Post in main feed opens CreatePostSheet with clubId and SC approval',
+      (tester) async {
+    await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
+    await tester.ensureVisible(find.text('Post in main feed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Post in main feed'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create Campus Post'), findsOneWidget);
+    expect(
+      find.text(
+        'Your request goes to Student Council and publishes to the main feed after approval.',
+      ),
+      findsOneWidget,
+    );
   });
 }

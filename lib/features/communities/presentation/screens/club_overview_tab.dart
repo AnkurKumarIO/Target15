@@ -156,6 +156,11 @@ class ClubOverviewTab extends ConsumerWidget {
           AppSpacing.gapH16,
           if (canPost) ...[
             AppButton(
+                label: 'Post in main feed',
+                icon: const Icon(Icons.add_circle_outline, size: 18),
+                onPressed: onCampusPost),
+            AppSpacing.gapH8,
+            AppButton(
                 label: 'Post club update',
                 icon: const Icon(Icons.post_add_rounded, size: 18),
                 onPressed: onPost),
@@ -168,14 +173,6 @@ class ClubOverviewTab extends ConsumerWidget {
                   : AppButtonVariant.primary,
               icon: const Icon(Icons.person_add_alt, size: 18),
               onPressed: onAdd),
-          if (canPost) ...[
-            AppSpacing.gapH8,
-            AppButton(
-                label: 'Post campus announcement',
-                variant: AppButtonVariant.secondary,
-                icon: const Icon(Icons.campaign_outlined, size: 18),
-                onPressed: onCampusPost),
-          ],
           AppSpacing.gapH16,
           DashboardAction(
               icon: Icons.manage_accounts_outlined,
