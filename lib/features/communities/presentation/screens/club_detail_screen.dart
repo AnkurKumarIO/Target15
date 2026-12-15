@@ -14,6 +14,7 @@ import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -172,7 +173,34 @@ class _ClubHeader extends ConsumerWidget {
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final textMuted = AppColors.adaptiveTextMuted(brightness);
 
-    return clubsAsync.maybeWhen(
+    return clubsAsync.when(
+      loading: () => const SizedBox(
+        height: 180,
+        child: LoadingView(),
+      ),
+      error: (e, _) => Container(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Could not load club details.',
+                style: TextStyle(color: textSecondary, fontSize: 13),
+              ),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(clubsListProvider),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
       data: (List<ClubModel> clubs) {
         ClubModel? club;
         try {
@@ -380,13 +408,6 @@ class _ClubHeader extends ConsumerWidget {
                                 ),
                         );
 
-                        if (!resolvedClub.hasInstagram && !isHead) {
-                          return SizedBox(
-                            width: double.infinity,
-                            child: followBtn,
-                          );
-                        }
-
                         final hasInstagram = resolvedClub.hasInstagram;
                         return Row(
                           children: [
@@ -395,7 +416,9 @@ class _ClubHeader extends ConsumerWidget {
                             Expanded(
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: textPrimary,
+                                  foregroundColor: hasInstagram || isHead
+                                      ? textPrimary
+                                      : textSecondary,
                                   side: BorderSide(color: borderColor),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
@@ -403,12 +426,31 @@ class _ClubHeader extends ConsumerWidget {
                                     ),
                                   ),
                                 ),
-                                onPressed: hasInstagram
-                                    ? () => openExternalUrl(
-                                          context,
-                                          resolvedClub.instagramUrl!,
-                                        )
-                                    : () => onEditBranding(resolvedClub),
+                                onPressed: () {
+                                  if (hasInstagram) {
+                                    openExternalUrl(
+                                      context,
+                                      resolvedClub.instagramUrl!,
+                                    );
+                                  } else if (isHead) {
+                                    onEditBranding(resolvedClub);
+                                  } else {
+                                    final isRawHead = ref
+                                            .read(rawUserRolesProvider)
+                                            .value
+                                            ?.isClubHeadOf(clubId) ??
+                                        false;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isRawHead
+                                              ? 'Switch to your Club Head role to add ${resolvedClub.name}\'s Instagram link.'
+                                              : 'Instagram link has not been added by the club head yet.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -416,9 +458,9 @@ class _ClubHeader extends ConsumerWidget {
                                     const SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
-                                        hasInstagram
-                                            ? 'Instagram'
-                                            : 'Add Instagram',
+                                        !hasInstagram && isHead
+                                            ? 'Add Instagram'
+                                            : 'Instagram',
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
@@ -453,7 +495,6 @@ class _ClubHeader extends ConsumerWidget {
           ),
         );
       },
-      orElse: () => const SizedBox.shrink(),
     );
   }
 

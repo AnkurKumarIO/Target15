@@ -57,15 +57,25 @@ void main() {
     expect(launchedUrl, 'https://www.instagram.com/acm.vnit/');
   });
 
-  testWidgets('Student sees no Instagram button when club has no link yet',
+  testWidgets(
+      'Student still sees Instagram button when club has no link yet and gets info message',
       (tester) async {
     await tester.pumpWidget(
       buildApp(DevPreviewRole.student, clubId: 'club-ieee'),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Instagram'), findsNothing);
+    expect(find.text('Instagram'), findsOneWidget);
+    expect(find.byType(InstagramLogoIcon), findsOneWidget);
     expect(find.text('Add Instagram'), findsNothing);
+    expect(find.byTooltip('Edit Instagram link'), findsNothing);
+
+    await tester.tap(find.text('Instagram'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Instagram link has not been added by the club head yet.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Club head can edit Instagram link and launch updated URL',
