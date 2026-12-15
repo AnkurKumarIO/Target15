@@ -1,4 +1,5 @@
 abstract final class AppRoutes {
+  static const String finishSignIn = '/finish-sign-in';
   static const String login = '/login';
   static const String otp = '/otp';
   static const String createPassword = '/create-password';

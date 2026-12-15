@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/utils/validators.dart';
 import '../../roles/presentation/role_provider.dart';
+import 'google_sign_in.dart';
 
 /// Opens an OAuth authorize URL; injectable so tests can capture the launch.
 typedef OAuthUrlLauncher = Future<bool> Function(Uri url);
@@ -28,14 +29,16 @@ class AuthRepository {
   Stream<AuthState> get authStateChanges => _supabase.auth.onAuthStateChange;
 
   // ─── Send magic link ──────────────────────────────────────────────────────
-  Future<void> sendMagicLink({required String email, bool createUser = true}) async {
+  Future<void> sendMagicLink(
+      {required String email, bool createUser = true}) async {
     final err = Validators.validateCollegeEmail(email);
     if (err != null) throw FormatException(err);
+    if (handlesMobileAuthLinks) await GoogleSignIn.takePending();
     await _supabase.auth.signInWithOtp(
       email: email.trim().toLowerCase(),
       shouldCreateUser: createUser,
-      // Match the Android intent filter and Supabase redirect allowlist.
-      emailRedirectTo: handlesAndroidAuthLinks ? androidAuthCallback : null,
+      // Match the mobile app callback and Supabase redirect allowlist.
+      emailRedirectTo: handlesMobileAuthLinks ? mobileAuthCallback : null,
     );
   }
 
@@ -48,31 +51,27 @@ class AuthRepository {
 
   // ─── Sign In: College Google (OAuth 2.0 + PKCE) ────────────────────────────
   Future<void> signInWithCollegeGoogle({OAuthUrlLauncher? launch}) async {
-    // Web returns to the deployed origin; mobile re-enters via the app scheme
-    // allowlisted in Supabase and declared in the Android manifest.
-    final redirect = kIsWeb ? Uri.base.origin : androidAuthCallback;
+    final redirect = kIsWeb ? Uri.base.origin : mobileAuthCallback;
     final res = await _supabase.auth.getOAuthSignInUrl(
       provider: OAuthProvider.google,
       redirectTo: redirect,
+      queryParams: const {'prompt': 'select_account'},
     );
     final uri = Uri.tryParse(res.url);
-    if (uri == null) {
-      throw const FormatException('Google sign-in is unavailable right now.');
+    if (uri == null ||
+        !uri.hasAuthority ||
+        !{'https', 'http'}.contains(uri.scheme)) {
+      throw const GoogleLaunchFailure();
     }
-    if (kIsWeb) {
-      // Same-tab navigation: the PKCE redirect must land in this tab for the
-      // SDK's session detection to consume the returned code.
-      final opened = await launchUrl(uri, webOnlyWindowName: '_self');
-      if (!opened) {
-        throw const FormatException(
-            "We couldn't open the Google sign-in page.");
-      }
-      return;
-    }
-    final opened = await (launch ?? _launchOAuthUrl)(uri);
-    if (!opened) {
-      throw const FormatException(
-          "We couldn't open the Google sign-in page.");
+    if (handlesMobileAuthLinks) await GoogleSignIn.markStarted();
+    try {
+      final opened = kIsWeb
+          ? await launchUrl(uri, webOnlyWindowName: '_self')
+          : await (launch ?? _launchOAuthUrl)(uri);
+      if (!opened) throw const GoogleLaunchFailure();
+    } catch (_) {
+      if (handlesMobileAuthLinks) await GoogleSignIn.takePending();
+      throw const GoogleLaunchFailure();
     }
   }
 

@@ -27,10 +27,12 @@ final currentUserProvider = Provider<User?>((ref) {
   return client.auth.currentUser;
 });
 
-bool get handlesAndroidAuthLinks =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+bool get handlesMobileAuthLinks =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
-const androidAuthCallback = 'collegebuddy://login-callback/';
+const mobileAuthCallback = 'collegebuddy://login-callback/';
 
 /// Initialize Supabase Flutter SDK
 Future<ValueListenable<bool>> initSupabase() async {
@@ -66,8 +68,8 @@ Future<ValueListenable<bool>> initSupabase() async {
     publishableKey: anonKey,
     httpClient: connectionMonitor,
     authOptions: FlutterAuthClientOptions(
-      // AndroidAuthLinks owns the one-time exchange and shows failures.
-      detectSessionInUri: !handlesAndroidAuthLinks,
+      // MobileAuthLinks owns the one-time exchange and shows failures.
+      detectSessionInUri: !handlesMobileAuthLinks,
       authFlowType: AuthFlowType.pkce,
     ),
   );

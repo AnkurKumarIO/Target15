@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:college_buddy/core/widgets/acm_credit.dart';
 import 'package:college_buddy/features/about/about_screen.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
@@ -13,6 +12,7 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_logo.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import '../auth_controller.dart';
+import '../../data/google_sign_in.dart';
 import '../widgets/role_login_form.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -46,21 +46,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _maybeShowOAuthFailure();
   }
 
-  /// On web, a rejected OAuth callback lands back on this screen with error
-  /// query params (e.g. the college-email domain rule refusing a personal
-  /// Google account). Surface it instead of failing silently.
   void _maybeShowOAuthFailure() {
-    if (!kIsWeb) return;
-    final params = Uri.base.queryParameters;
-    final reason =
-        (params['error_description'] ?? params['error'] ?? '').trim();
-    if (reason.isEmpty) return;
+    final message = ref.read(webAuthNoticeProvider);
+    if (message == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final lower = reason.toLowerCase();
-      final message = lower.contains('domain') || lower.contains('email')
-          ? AuthController.googleLoginErrorMessage(null)
-          : 'Sign-in did not complete. Try again.';
+      ref.read(webAuthNoticeProvider.notifier).state = null;
       _showErrorSnackBar(message);
     });
   }
@@ -95,8 +86,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         .read(authControllerProvider.notifier)
         .signInWithCollegeGoogle();
     if (mounted && !success) {
-      _showErrorSnackBar(AuthController.googleLoginErrorMessage(
-          ref.read(authControllerProvider).error));
+      _showErrorSnackBar(
+          GoogleSignIn.failure(ref.read(authControllerProvider).error));
     }
   }
 
@@ -447,12 +438,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           const Center(child: Text('or')),
           AppSpacing.gapH12,
           AppButton(
-            label: 'Continue with College Google',
+            label: 'Continue with Google',
             variant: AppButtonVariant.secondary,
-            icon: const Icon(Icons.school_outlined),
+            icon: Image.asset('assets/images/google_sign_in.png',
+                width: 34, height: 34, excludeFromSemantics: true),
             isLoading: isLoading,
             onPressed: _handleGoogleSignIn,
           ),
+          AppSpacing.gapH8,
+          Text(GoogleSignIn.collegeAccounts,
+              textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
           AppSpacing.gapH12,
           Text(
             'Your session stays active on this device until you sign out.',

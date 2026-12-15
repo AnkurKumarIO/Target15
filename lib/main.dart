@@ -9,7 +9,9 @@ import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
 import 'core/theme/app_theme.dart';
-import 'features/auth/presentation/android_auth_links.dart';
+import 'features/auth/presentation/mobile_auth_links.dart';
+import 'features/auth/data/google_sign_in.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/attendance/data/attendance_controller.dart';
@@ -33,6 +35,8 @@ void main() {
             ? null
             : ProviderScope(
                 overrides: [
+                  webAuthNoticeProvider
+                      .overrideWith((_) => snapshot.data!.webNotice),
                   sharedPreferencesProvider.overrideWithValue(prefs),
                   themeModeProvider.overrideWith(
                     (ref) =>
@@ -62,16 +66,21 @@ void main() {
 
 typedef _Startup = ({
   SharedPreferences prefs,
+  String? webNotice,
   ValueListenable<bool> disconnected
 });
 
 Future<_Startup> _initialize() async {
   await AppEnv.init();
 
-  // Initialize Supabase Flutter Client
+  // Capture callback feedback before the SDK or router cleans the web URL.
+  final notice = kIsWeb ? GoogleSignIn.webNotice(Uri.base) : null;
   final disconnected = await initSupabase();
   return (
     prefs: await SharedPreferences.getInstance(),
+    webNotice: kIsWeb && Supabase.instance.client.auth.currentUser == null
+        ? notice
+        : null,
     disconnected: disconnected
   );
 }
@@ -96,8 +105,8 @@ class CollegeBuddyApp extends ConsumerWidget {
           routerConfig: router,
           builder: (context, child) => RecoveryLayer(
               disconnected: disconnected,
-              child: handlesAndroidAuthLinks
-                  ? AndroidAuthLinks(router: router, child: child!)
+              child: handlesMobileAuthLinks
+                  ? MobileAuthLinks(router: router, child: child!)
                   : child!),
         ));
   }

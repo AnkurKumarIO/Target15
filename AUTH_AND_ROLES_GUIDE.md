@@ -208,23 +208,31 @@ No accounts are deleted. No re-registration. The student identity persists — o
 | How is a role removed? | Delete the row — powers vanish instantly |
 
 ---
-## College Google Sign-In (OAuth 2.0)
+## College Google sign-in
 
-Students can sign in on the Student tab with **Continue with College Google**:
+**Continue with Google** opens the Google account chooser. Students and
+staff can use @students.vnit.ac.in and @vnit.ac.in addresses. Role ID
+accounts still use the separate password form.
 
-- The app requests a PKCE authorize URL from Supabase and opens it in the
-  external browser; the student picks their institutional Google account.
-- Google redirects to Supabase, which redirects back to
-  `collegebuddy://login-callback/` (Android manifest + iOS URL scheme).
-  The SDK's code exchange completes the session — same plumbing as the
-  email-link flow.
-- Registration stays college-email-only: `validate_user_email_domain()`
-  still rejects any `auth.users` insert outside `@students.vnit.ac.in`,
-  `@vnit.ac.in`, or `@roles.collegebuddy.vnit`, so personal Google accounts
-  cannot register. The login screen surfaces a domain-specific message when
-  the exchange fails.
-- New OAuth users get a `profiles` row from `handle_new_user_signup()` and
-  land in normal onboarding. Role powers attach later exactly as for
-  email-link students — no separate OAuth role accounts exist.
-- Role/admin logins remain password-only; OAuth is offered on the Student
-  tab only.
+- Android and iOS return to `collegebuddy://login-callback/`. The app
+  exchanges the code once through Supabase PKCE. On web, the Supabase
+  SDK handles the return to the deployed origin.
+- Accounts with a Google identity, including existing email accounts linked
+  to Google, skip app password setup. New students complete their profile.
+  Returning users follow the existing dashboard selection rules.
+- Cancelling Google consent returns to sign-in. If a provider gives only a
+  generic rejection, the message reminds users which accounts are accepted.
+- The database registration trigger remains responsible for enforcing
+  college domains. The Google-specific app check only controls navigation.
+
+### Configuration checklist
+
+1. In Google Cloud, use a Web application OAuth client. Authorize the
+   exact HTTPS callback URL shown by Supabase under Authentication → Providers
+   → Google (normally `https://<project-ref>.supabase.co/auth/v1/callback`).
+2. Enable Google in Supabase Auth with that client's ID and secret.
+3. Under Authentication → URL Configuration → Redirect URLs, allow
+   `collegebuddy://login-callback/` including the final slash. For a web
+   deployment also allow its exact origin and set the production Site URL.
+4. Check that the Google consent audience includes the intended VNIT users.
+   Test with a new college account, a returning account and a cancelled prompt.

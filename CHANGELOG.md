@@ -1,5 +1,11 @@
 # College Buddy
 
+## 1.0.23
+- Choose your VNIT account when you tap Continue with Google.
+- Google sign-in now skips password setup. New users complete their profile, and returning users go to their dashboard.
+- Improved sign-in when returning from the browser on Android and iOS, including when the app was closed.
+- Cancelling Google sign-in returns you to the login screen. Failed attempts now show clearer guidance.
+
 ## 1.0.22
 - Students can now tap **Continue with College Google** on the sign-in tab to authenticate with their institutional Google account (OAuth 2.0 + PKCE via Supabase).
 - College-email-only registration stays enforced server-side; personal Google accounts are refused with a clear message. Email-link and password sign-in remain available.

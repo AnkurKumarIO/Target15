@@ -75,17 +75,6 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  /// Maps College Google sign-in errors to safe, user-facing messages. The
-  /// backend still rejects non-institutional emails at user creation, so a
-  /// failed exchange surfaces here as a domain-rule message.
-  static String googleLoginErrorMessage(Object? error) {
-    if (_isNetworkError(error)) {
-      return 'Check your connection';
-    }
-    return 'Only @students.vnit.ac.in Google accounts can sign in. '
-        'Try your college email or use the email-link sign-in.';
-  }
-
   // ─── Sign In: Role ID + Password ───
   Future<bool> signInWithRoleId(String id, String password) async {
     state = const AsyncValue.loading();

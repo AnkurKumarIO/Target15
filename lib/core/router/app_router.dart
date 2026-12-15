@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/auth/data/google_sign_in.dart';
+import '../../features/auth/presentation/screens/finish_sign_in_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/create_password_screen.dart';
@@ -54,7 +56,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
-    initialLocation: AppRoutes.mainPage,
+    initialLocation: GoogleSignIn.hasGoogleIdentity(supabase.auth.currentUser)
+        ? AppRoutes.finishSignIn
+        : AppRoutes.mainPage,
     debugLogDiagnostics: false,
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(
@@ -87,8 +91,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return isAuthRoute ? null : AppRoutes.login;
       }
 
-      // 2. Logged in but hasn't set password yet -> go to create-password
-      if (!authRepo.hasPassword) {
+      final google = GoogleSignIn.hasGoogleIdentity(user);
+      final finishing = currentLoc == AppRoutes.finishSignIn;
+      if (google && !GoogleSignIn.collegeEmail(user.email)) {
+        return finishing ? null : AppRoutes.finishSignIn;
+      }
+      // Google accounts do not need a separate College Buddy password.
+      if (!google && !authRepo.hasPassword) {
         if (isCreatePasswordRoute) return null;
         return AppRoutes.createPassword;
       }
@@ -98,8 +107,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final rolesAsync = ref.read(effectiveUserRolesProvider);
       final rolesState = rolesAsync.asData?.value;
 
-      // 3. Logged in with password, on auth routes -> redirect to app
-      if (isAuthRoute || isCreatePasswordRoute) {
+      // Wait for this user's profile before choosing a destination. The
+      // callback and the auth-state event can arrive in either order.
+      if (isAuthRoute || isCreatePasswordRoute || finishing) {
+        if (google) {
+          final profile = profileAsync.asData?.value;
+          if (profile == null || profile.id != user.id) {
+            return finishing ? null : AppRoutes.finishSignIn;
+          }
+          if (!profile.isOnboarded) return AppRoutes.onboarding;
+          if (rolesState == null) {
+            return finishing ? null : AppRoutes.finishSignIn;
+          }
+        }
         if (rolesState == null &&
             (rolesAsync.isLoading || rolesAsync.hasError)) {
           return null;
@@ -225,6 +245,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: AppRoutes.finishSignIn,
+        builder: (context, state) => const FinishSignInScreen(),
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
@@ -447,7 +471,8 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,
       (prev, next) {
-        if (prev?.valueOrNull?.isOnboarded != next.valueOrNull?.isOnboarded) {
+        if (prev?.valueOrNull?.id != next.valueOrNull?.id ||
+            prev?.valueOrNull?.isOnboarded != next.valueOrNull?.isOnboarded) {
           notifyListeners();
         }
       },
