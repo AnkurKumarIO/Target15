@@ -517,9 +517,10 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
               // Main features list
               Expanded(
-                child: ListView(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.xs),
-                  children: [
+                  child: Column(
+                    children: [
                     _DrawerNavTile(
                       icon: Icons.groups_outlined,
                       selectedIcon: Icons.groups,
@@ -583,6 +584,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                       },
                     ),
                     _DrawerNavTile(
+                      icon: Icons.event_available_outlined,
+                      selectedIcon: Icons.event_available,
+                      label: 'Attendance Tracker',
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push(AppRoutes.attendanceTracker);
+                      },
+                    ),
+                    _DrawerNavTile(
                       icon: Icons.person_outline,
                       selectedIcon: Icons.person,
                       label: 'Profile',
@@ -593,6 +603,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       },
                     ),
                   ],
+                  ),
                 ),
               ),
               const Divider(height: 1),
@@ -642,27 +653,27 @@ class _AppShellState extends ConsumerState<AppShell> {
                   AppSpacing.sm,
                   AppSpacing.xxs,
                   AppSpacing.sm,
-                  AppSpacing.sm,
+                  AppSpacing.xs,
                 ),
                 child: Container(
                   decoration: BoxDecoration(
                     color: colorScheme.surface,
                     borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusFull),
+                        BorderRadius.circular(AppSpacing.radiusXl),
                     border: Border.all(color: borderColor, width: 1),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(
                           alpha: brightness == Brightness.dark ? 0.35 : 0.08,
                         ),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
                   child: ClipRRect(
                     borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusFull),
+                        BorderRadius.circular(AppSpacing.radiusXl),
                     child: MediaQuery.removePadding(
                       context: context,
                       removeBottom: true,

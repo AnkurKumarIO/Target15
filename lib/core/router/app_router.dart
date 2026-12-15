@@ -32,6 +32,8 @@ import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
 import '../../features/council/presentation/screens/council_adoption_screen.dart';
 import '../../features/council/presentation/screens/student_council_directory_screen.dart';
+import '../../features/attendance/presentation/screens/attendance_tracker_screen.dart';
+import '../../features/attendance/presentation/screens/subject_attendance_calendar_screen.dart';
 import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
 import '../../features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
@@ -323,6 +325,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.studentCouncilDirectory,
         builder: (context, state) => const StudentCouncilDirectoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.attendanceTracker,
+        builder: (context, state) => const AttendanceTrackerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.attendanceSubjectDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return SubjectAttendanceCalendarScreen(subjectId: id);
+        },
       ),
       GoRoute(
         path: AppRoutes.sportsFeed,

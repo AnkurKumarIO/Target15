@@ -28,6 +28,9 @@ abstract final class AppRoutes {
   static const String councilDashboard  = '/council/dashboard';
   static const String councilAdoption   = '/council/adoption';
   static const String studentCouncilDirectory = '/student-council';
+  static const String attendanceTracker = '/attendance';
+  static const String attendanceSubjectDetail = '/attendance/:id';
+  static String attendanceSubject(String id) => '/attendance/$id';
   static const String drDashboard       = '/dr/dashboard';
   static const String drStudentStats    = '/dr/student-stats';
   static const String crDashboard       = '/cr/dashboard';

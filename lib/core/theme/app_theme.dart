@@ -7,22 +7,26 @@ abstract final class AppTheme {
     final active = AppColors.accentInk(brightness);
     final inactive = AppColors.adaptiveTextSecondary(brightness);
     return NavigationBarThemeData(
-      height: 70,
+      height: 60,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       backgroundColor: AppColors.adaptiveSurface(brightness),
       indicatorColor: AppColors.navigationHighlight(brightness),
+      indicatorShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return AppTextStyles.labelSmall.copyWith(
             fontSize: 11,
-            letterSpacing: -.15,
+            height: 1.1,
+            letterSpacing: -.1,
             color: selected ? active : inactive,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500);
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-          size: 23,
+          size: 25,
           color: states.contains(WidgetState.selected) ? active : inactive)),
     );
   }

@@ -5,6 +5,8 @@ import 'package:college_buddy/core/router/app_router.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/attendance/data/attendance_controller.dart';
+import 'package:college_buddy/features/attendance/presentation/screens/attendance_tracker_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_screen.dart';
 import 'package:college_buddy/features/council/data/council_providers.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
@@ -132,6 +134,7 @@ void main() {
           unreadNotificationsCountProvider.overrideWith((ref) => 0),
           pendingUpdateProvider.overrideWith((ref) async => null),
           postServiceProvider.overrideWith((ref) => PostService()),
+          sharedPreferencesProvider.overrideWithValue(null),
         ],
       );
       addTearDown(container.dispose);
@@ -155,7 +158,7 @@ void main() {
       expect(find.byTooltip('My Profile'), findsNothing);
 
       // Bottom NavigationBar has Clubs, Academics, Home, Sports, Profile (5 tabs)
-      // wrapped in a floating oval pill container.
+      // wrapped in a sleek floating rounded dock container.
       final navBar = find.byType(NavigationBar);
       expect(navBar, findsOneWidget);
       final pillClip = tester.widget<ClipRRect>(
@@ -163,18 +166,20 @@ void main() {
       );
       expect(
         pillClip.borderRadius,
-        BorderRadius.circular(AppSpacing.radiusFull),
+        BorderRadius.circular(AppSpacing.radiusXl),
       );
       final screenWidth = tester.view.physicalSize.width /
           tester.view.devicePixelRatio;
       final navRect = tester.getRect(navBar);
       expect(navRect.left, greaterThan(0));
       expect(navRect.right, lessThan(screenWidth));
+      expect(navRect.height, lessThanOrEqualTo(64));
       final navTheme = NavigationBarTheme.of(tester.element(navBar));
       expect(navTheme.indicatorColor,
           dark ? AppColors.gold.withValues(alpha: .14) : AppColors.champagne);
       expect(navTheme.iconTheme!.resolve({WidgetState.selected})!.color,
           dark ? AppColors.gold : AppColors.bronze);
+      expect(navTheme.iconTheme!.resolve({WidgetState.selected})!.size, 25);
       final navLabels = tester
           .widgetList<NavigationDestination>(
             find.descendant(
@@ -220,6 +225,10 @@ void main() {
       expect(
           find.descendant(of: drawer, matching: find.text('Student Council')),
           findsOneWidget);
+      expect(
+          find.descendant(
+              of: drawer, matching: find.text('Attendance Tracker')),
+          findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Profile')),
           findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Settings')),
@@ -249,11 +258,25 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Student Council')));
       await tester.tap(find.descendant(
           of: find.byType(Drawer), matching: find.text('Student Council')));
       await tester.pumpAndSettle();
       expect(find.byType(StudentCouncilDirectoryScreen), findsOneWidget);
       expect(find.text('Aarav Sharma'), findsOneWidget);
+
+      // Navigate back, open drawer -> Attendance Tracker opens local attendance tracker
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Attendance Tracker')));
+      await tester.tap(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Attendance Tracker')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AttendanceTrackerScreen), findsOneWidget);
 
       // Navigate back, open drawer -> Settings -> View Profile (must not throw GoRouter error)
       await tester.pageBack();

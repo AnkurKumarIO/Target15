@@ -12,6 +12,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/android_auth_links.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'core/theme/theme_provider.dart';
+import 'features/attendance/data/attendance_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,7 @@ void main() {
             ? null
             : ProviderScope(
                 overrides: [
+                  sharedPreferencesProvider.overrideWithValue(prefs),
                   themeModeProvider.overrideWith(
                     (ref) =>
                         ThemeModeNotifier(ThemeModeNotifier.load(prefs), prefs),
