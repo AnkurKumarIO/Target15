@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
-import 'package:college_buddy/features/posts/post_deletion.dart';
-import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
 import '../screens/group_post_detail_screen.dart';
@@ -215,13 +213,10 @@ class _ScheduleRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final post = entry.post;
-    final canDelete = !ref.watch(studentViewModeProvider) &&
-        watchCanDelete(ref, PostSource.group, post.authorId);
     final theme = Theme.of(context);
     return InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) =>
-                GroupPostDetailScreen(post: post, canDelete: canDelete))),
+            builder: (_) => GroupPostDetailScreen(post: post, canDelete: false))),
         child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
             child: Row(children: [

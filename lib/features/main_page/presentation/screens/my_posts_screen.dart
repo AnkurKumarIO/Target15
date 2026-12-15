@@ -73,6 +73,7 @@ class MyPostsScreen extends ConsumerWidget {
                   : CampusPostCard(
                       post: posts[i - 1],
                       showStatusBadge: true,
+                      allowDelete: true,
                     ),
             ),
           );

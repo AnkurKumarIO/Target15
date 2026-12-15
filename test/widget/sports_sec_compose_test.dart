@@ -3,6 +3,7 @@ import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
+import 'package:college_buddy/features/communities/presentation/screens/sports_feed_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_post_card.dart';
@@ -87,7 +88,7 @@ void main() {
   }
 
   testWidgets(
-      'SportsScreen allows Sports Secretary to post to their department feed',
+      'SportsScreen hides post button while SportsFeedScreen dashboard allows Sports Secretary to post',
       (tester) async {
     final container = createSportsSecContainer();
     addTearDown(container.dispose);
@@ -96,6 +97,16 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: const MaterialApp(home: Scaffold(body: SportsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SportsFeedScreen()),
       ),
     );
     await tester.pumpAndSettle();

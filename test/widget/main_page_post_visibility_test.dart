@@ -76,9 +76,11 @@ void main() {
   });
 
   testWidgets(
-      'Other leadership role holders still see Post Notice or Event and can open CreatePostSheet',
+      'Normal student Home view hides Post Notice or Event, My Posts, and Delete for every role',
       (tester) async {
     for (final role in [
+      DevPreviewRole.student,
+      DevPreviewRole.cr,
       DevPreviewRole.dr,
       DevPreviewRole.clubHead,
       DevPreviewRole.councilMember,
@@ -89,26 +91,20 @@ void main() {
 
       expect(
         find.byTooltip('Post Notice or Event'),
-        findsOneWidget,
-        reason: 'Expected post button for $role',
+        findsNothing,
+        reason: 'Did not expect post button on student Home for $role',
       );
       expect(
         find.text('My Posts'),
-        findsOneWidget,
-        reason: 'Expected My Posts button for $role',
+        findsNothing,
+        reason: 'Did not expect My Posts on student Home for $role',
+      );
+      expect(
+        find.byTooltip('Delete post'),
+        findsNothing,
+        reason: 'Did not expect Delete button on student Home for $role',
       );
     }
-
-    await tester.tap(find.byTooltip('Post Notice or Event'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CreatePostSheet), findsOneWidget);
-    expect(find.text('Post as'), findsNothing);
-    expect(find.text('Posting On Behalf Of (Optional)'), findsNothing);
-    Navigator.of(tester.element(find.byType(CreatePostSheet))).pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(CreatePostSheet), findsNothing);
-    // Flush Riverpod's deferred disposal after the sheet unmounts.
-    await tester.pump(Duration.zero);
   });
 
   testWidgets('Editing a Council post starts with its saved audience',
@@ -140,17 +136,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
-      await tester.pumpWidget(buildHome(role: DevPreviewRole.dr, theme: theme));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Post Notice or Event'));
+      await tester.pumpWidget(buildHome(
+          role: DevPreviewRole.dr,
+          theme: theme,
+          home: const Scaffold(body: CreatePostSheet())));
       await tester.pumpAndSettle();
       expect(find.text('Audience'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      await tester.pumpWidget(
-          buildHome(role: DevPreviewRole.councilMember, theme: theme));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Post Notice or Event'));
+      await tester.pumpWidget(buildHome(
+          role: DevPreviewRole.councilMember,
+          theme: theme,
+          home: const Scaffold(body: CreatePostSheet())));
       await tester.pumpAndSettle();
       expect(find.text('Audience'), findsOneWidget);
       final field = find.byType(DropdownButtonFormField<CampusPostAudience>);

@@ -116,11 +116,12 @@ class _SportsTab extends ConsumerWidget {
       shouldMark: isActive && postsAsync.hasValue,
       routes: const ['/sports-feed'],
     );
-    final canPost = ref.watch(canPostSportsProvider(departmentId));
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPost: canPost,
+      canPost: false,
+      readOnly: true,
+      allowDelete: false,
       groupType: GroupType.sports,
       scopeId: departmentId,
       emptyTitle: 'No Sports Notices',
@@ -150,11 +151,12 @@ class _IntramuralTab extends ConsumerWidget {
       shouldMark: isActive && postsAsync.hasValue,
       routes: const ['/sports'],
     );
-    final canPost = ref.watch(canPostIntramuralProvider);
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPost: canPost,
+      canPost: false,
+      readOnly: true,
+      allowDelete: false,
       groupType: GroupType.intramural,
       emptyTitle: 'No Intramural Events',
       emptySubtitle: 'First-year intra-batch tournaments will appear here.',

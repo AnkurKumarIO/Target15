@@ -12,7 +12,6 @@ import 'package:college_buddy/features/profile/presentation/profile_controller.d
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/feed_filter_bar.dart';
-import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 
 class MainPagePlaceholder extends ConsumerWidget {
   const MainPagePlaceholder({super.key});
@@ -20,7 +19,6 @@ class MainPagePlaceholder extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider).valueOrNull;
-    final canCreatePost = ref.watch(canCreateCampusPostProvider);
     final feedAsync = ref.watch(campusFeedProvider);
 
     final theme = Theme.of(context);
@@ -28,9 +26,6 @@ class MainPagePlaceholder extends ConsumerWidget {
     final brightness = theme.brightness;
     final background = AppColors.adaptiveBackground(brightness);
     final surface = AppColors.adaptiveSurface(brightness);
-    final border = AppColors.adaptiveBorder(brightness);
-    final muted = AppColors.adaptiveTextSecondary(brightness);
-    final text = AppColors.adaptiveTextPrimary(brightness);
 
     final now = DateTime.now();
     final name = profile?.fullName?.trim().split(RegExp(r'\s+')).first;
@@ -126,39 +121,9 @@ class MainPagePlaceholder extends ConsumerWidget {
                                         ])))))),
                 if (events.isNotEmpty) _UpcomingEvents(events),
                 // ─── Section Header ───
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                          child: SectionTitle('Campus Announcements')),
-                      // New Post Shortcut (roles only — hidden for normal students)
-                      if (canCreatePost)
-                        IconButton(
-                          tooltip: 'Post Notice or Event',
-                          style: IconButton.styleFrom(
-                            backgroundColor: surface,
-                            side: BorderSide(color: border),
-                          ),
-                          icon: Icon(Icons.add, color: text),
-                          onPressed: () => showCampusPostComposer(context),
-                        ),
-                      // My Submissions button (roles only)
-                      if (canCreatePost)
-                        TextButton.icon(
-                          icon:
-                              const Icon(Icons.inventory_2_outlined, size: 14),
-                          label: const Text('My Posts',
-                              style: TextStyle(fontSize: 12)),
-                          style: TextButton.styleFrom(
-                            foregroundColor: muted,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                          ),
-                          onPressed: () => context.push('/my-posts'),
-                        ),
-                    ],
-                  ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: SectionTitle('Campus Announcements'),
                 ),
 
                 const SizedBox(height: 8),

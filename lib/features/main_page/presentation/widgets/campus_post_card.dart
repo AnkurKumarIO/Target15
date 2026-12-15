@@ -18,11 +18,13 @@ class CampusPostCard extends ConsumerStatefulWidget {
     required this.post,
     this.showStatusBadge = false,
     this.highlightLabel,
+    this.allowDelete = false,
   });
 
   final CampusPostModel post;
   final bool showStatusBadge;
   final String? highlightLabel;
+  final bool allowDelete;
 
   @override
   ConsumerState<CampusPostCard> createState() => _CampusPostCardState();
@@ -132,7 +134,7 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
     final statusColor = _statusColor(post.status, brightness);
 
     return GestureDetector(
-      onTap: () => context.push('/post/${post.id}'),
+      onTap: () => context.push('/post/${post.id}', extra: widget.allowDelete),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
@@ -282,7 +284,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           ),
                         ),
                       ],
-                      if (watchCanDelete(ref, PostSource.campus, post.authorId))
+                      if (widget.allowDelete &&
+                          watchCanDelete(ref, PostSource.campus, post.authorId))
                         IconButton(
                           tooltip: 'Delete post',
                           icon: Icon(Icons.delete_outline, color: dangerColor),

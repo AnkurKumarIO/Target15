@@ -20,18 +20,26 @@ bool canDeletePost({
   String? classId,
 }) {
   if (userId == null) return false;
-  if (roles?.isAdmin == true) return true;
   if (source == PostSource.broadcast) return false;
-  if (userId == authorId) return true;
+  // Normal students can only delete their own Lost & Found posts.
+  if (source == PostSource.lostFound) {
+    return userId == authorId || roles?.isAdmin == true;
+  }
+  if (roles?.isAdmin == true) return true;
+  if (roles?.hasAnyElevatedRole != true) return false;
   return switch (source) {
-    PostSource.campus => roles?.isCouncilMember == true,
-    PostSource.group => classId != null && roles?.isCrOf(classId) == true,
+    PostSource.campus => roles?.isCouncilMember == true || userId == authorId,
+    PostSource.group =>
+      (classId != null && roles?.isCrOf(classId) == true) || userId == authorId,
     _ => false,
   };
 }
 
 bool watchCanDelete(WidgetRef ref, PostSource source, String authorId,
     {String? classId}) {
+  if (source != PostSource.lostFound && ref.watch(studentViewModeProvider)) {
+    return false;
+  }
   return canDeletePost(
     source: source,
     userId: ref.watch(currentUserProvider)?.id,

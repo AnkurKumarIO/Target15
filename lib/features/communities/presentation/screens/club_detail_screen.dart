@@ -15,7 +15,6 @@ import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
-import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -77,7 +76,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       shouldMark: postsAsync.hasValue,
       routes: ['/clubs/${widget.clubId}'],
     );
-    final canPostClub = ref.watch(canPostClubProvider(widget.clubId));
     final canManageClub = ref.watch(canManageClubProvider(widget.clubId));
     final isHead = ref.watch(isClubHeadProvider(widget.clubId));
     final followedAsync = ref.watch(clubFollowedIdsProvider);
@@ -124,7 +122,9 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
               _isFollowing ?? followedIds.contains(widget.clubId);
           return GroupFeed(
             postsAsync: postsAsync,
-            canPost: canPostClub,
+            canPost: false,
+            readOnly: true,
+            allowDelete: false,
             groupType: GroupType.club,
             scopeId: widget.clubId,
             emptyTitle: 'No Posts Yet',
@@ -440,18 +440,10 @@ class _ClubHeader extends ConsumerWidget {
                                   } else if (isHead) {
                                     onEditBranding(resolvedClub);
                                   } else {
-                                    final isRawHead = ref
-                                            .read(rawUserRolesProvider)
-                                            .asData
-                                            ?.value
-                                            .isClubHeadOf(clubId) ??
-                                        false;
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
+                                      const SnackBar(
                                         content: Text(
-                                          isRawHead
-                                              ? 'Switch to your Club Head role to add ${resolvedClub.name}\'s Instagram link.'
-                                              : 'Instagram link has not been added by the club head yet.',
+                                          'Instagram link has not been added by the club head yet.',
                                         ),
                                       ),
                                     );

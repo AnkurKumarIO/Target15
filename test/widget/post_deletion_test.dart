@@ -43,12 +43,14 @@ void main() {
           roles: devRolesStateFor(role),
           classId: classId);
 
-  test('Authors, admins and council get only their own moderation scope', () {
+  test('Only Lost & Found allows plain-student delete; campus/group require elevated roles',
+      () {
     for (final source in PostSource.values) {
       expect(allowed(DevPreviewRole.student, source, own: true),
-          source != PostSource.broadcast);
+          source == PostSource.lostFound);
       expect(allowed(DevPreviewRole.student, source), isFalse);
-      expect(allowed(DevPreviewRole.admin, source), isTrue);
+      expect(allowed(DevPreviewRole.admin, source),
+          source != PostSource.broadcast);
       expect(allowed(DevPreviewRole.councilMember, source),
           source == PostSource.campus);
     }
@@ -56,6 +58,8 @@ void main() {
         isTrue);
     expect(allowed(DevPreviewRole.cr, PostSource.group, classId: 'other'),
         isFalse);
+    expect(allowed(DevPreviewRole.clubHead, PostSource.group, own: true),
+        isTrue);
     expect(allowed(DevPreviewRole.clubHead, PostSource.group), isFalse);
   });
 
@@ -65,30 +69,55 @@ void main() {
   }
 
   for (final status in PostStatus.values) {
-    testWidgets('Campus author can cancel and delete a ${status.name} post',
+    testWidgets(
+        'Dashboard campus card lets elevated author delete a ${status.name} post, but student card hides it',
         (tester) async {
       final repo = _Repo();
       when(() => repo.deletePost('item')).thenAnswer((_) async {});
+      final post = CampusPostModel(
+          id: 'item',
+          authorId: devUser.id,
+          kind: PostKind.notice,
+          status: status,
+          title: 'Room change',
+          body: 'Meet in 204',
+          createdAt: DateTime.now());
+
+      // Student Home CampusPostCard (default allowDelete: false) hides delete even for author.
       await tester.pumpWidget(ProviderScope(
           overrides: [
             currentUserProvider.overrideWithValue(devUser),
-            effectiveUserRolesProvider
-                .overrideWithValue(const AsyncData(UserRolesState.empty())),
+            effectiveUserRolesProvider.overrideWithValue(
+                AsyncData(devRolesStateFor(DevPreviewRole.dr))),
             campusFeedRepositoryProvider.overrideWithValue(repo),
           ],
           child: MaterialApp(
               home: Scaffold(
                   body: SingleChildScrollView(
+                      child: CampusPostCard(post: post))))));
+      expect(find.byTooltip('Delete post'), findsNothing);
+
+      // Dashboard / MySubmissions CampusPostCard (allowDelete: true) lets elevated author delete,
+      // and hides delete when studentViewMode is turned on.
+      final container = ProviderContainer(overrides: [
+        currentUserProvider.overrideWithValue(devUser),
+        effectiveUserRolesProvider.overrideWith((ref) =>
+            ref.watch(studentViewModeProvider)
+                ? const AsyncData(UserRolesState.empty())
+                : AsyncData(devRolesStateFor(DevPreviewRole.dr))),
+        campusFeedRepositoryProvider.overrideWithValue(repo),
+      ]);
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+              home: Scaffold(
+                  body: SingleChildScrollView(
                       child: CampusPostCard(
             showStatusBadge: true,
-            post: CampusPostModel(
-                id: 'item',
-                authorId: devUser.id,
-                kind: PostKind.notice,
-                status: status,
-                title: 'Room change',
-                body: 'Meet in 204',
-                createdAt: DateTime.now()),
+            allowDelete: true,
+            post: post,
           ))))));
       await tap(tester, find.byTooltip('Delete post'));
       await tap(tester, find.text('Cancel'));
@@ -97,6 +126,10 @@ void main() {
       await tap(tester, find.text('Delete'));
       verify(() => repo.deletePost('item')).called(1);
       expect(find.text('Post deleted.'), findsOneWidget);
+
+      container.read(studentViewModeProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Delete post'), findsNothing);
     });
   }
 

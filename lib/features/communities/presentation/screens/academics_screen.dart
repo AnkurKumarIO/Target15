@@ -161,6 +161,8 @@ class _ClassTab extends ConsumerWidget {
           ].join(' · ')),
       postsAsync: postsAsync,
       canPost: false,
+      readOnly: true,
+      allowDelete: false,
       groupType: GroupType.classGroup,
       scopeId: classId,
       emptyTitle: 'No Announcements',
@@ -193,7 +195,6 @@ class _DepartmentTab extends ConsumerWidget {
       shouldMark: isActive && postsAsync.hasValue,
       routes: const ['/dept-notices'],
     );
-    final canPost = ref.watch(canPostDeptProvider);
 
     if (departmentId == null) {
       return Center(
@@ -213,7 +214,8 @@ class _DepartmentTab extends ConsumerWidget {
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPost: canPost,
+      canPost: false,
+      readOnly: true,
       allowDelete: false,
       groupType: GroupType.department,
       scopeId: departmentId,
@@ -255,11 +257,12 @@ class _TnpTab extends ConsumerWidget {
       shouldMark: isActive && postsAsync.hasValue,
       routes: const ['/tnp'],
     );
-    final canPost = ref.watch(canPostTnpProvider(departmentId));
 
     return GroupFeed(
       postsAsync: postsAsync,
-      canPost: canPost,
+      canPost: false,
+      readOnly: true,
+      allowDelete: false,
       groupType: GroupType.tnp,
       scopeId: departmentId,
       emptyTitle: 'No TNP Notices',

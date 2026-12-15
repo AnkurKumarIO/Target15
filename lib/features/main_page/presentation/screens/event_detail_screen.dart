@@ -17,10 +17,16 @@ import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/domain/post_change_model.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 
 class EventDetailScreen extends ConsumerStatefulWidget {
-  const EventDetailScreen({super.key, required this.postId});
+  const EventDetailScreen({
+    super.key,
+    required this.postId,
+    this.allowModeration = false,
+  });
   final String postId;
+  final bool allowModeration;
 
   @override
   ConsumerState<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -84,6 +90,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       routes: ['/post/${widget.postId}'],
     );
     final changesAsync = ref.watch(postChangesProvider(widget.postId));
+    final isStudentView = ref.watch(studentViewModeProvider);
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final isCouncil = ref.watch(isCouncilMemberProvider);
     final supabase = ref.watch(supabaseClientProvider);
     final currentUserId = supabase.auth.currentUser?.id ?? 'dev-user-001';
@@ -105,7 +113,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         title: const Text('Post Details'),
         actions: [
           if (postAsync.valueOrNull case final post?)
-            if (watchCanDelete(ref, PostSource.campus, post.authorId))
+            if (widget.allowModeration &&
+                !isStudentView &&
+                watchCanDelete(ref, PostSource.campus, post.authorId))
               IconButton(
                 tooltip: 'Delete post',
                 icon: Icon(Icons.delete_outline, color: colorScheme.error),
@@ -127,7 +137,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           postAsync.maybeWhen(
             data: (post) {
               final isAuthor = post.authorId == currentUserId;
-              if (isAuthor || isCouncil) {
+              final canEdit = widget.allowModeration &&
+                  !isStudentView &&
+                  (isCouncil ||
+                      (rolesState?.isAdmin ?? false) ||
+                      (isAuthor && (rolesState?.hasAnyElevatedRole ?? false)));
+              if (canEdit) {
                 return IconButton(
                   icon: Icon(Icons.edit_outlined, color: textPrimary),
                   tooltip: 'Edit Post Details',

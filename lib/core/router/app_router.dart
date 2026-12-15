@@ -267,7 +267,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.postDetail,
         builder: (context, state) {
           final postId = state.pathParameters['id'] ?? '';
-          return EventDetailScreen(postId: postId);
+          return EventDetailScreen(
+            postId: postId,
+            allowModeration: state.extra == true,
+          );
         },
       ),
       GoRoute(

@@ -63,7 +63,10 @@ class MainFeedTab extends ConsumerWidget {
                     title: 'No published posts',
                     subtitle: 'Approved campus posts will appear here.')
                 : CampusPostCard(
-                    key: ValueKey(posts[index].id), post: posts[index]),
+                    key: ValueKey(posts[index].id),
+                    post: posts[index],
+                    allowDelete: true,
+                  ),
           ),
         ),
       )),
