@@ -3,6 +3,12 @@
 ALTER TABLE public.posts
     ADD COLUMN IF NOT EXISTS audience_target_ids UUID[] NOT NULL DEFAULT '{}';
 
+-- The previous policy references the column being retired. The old
+-- validation trigger also requires a signed-in author during the backfill.
+DROP TRIGGER IF EXISTS enforce_campus_post_audience ON public.posts;
+DROP TRIGGER IF EXISTS zzz_enforce_campus_post_audience ON public.posts;
+DROP POLICY IF EXISTS "Allow read approved posts or own or council" ON public.posts;
+
 DO $$
 BEGIN
     IF EXISTS (
@@ -76,15 +82,12 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS enforce_campus_post_audience ON public.posts;
-DROP TRIGGER IF EXISTS zzz_enforce_campus_post_audience ON public.posts;
 -- Run after stamp_author so NEW.author_role reflects the selected Post as role.
 CREATE TRIGGER zzz_enforce_campus_post_audience
     BEFORE INSERT OR UPDATE ON public.posts
     FOR EACH ROW
     EXECUTE FUNCTION public.enforce_campus_post_audience();
 
-DROP POLICY IF EXISTS "Allow read approved posts or own or council" ON public.posts;
 CREATE POLICY "Allow read approved posts or own or council"
     ON public.posts FOR SELECT
     TO authenticated

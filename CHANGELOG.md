@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.13
+- Student Council members can send announcements to selected DRs and ADRs or to all department representatives.
+- DRs and ADRs can read these posts in **Council Messages** on their dashboard. Bell notifications and enabled phone alerts open the relevant post.
+- Fixed the database upgrade from single to multiple recipients.
+
 ## 1.0.12
 - Added a **Student Council** option inside the student hamburger menu displaying all council members in hierarchy order (General Secretaries at top, followed by Secretaries & Office Bearers) with profile photos.
 
@@ -9,7 +14,7 @@
 - Pressing Back from non-Home tabs returns to the Home tab before exiting the app.
 
 ## 1.0.10
-- Student Council posts can now be targeted to specific audiences (all students, a year, a department, or a class section).
+- Student Council posts can now be targeted to specific audiences (everyone, first-, second- or third-year students across departments, or all DRs and ADRs).
 - Adoption tracker now shows honest registration counts — total registered, joined this week, joined this month, and latest registration — instead of a fictitious "enrolled vs pending" figure.
 - Profile screen now opens as a full-screen standalone view when navigated to from Settings, role dashboards, and other screens outside the main tab shell.
 

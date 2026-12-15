@@ -123,4 +123,61 @@ begin
   insert into notifications(user_id,title,body,type) values(recipient,'Opted out','Details','general');
   assert not exists(select from claim_inbox_jobs());
 end $$;
+
+-- Exercise the actual upgrade with a legacy single-recipient post.
+create type app_role as enum ('council_member');
+create function public.is_council_member(uid uuid) returns boolean language sql as $$
+  select uid='00000000-0000-0000-0000-000000000001'::uuid
+$$;
+create function public.has_role(uid uuid, role app_role) returns boolean language sql as $$
+  select public.is_council_member(uid)
+$$;
+create table department_council_members(user_id uuid, post text);
+alter table posts add column author_role text, add column created_at timestamptz;
+\ir ../migrations/20261215000001_campus_post_audiences.sql
+\ir ../migrations/20261215000004_council_post_audience_targets.sql
+set local test.uid='00000000-0000-0000-0000-000000000001';
+insert into profiles(id) values ('00000000-0000-0000-0000-000000000002');
+insert into department_council_members values ('00000000-0000-0000-0000-000000000002','dr');
+insert into posts(id,author_id,author_role,status,audience,audience_target_id)
+values(gen_random_uuid(),auth.uid(),'Council Member','approved','specific_dr','00000000-0000-0000-0000-000000000002');
+set local test.uid='00000000-0000-0000-0000-000000000002';
+\ir ../migrations/20261215000005_multiple_council_dr_audiences.sql
+\ir ../migrations/20261215000006_council_message_notifications.sql
+do $$
+declare
+  sender uuid := '00000000-0000-0000-0000-000000000001';
+  dr uuid := auth.uid();
+  adr uuid := gen_random_uuid();
+  other_dr uuid := gen_random_uuid();
+  message uuid := gen_random_uuid();
+  job record;
+begin
+  assert (select audience_target_ids=array[dr] from posts where audience='specific_dr');
+  assert not exists(select from notifications where event_key like 'council_message:%');
+  perform bind_inbox_push('test-council-device');
+  insert into profiles(id) values (adr),(other_dr);
+  insert into department_council_members values (adr,'adr'),(other_dr,'dr'),(dr,'adr'),(sender,'dr');
+  perform set_config('test.uid',sender::text,true);
+  insert into posts(id,author_id,author_role,status,audience,audience_target_ids,title)
+    values(message,sender,'Council Member','pending','specific_dr',array[dr,adr],'Meeting');
+  assert not exists(select from notifications where post_id=message);
+  update posts set status='approved' where id=message;
+  assert (select count(*) from notifications where post_id=message)=2;
+  assert (select count(*) from notifications where post_id=message and user_id in (dr,adr)
+          and target_route='/post/'||message and not is_read)=2;
+  select * into strict job from claim_inbox_jobs();
+  assert job.token='test-council-device' and job.title='Student Council';
+  update posts set audience_target_ids=array[adr,dr] where id=message;
+  assert not exists(select from claim_inbox_jobs());
+  update posts set audience_target_ids=array[adr] where id=message;
+  assert not exists(select from notification_private.jobs where id=job.job_id);
+  assert (select count(*) from notifications where post_id=message)=1;
+  update posts set audience='everyone', audience_target_ids='{}' where id=message;
+  assert not exists(select from notifications where post_id=message);
+  insert into posts(id,author_id,author_role,status,audience)
+    values(gen_random_uuid(),sender,'Council Member','approved','department_council');
+  assert (select count(*) from notifications where event_key like 'council_message:%')=3;
+  assert not exists(select from notifications where user_id=sender and event_key like 'council_message:%');
+end $$;
 rollback;
