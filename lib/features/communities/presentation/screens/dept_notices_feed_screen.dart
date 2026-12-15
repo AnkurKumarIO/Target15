@@ -134,7 +134,7 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: GestureDetector(
-                onTap: () => context.push(AppRoutes.profile),
+                onTap: () => context.push(AppRoutes.profileView),
                 child: CircleAvatar(
                   radius: 15,
                   backgroundColor: colorScheme.primary.withValues(alpha: 0.15),

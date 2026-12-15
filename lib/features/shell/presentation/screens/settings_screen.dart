@@ -124,7 +124,7 @@ class SettingsScreen extends ConsumerWidget {
                     leading: const Icon(Icons.person_outline),
                     title: const Text('View Profile'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/profile'),
+                    onTap: () => context.push(AppRoutes.profileView),
                   ),
                   if (rolesAsync.value?.canTrackAdoption ?? false) ...[
                     const Divider(height: 24),

@@ -4,6 +4,7 @@ abstract final class AppRoutes {
   static const String createPassword = '/create-password';
   static const String onboarding = '/onboarding';
   static const String profile = '/profile';
+  static const String profileView = '/profile-view';
   static const String editProfile = '/profile/edit';
   static const String settings = '/settings';
   static const String clubs = '/clubs';

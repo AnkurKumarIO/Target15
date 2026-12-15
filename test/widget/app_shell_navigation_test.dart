@@ -208,6 +208,22 @@ void main() {
           find.descendant(of: drawer, matching: find.text('Lost & Found')));
       await tester.pumpAndSettle();
       expect(find.byType(LostFoundFeedScreen), findsOneWidget);
+
+      // Navigate back, open drawer -> Settings -> View Profile (must not throw GoRouter error)
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(
+          find.descendant(of: find.byType(Drawer), matching: find.text('Settings')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('View Profile'));
+      await tester.tap(find.text('View Profile'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.text('My Profile'), findsOneWidget);
     });
   }
 }

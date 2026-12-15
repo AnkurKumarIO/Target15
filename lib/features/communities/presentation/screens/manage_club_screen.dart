@@ -297,7 +297,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
               onPressed: () => context.push(AppRoutes.notifications)),
           IconButton(
               tooltip: 'My Profile',
-              onPressed: () => context.push(AppRoutes.profile),
+              onPressed: () => context.push(AppRoutes.profileView),
               icon: const Icon(Icons.account_circle_outlined)),
           const SignOutIconButton(),
         ],

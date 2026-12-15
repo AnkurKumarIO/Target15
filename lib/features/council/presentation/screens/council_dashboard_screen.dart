@@ -145,7 +145,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
               orElse: () =>
                   Icon(Icons.account_circle_outlined, color: textPrimary),
             ),
-            onPressed: () => context.push(AppRoutes.profile),
+            onPressed: () => context.push(AppRoutes.profileView),
           ),
           const SizedBox(width: 8),
         ],

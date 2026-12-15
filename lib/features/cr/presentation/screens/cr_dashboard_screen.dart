@@ -101,7 +101,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: GestureDetector(
-                onTap: () => context.push(AppRoutes.profile),
+                onTap: () => context.push(AppRoutes.profileView),
                 child: CircleAvatar(
                   radius: 15,
                   backgroundColor: AppColors.adaptiveSurfaceVariant(brightness),
