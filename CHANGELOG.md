@@ -1,5 +1,11 @@
 # College Buddy
 
+## 1.0.22
+- Students can now tap **Continue with College Google** on the sign-in tab to authenticate with their institutional Google account (OAuth 2.0 + PKCE via Supabase).
+- College-email-only registration stays enforced server-side; personal Google accounts are refused with a clear message. Email-link and password sign-in remain available.
+- iOS now registers the `collegebuddy` callback scheme so OAuth redirects reopen the app.
+- On web the College Google flow navigates the current tab, and rejected OAuth callbacks (e.g. personal Google accounts hitting the college-email rule) return to the login screen with a clear message instead of hanging.
+
 ## 1.0.21
 - Campus posts are now authored by the dashboard they come from: the composer has no "Post as" picker, Student Council publishes directly, and every other route requests Council approval.
 - DR/ADR dashboards gained a "Post in main feed" action that submits a campus-wide request for Council approval.

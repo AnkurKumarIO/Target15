@@ -5,6 +5,7 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/features/auth/data/auth_repository.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:college_buddy/features/auth/presentation/screens/create_password_screen.dart';
+import 'package:college_buddy/features/auth/presentation/widgets/role_login_form.dart';
 import 'package:college_buddy/features/auth/presentation/android_auth_links.dart';
 import 'package:college_buddy/features/profile/data/profile_repository.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -57,6 +58,35 @@ void main() {
           shouldCreateUser: true,
           emailRedirectTo: callback,
         )).called(1);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('College Google sign-in requests the registered app callback '
+      'and opens the authorize URL externally', (tester) async {
+    const callback = 'collegebuddy://login-callback/';
+    const authorizeUrl = 'https://auth.example/authorize?provider=google';
+    final container = ProviderContainer(overrides: [
+      supabaseClientProvider.overrideWithValue(mockSupabase),
+    ]);
+    addTearDown(container.dispose);
+    when(() => mockAuth.getOAuthSignInUrl(
+          provider: OAuthProvider.google,
+          redirectTo: callback,
+        )).thenAnswer((_) async => const OAuthResponse(
+              provider: OAuthProvider.google,
+              url: authorizeUrl,
+            ));
+    Uri? launched;
+    await container
+        .read(authRepositoryProvider)
+        .signInWithCollegeGoogle(launch: (uri) async {
+      launched = uri;
+      return true;
+    });
+    verify(() => mockAuth.getOAuthSignInUrl(
+          provider: OAuthProvider.google,
+          redirectTo: callback,
+        )).called(1);
+    expect(launched?.toString(), authorizeUrl);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   Future<GoRouter> start(WidgetTester tester, Stream<Uri> links) async {
@@ -172,5 +202,10 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('College Buddy'), findsOneWidget);
     expect(find.widgetWithText(AppButton, 'Sign In'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Continue with College Google'),
+        findsOneWidget);
+    expect(find.text('or'), findsOneWidget);
+    // The role/admin tab never offers OAuth: role accounts stay password-only.
+    expect(find.byType(RoleLoginForm), findsNothing);
   });
 }

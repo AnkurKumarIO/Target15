@@ -206,3 +206,25 @@ No accounts are deleted. No re-registration. The student identity persists — o
 | Who creates role accounts? | Nobody — there are no separate role accounts for position holders |
 | What is the Role tab for? | Admin system account only |
 | How is a role removed? | Delete the row — powers vanish instantly |
+
+---
+## College Google Sign-In (OAuth 2.0)
+
+Students can sign in on the Student tab with **Continue with College Google**:
+
+- The app requests a PKCE authorize URL from Supabase and opens it in the
+  external browser; the student picks their institutional Google account.
+- Google redirects to Supabase, which redirects back to
+  `collegebuddy://login-callback/` (Android manifest + iOS URL scheme).
+  The SDK's code exchange completes the session — same plumbing as the
+  email-link flow.
+- Registration stays college-email-only: `validate_user_email_domain()`
+  still rejects any `auth.users` insert outside `@students.vnit.ac.in`,
+  `@vnit.ac.in`, or `@roles.collegebuddy.vnit`, so personal Google accounts
+  cannot register. The login screen surfaces a domain-specific message when
+  the exchange fails.
+- New OAuth users get a `profiles` row from `handle_new_user_signup()` and
+  land in normal onboarding. Role powers attach later exactly as for
+  email-link students — no separate OAuth role accounts exist.
+- Role/admin logins remain password-only; OAuth is offered on the Student
+  tab only.

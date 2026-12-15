@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:college_buddy/core/widgets/acm_credit.dart';
 import 'package:college_buddy/features/about/about_screen.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
@@ -42,6 +43,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _maybeShowOAuthFailure();
+  }
+
+  /// On web, a rejected OAuth callback lands back on this screen with error
+  /// query params (e.g. the college-email domain rule refusing a personal
+  /// Google account). Surface it instead of failing silently.
+  void _maybeShowOAuthFailure() {
+    if (!kIsWeb) return;
+    final params = Uri.base.queryParameters;
+    final reason =
+        (params['error_description'] ?? params['error'] ?? '').trim();
+    if (reason.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final lower = reason.toLowerCase();
+      final message = lower.contains('domain') || lower.contains('email')
+          ? AuthController.googleLoginErrorMessage(null)
+          : 'Sign-in did not complete. Try again.';
+      _showErrorSnackBar(message);
+    });
   }
 
   @override
@@ -65,6 +86,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     if (mounted && !success) {
       _showErrorSnackBar('Invalid email or password. Please try again.');
+    }
+  }
+
+  // ─── Sign In: College Google ────────────────────────────────────────────────
+  Future<void> _handleGoogleSignIn() async {
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signInWithCollegeGoogle();
+    if (mounted && !success) {
+      _showErrorSnackBar(AuthController.googleLoginErrorMessage(
+          ref.read(authControllerProvider).error));
     }
   }
 
@@ -410,6 +442,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             isLoading: isLoading,
             icon: const Icon(Icons.login_rounded),
             onPressed: _handleSignIn,
+          ),
+          AppSpacing.gapH12,
+          const Center(child: Text('or')),
+          AppSpacing.gapH12,
+          AppButton(
+            label: 'Continue with College Google',
+            variant: AppButtonVariant.secondary,
+            icon: const Icon(Icons.school_outlined),
+            isLoading: isLoading,
+            onPressed: _handleGoogleSignIn,
           ),
           AppSpacing.gapH12,
           Text(
