@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.9
+- Added icon-only device download buttons for PDFs, images, and videos.
+- Moved Sports to the 4th tab, Profile to the 5th tab, and Lost & Found into a new top-right hamburger drawer with Settings and Log Out.
+- Restyled the bottom navigation bar as a floating oval pill and fixed View Profile navigation from Settings and role dashboards.
+
 ## 1.0.8
 - Club heads and delegated core members now have a dashboard with club statistics, members and posts.
 - Search the roster by name, roll number or email and filter by core membership.

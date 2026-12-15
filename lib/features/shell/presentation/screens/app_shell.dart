@@ -601,61 +601,93 @@ class AppShell extends ConsumerWidget {
       body: DevRoleSwitcher(child: UpdateChecker(child: navigationShell)),
       bottomNavigationBar: isClubHeadView
           ? null
-          : Container(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: borderColor, width: 1)),
-                color: colorScheme.surface,
-              ),
-              child: NavigationBar(
-                backgroundColor: colorScheme.surface,
-                selectedIndex: currentIndex,
-                onDestinationSelected: _onDestinationSelected,
-                shadowColor: Colors.transparent,
-                destinations: [
-                  NavigationDestination(
-                    icon: _NavDotBadge(
-                      showDot: hasUnreadClubs,
-                      child: const Icon(Icons.groups_outlined),
-                    ),
-                    selectedIcon: _NavDotBadge(
-                      showDot: hasUnreadClubs,
-                      child: const Icon(Icons.groups),
-                    ),
-                    label: 'Clubs',
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  AppSpacing.xxs,
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    borderRadius:
+                        BorderRadius.circular(AppSpacing.radiusFull),
+                    border: Border.all(color: borderColor, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: brightness == Brightness.dark ? 0.35 : 0.08,
+                        ),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                  NavigationDestination(
-                    icon: _NavDotBadge(
-                      showDot: hasUnreadAcademics,
-                      child: const Icon(Icons.menu_book_outlined),
+                  child: ClipRRect(
+                    borderRadius:
+                        BorderRadius.circular(AppSpacing.radiusFull),
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      child: NavigationBar(
+                        backgroundColor: colorScheme.surface,
+                        selectedIndex: currentIndex,
+                        onDestinationSelected: _onDestinationSelected,
+                        shadowColor: Colors.transparent,
+                        destinations: [
+                          NavigationDestination(
+                            icon: _NavDotBadge(
+                              showDot: hasUnreadClubs,
+                              child: const Icon(Icons.groups_outlined),
+                            ),
+                            selectedIcon: _NavDotBadge(
+                              showDot: hasUnreadClubs,
+                              child: const Icon(Icons.groups),
+                            ),
+                            label: 'Clubs',
+                          ),
+                          NavigationDestination(
+                            icon: _NavDotBadge(
+                              showDot: hasUnreadAcademics,
+                              child: const Icon(Icons.menu_book_outlined),
+                            ),
+                            selectedIcon: _NavDotBadge(
+                              showDot: hasUnreadAcademics,
+                              child: const Icon(Icons.menu_book),
+                            ),
+                            label: 'Academics',
+                          ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.home_outlined),
+                            selectedIcon: Icon(Icons.home),
+                            label: 'Home',
+                          ),
+                          NavigationDestination(
+                            icon: _NavDotBadge(
+                              showDot: hasUnreadSports,
+                              child: const Icon(
+                                Icons.sports_basketball_outlined,
+                              ),
+                            ),
+                            selectedIcon: _NavDotBadge(
+                              showDot: hasUnreadSports,
+                              child: const Icon(Icons.sports_basketball),
+                            ),
+                            label: 'Sports',
+                          ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.person_outline),
+                            selectedIcon: Icon(Icons.person),
+                            label: 'Profile',
+                          ),
+                        ],
+                      ),
                     ),
-                    selectedIcon: _NavDotBadge(
-                      showDot: hasUnreadAcademics,
-                      child: const Icon(Icons.menu_book),
-                    ),
-                    label: 'Academics',
                   ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home),
-                    label: 'Home',
-                  ),
-                  NavigationDestination(
-                    icon: _NavDotBadge(
-                      showDot: hasUnreadSports,
-                      child: const Icon(Icons.sports_basketball_outlined),
-                    ),
-                    selectedIcon: _NavDotBadge(
-                      showDot: hasUnreadSports,
-                      child: const Icon(Icons.sports_basketball),
-                    ),
-                    label: 'Sports',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.person_outline),
-                    selectedIcon: Icon(Icons.person),
-                    label: 'Profile',
-                  ),
-                ],
+                ),
               ),
             ),
     );

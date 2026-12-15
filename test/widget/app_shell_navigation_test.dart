@@ -1,4 +1,5 @@
 import 'package:college_buddy/core/constants/app_colors.dart';
+import 'package:college_buddy/core/constants/app_spacing.dart';
 import 'package:college_buddy/core/theme/app_theme.dart';
 import 'package:college_buddy/core/router/app_router.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -136,8 +137,21 @@ void main() {
       expect(find.byTooltip('My Profile'), findsNothing);
 
       // Bottom NavigationBar has Clubs, Academics, Home, Sports, Profile (5 tabs)
+      // wrapped in a floating oval pill container.
       final navBar = find.byType(NavigationBar);
       expect(navBar, findsOneWidget);
+      final pillClip = tester.widget<ClipRRect>(
+        find.ancestor(of: navBar, matching: find.byType(ClipRRect)).first,
+      );
+      expect(
+        pillClip.borderRadius,
+        BorderRadius.circular(AppSpacing.radiusFull),
+      );
+      final screenWidth = tester.view.physicalSize.width /
+          tester.view.devicePixelRatio;
+      final navRect = tester.getRect(navBar);
+      expect(navRect.left, greaterThan(0));
+      expect(navRect.right, lessThan(screenWidth));
       final navTheme = NavigationBarTheme.of(tester.element(navBar));
       expect(navTheme.indicatorColor,
           dark ? AppColors.gold.withValues(alpha: .14) : AppColors.champagne);
