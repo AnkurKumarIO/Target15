@@ -228,8 +228,13 @@ class AdminRepository {
         .eq('role', role);
   }
 
-  /// Grant a role to a user (no-op if already assigned).
-  Future<void> grantUserRole(String userId, String role) async {
+  /// Grant a role to a user (no-op if already assigned, or updates portfolio
+  /// if provided for `council_member`).
+  Future<void> grantUserRole(
+    String userId,
+    String role, {
+    String? portfolio,
+  }) async {
     // Check first to avoid a constraint error — user_roles has no unique
     // constraint on (user_id, role), so upsert onConflict won't work.
     final existing = await _supabase
@@ -238,10 +243,23 @@ class AdminRepository {
         .eq('user_id', userId)
         .eq('role', role)
         .maybeSingle();
-    if (existing != null) return; // already has this role
+    final trimmedPost = portfolio?.trim();
+    if (existing != null) {
+      if (role == 'council_member' &&
+          trimmedPost != null &&
+          trimmedPost.isNotEmpty) {
+        await _supabase
+            .from('user_roles')
+            .update({'portfolio': trimmedPost})
+            .eq('id', existing['id'] as String);
+      }
+      return; // already has this role
+    }
     await _supabase.from('user_roles').insert({
       'user_id': userId,
       'role': role,
+      if (trimmedPost != null && trimmedPost.isNotEmpty)
+        'portfolio': trimmedPost,
     });
   }
 

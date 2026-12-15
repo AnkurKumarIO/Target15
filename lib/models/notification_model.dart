@@ -82,7 +82,8 @@ class NotificationModel {
               '/dept-notices',
               '/sports',
               '/sports-feed',
-              '/tnp'
+              '/tnp',
+              '/council/dashboard',
             }.contains(route) ||
             RegExp(r'^/(post|clubs)/[a-zA-Z0-9_-]+$').hasMatch(route))) {
       return route;

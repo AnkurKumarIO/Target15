@@ -31,6 +31,61 @@ class DeptCouncilAssignment {
   final String email;
 }
 
+/// Preset Student Council post options in the "Add Member" flow.
+enum ScPostOption {
+  generalSecretaryMale('General Secretary (Male)'),
+  generalSecretaryFemale('General Secretary (Female)'),
+  academicAffairsSecretary('Academic Affairs Secretary'),
+  culturalSecretary('Cultural Secretary'),
+  sportsSecretary('Sports Secretary'),
+  technicalSecretary('Technical Secretary'),
+  treasurer('Treasurer'),
+  jointSecretary('Joint Secretary'),
+  others('Others');
+
+  const ScPostOption(this.label);
+  final String label;
+
+  static ScPostOption? fromLabel(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    for (final opt in ScPostOption.values) {
+      if (opt != ScPostOption.others &&
+          opt.label.toLowerCase() == trimmed.toLowerCase()) {
+        return opt;
+      }
+    }
+    return ScPostOption.others;
+  }
+}
+
+/// Resolves a custom or preset Student Council post label case-insensitively
+/// against built-in options and [existingPosts] so spelling/casing variants map
+/// to the same post name.
+String resolveScPostLabel(
+  String rawInput, {
+  Iterable<String> existingPosts = const [],
+}) {
+  final collapsed = rawInput.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (collapsed.isEmpty) return '';
+  final lower = collapsed.toLowerCase();
+
+  for (final opt in ScPostOption.values) {
+    if (opt != ScPostOption.others && opt.label.toLowerCase() == lower) {
+      return opt.label;
+    }
+  }
+  for (final existing in existingPosts) {
+    final normalizedExisting =
+        existing.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (normalizedExisting.isNotEmpty &&
+        normalizedExisting.toLowerCase() == lower) {
+      return normalizedExisting;
+    }
+  }
+  return collapsed;
+}
+
 class ScMemberAssignment {
   const ScMemberAssignment({
     required this.rowId,
@@ -40,6 +95,7 @@ class ScMemberAssignment {
     required this.email,
     this.year,
     this.portfolio,
+    this.photoUrl,
   });
 
   final String rowId;
@@ -48,8 +104,12 @@ class ScMemberAssignment {
   final String rollNo;
   final String email;
   final int? year;
-  /// Optional role within SC — e.g. "President", "Secretary".
+  /// Compulsory Student Council post — e.g. "General Secretary (Male)".
   final String? portfolio;
+  /// Public URL (or dev data URI) of the SC member's profile picture.
+  final String? photoUrl;
+
+  bool get hasPhoto => photoUrl != null && photoUrl!.trim().isNotEmpty;
 }
 
 class ClubHeadAssignment {
@@ -275,12 +335,14 @@ class CouncilRepository {
 
   /// Returns all current Student Council members with their profile info.
   Future<List<ScMemberAssignment>> getScMembers() async {
-    // portfolio column added in migration 20261209000001.
-    // Falls back gracefully if the column doesn't exist yet on older DBs.
     final res = await _supabase
         .from('user_roles')
-        .select('id, user_id, profiles!user_roles_user_id_fkey(full_name, roll_no, email, department_id, year)')
-        .eq('role', 'council_member') as List;
+        .select(
+          'id, user_id, portfolio, photo_url, created_at, '
+          'profiles!user_roles_user_id_fkey(full_name, roll_no, email, department_id, year)',
+        )
+        .eq('role', 'council_member')
+        .order('created_at', ascending: true) as List;
 
     return res.map((r) {
       final profile = r['profiles'] as Map<String, dynamic>? ?? {};
@@ -292,22 +354,39 @@ class CouncilRepository {
         email:     (profile['email']     as String?) ?? '',
         year:      profile['year'] as int?,
         portfolio: r['portfolio'] as String?,
+        photoUrl:  r['photo_url'] as String?,
       );
     }).toList();
   }
 
-  /// Assigns a student as a Student Council member (no-op if already assigned).
-  Future<void> assignScMember(String userId) async {
+  /// Assigns a student as a Student Council member with a compulsory [post].
+  Future<void> assignScMember({
+    required String userId,
+    required String post,
+  }) async {
+    final resolvedPost = post.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (resolvedPost.isEmpty) {
+      throw ArgumentError('Post is required when appointing a Council member.');
+    }
+
     final existing = await _supabase
         .from('user_roles')
         .select('id')
         .eq('user_id', userId)
         .eq('role', 'council_member')
         .maybeSingle();
-    if (existing != null) return;
+    if (existing != null) {
+      await _supabase
+          .from('user_roles')
+          .update({'portfolio': resolvedPost})
+          .eq('id', existing['id'] as String);
+      return;
+    }
+
     await _supabase.from('user_roles').insert({
-      'user_id': userId,
-      'role':    'council_member',
+      'user_id':   userId,
+      'role':      'council_member',
+      'portfolio': resolvedPost,
     });
   }
 
@@ -316,20 +395,32 @@ class CouncilRepository {
     await _supabase.from('user_roles').delete().eq('id', rowId);
   }
 
-  /// Updates the portfolio label for a Student Council member.
-  /// Requires migration 20261209000001 to be applied first.
+  /// Updates the compulsory Post label for a Student Council member.
   Future<void> updateScMemberPortfolio(String rowId, String portfolio) async {
-    try {
-      await _supabase
-          .from('user_roles')
-          .update({'portfolio': portfolio.isEmpty ? null : portfolio})
-          .eq('id', rowId);
-    } catch (e) {
-      // Column may not exist on older DB — surface a readable error
-      throw Exception(
-        'Portfolio update failed. Run migration 20261209000001 first. ($e)',
-      );
+    final trimmed = portfolio.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Post cannot be empty.');
     }
+    await _supabase
+        .from('user_roles')
+        .update({'portfolio': trimmed})
+        .eq('id', rowId);
+  }
+
+  /// Saves the Student Council profile picture URL for [userId].
+  Future<void> updateScMemberPhoto({
+    required String userId,
+    required String photoUrl,
+  }) async {
+    final trimmed = photoUrl.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Photo URL cannot be empty.');
+    }
+    await _supabase
+        .from('user_roles')
+        .update({'photo_url': trimmed})
+        .eq('user_id', userId)
+        .eq('role', 'council_member');
   }
 
   // ─── Club management ──────────────────────────────────────────────────────

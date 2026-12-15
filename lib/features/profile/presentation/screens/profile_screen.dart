@@ -6,6 +6,7 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../../auth/presentation/widgets/sign_out_action.dart';
+import '../../../council/presentation/widgets/sc_profile_helpers.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../profile_controller.dart';
 
@@ -41,18 +42,39 @@ class ProfileScreen extends ConsumerWidget {
               .join()
               .toUpperCase();
 
+          final rolesState = rolesAsync.value;
+          final isScProfile = rolesState != null &&
+              rolesState.isCouncilMember &&
+              !rolesState.isAdmin;
+          final photoOverride =
+              isScProfile ? ref.watch(scPhotoUrlOverrideProvider) : null;
+          final scPhotoUrl = (photoOverride?.trim().isNotEmpty ?? false)
+              ? photoOverride
+              : rolesState?.scPhotoUrl;
+          final hasScPhoto =
+              scPhotoUrl != null && scPhotoUrl.trim().isNotEmpty;
+          final scPost = rolesState?.scPost?.trim();
+
           return SingleChildScrollView(
             padding: AppSpacing.screenPadding,
             child: Column(
               children: [
                 CampusBanner(
                     child: Row(children: [
-                  CircleAvatar(
+                  if (isScProfile)
+                    ScAvatar(
+                      fullName: profile.fullName ?? 'U',
+                      photoUrl: scPhotoUrl,
                       radius: 30,
-                      backgroundColor: AppColors.gold,
-                      child: Text(initials,
-                          style: AppTextStyles.titleLarge
-                              .copyWith(color: AppColors.primary))),
+                      showPendingDot: !hasScPhoto,
+                    )
+                  else
+                    CircleAvatar(
+                        radius: 30,
+                        backgroundColor: AppColors.gold,
+                        child: Text(initials,
+                            style: AppTextStyles.titleLarge
+                                .copyWith(color: AppColors.primary))),
                   AppSpacing.gapW12,
                   Expanded(
                       child: Column(
@@ -63,8 +85,32 @@ class ProfileScreen extends ConsumerWidget {
                         AppSpacing.gapH4,
                         Text(profile.email,
                             style: AppTextStyles.bodySmall
-                                .copyWith(color: Colors.white))
-                      ]))
+                                .copyWith(color: Colors.white)),
+                        if (isScProfile &&
+                            scPost != null &&
+                            scPost.isNotEmpty) ...[
+                          AppSpacing.gapH4,
+                          Text(
+                            scPost,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: AppColors.gold,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ])),
+                  if (isScProfile)
+                    IconButton(
+                      tooltip:
+                          hasScPhoto ? 'Change SC photo' : 'Upload SC photo',
+                      icon: Icon(
+                        hasScPhoto
+                            ? Icons.photo_camera_outlined
+                            : Icons.add_a_photo_outlined,
+                        color: AppColors.gold,
+                      ),
+                      onPressed: () => uploadMyScPhoto(context, ref),
+                    ),
                 ])),
                 AppSpacing.gapH16,
                 // Role Badges

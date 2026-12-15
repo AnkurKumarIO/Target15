@@ -282,6 +282,13 @@ String resolveNotificationNavigationRoute(
       return '/sports';
     case '/sports':
       return '/sports?tab=intramural';
+    case '/council/dashboard':
+      if (rolesState != null &&
+          rolesState.isCouncilMember &&
+          !rolesState.isAdmin) {
+        return '/council/dashboard';
+      }
+      return '/main-page';
     default:
       return route;
   }

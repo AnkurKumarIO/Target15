@@ -55,9 +55,19 @@ final devRoleProvider =
   (ref) => DevRoleNotifier(),
 );
 
+/// Holds the dev-mode SC profile picture URL when uploaded during a preview session.
+final devScPhotoUrlProvider = StateProvider<String?>((ref) => null);
+
+/// Holds an immediate local SC profile photo URL after upload so the UI
+/// clears the prompt banner right away even before Realtime emits.
+final scPhotoUrlOverrideProvider = StateProvider<String?>((ref) {
+  ref.watch(currentUserProvider);
+  return null;
+});
+
 /// Builds a fake [UserRolesState] matching the chosen [DevPreviewRole].
 /// Uses the same fake IDs that dev fixtures already reference throughout the app.
-UserRolesState devRolesStateFor(DevPreviewRole role) {
+UserRolesState devRolesStateFor(DevPreviewRole role, {String? scPhotoUrl}) {
   const deptId  = 'dept-cse';
   const classId = 'cls-cse-3a';
   const clubId  = 'club-acm';
@@ -206,10 +216,16 @@ UserRolesState devRolesStateFor(DevPreviewRole role) {
       );
 
     case DevPreviewRole.councilMember:
-      return const UserRolesState(
+      return UserRolesState(
         roles: [
-          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
-          UserRoleModel(id: 'dev-r-3', userId: userId, role: AppRole.councilMember),
+          const UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+          UserRoleModel(
+            id: 'dev-r-3',
+            userId: userId,
+            role: AppRole.councilMember,
+            portfolio: 'General Secretary (Male)',
+            photoUrl: scPhotoUrl,
+          ),
         ],
       );
 
@@ -291,6 +307,25 @@ class UserRolesState {
   /// dashboard and should not access council approvals or SC-specific UI.
   bool get isCouncilMember =>
       roles.any((r) => r.role == AppRole.councilMember);
+
+  UserRoleModel? get councilRole {
+    for (final r in roles) {
+      if (r.role == AppRole.councilMember) return r;
+    }
+    return null;
+  }
+
+  /// Appointed Student Council post (e.g. "General Secretary (Male)").
+  String? get scPost => councilRole?.portfolio;
+
+  /// Uploaded Student Council profile picture URL.
+  String? get scPhotoUrl => councilRole?.photoUrl;
+
+  /// True when an appointed SC member still needs to upload their SC photo.
+  bool get needsScPhotoUpload =>
+      isCouncilMember &&
+      !isAdmin &&
+      (scPhotoUrl == null || scPhotoUrl!.trim().isEmpty);
 
   bool hasRole(AppRole role) {
     return roles.any((r) => r.role == role);
@@ -634,7 +669,12 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
 /// pill in `AppShell` so an appointed student can always enter their dashboard.
 final rawUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
   if (ref.watch(devModeProvider)) {
-    return AsyncValue.data(devRolesStateFor(ref.watch(devRoleProvider)));
+    return AsyncValue.data(
+      devRolesStateFor(
+        ref.watch(devRoleProvider),
+        scPhotoUrl: ref.watch(devScPhotoUrlProvider),
+      ),
+    );
   }
   return ref.watch(currentUserRolesProvider);
 });
@@ -685,6 +725,7 @@ final effectiveUserRolesProvider = Provider<AsyncValue<UserRolesState>>((ref) {
     return AsyncValue.data(
       devRolesStateFor(
         isStudentView ? DevPreviewRole.student : ref.watch(devRoleProvider),
+        scPhotoUrl: ref.watch(devScPhotoUrlProvider),
       ),
     );
   }

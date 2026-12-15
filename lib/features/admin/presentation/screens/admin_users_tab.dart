@@ -6,6 +6,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/admin_providers.dart';
 import '../../data/admin_repository.dart';
+import '../../../council/presentation/widgets/sc_profile_helpers.dart';
 
 class AdminUsersTab extends ConsumerStatefulWidget {
   const AdminUsersTab({super.key});
@@ -624,12 +625,29 @@ class _GrantRoleChip extends ConsumerWidget {
       side: BorderSide(color: colorScheme.primary.withValues(alpha: 0.3)),
       labelStyle: TextStyle(color: colorScheme.primary),
       onPressed: () async {
-        await ref.read(adminRepositoryProvider).grantUserRole(userId, role);
+        String? scPost;
+        if (role == 'council_member') {
+          scPost = await showScPostPickerDialog(
+            context: context,
+            title: 'Select Student Council Post',
+            subtitle:
+                'Appointing a Student Council member requires assigning their Post.',
+            confirmLabel: 'Appoint',
+          );
+          if (scPost == null || !context.mounted) return;
+        }
+        await ref
+            .read(adminRepositoryProvider)
+            .grantUserRole(userId, role, portfolio: scPost);
         onGranted();
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${_label()} role granted.'),
+              content: Text(
+                scPost != null
+                    ? 'Student Council ($scPost) granted.'
+                    : '${_label()} role granted.',
+              ),
               backgroundColor: AppColors.success,
             ),
           );

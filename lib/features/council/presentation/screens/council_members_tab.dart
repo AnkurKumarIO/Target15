@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,16 +6,37 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
+import '../../../roles/presentation/role_provider.dart';
 import '../../data/council_providers.dart';
 import '../../data/council_repository.dart';
-import '../widgets/user_search_delegate.dart';
+import '../widgets/sc_profile_helpers.dart';
 
-class CouncilMembersTab extends ConsumerWidget {
+class CouncilMembersTab extends ConsumerStatefulWidget {
   const CouncilMembersTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CouncilMembersTab> createState() => _CouncilMembersTabState();
+}
+
+class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
+  bool _uploadingPhoto = false;
+
+  Future<void> _handleUploadMyPhoto() async {
+    if (_uploadingPhoto) return;
+    setState(() => _uploadingPhoto = true);
+    try {
+      await uploadMyScPhoto(context, ref);
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final membersAsync = ref.watch(scMembersProvider);
+    final currentUserId = ref.watch(currentUserProvider)?.id;
+    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final photoOverride = ref.watch(scPhotoUrlOverrideProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -24,6 +46,15 @@ class CouncilMembersTab extends ConsumerWidget {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(message: e.toString()),
       data: (members) {
+        final selfMember = currentUserId == null
+            ? null
+            : members.where((m) => m.userId == currentUserId).firstOrNull;
+        final myPhotoUrl = (photoOverride?.trim().isNotEmpty ?? false)
+            ? photoOverride
+            : (selfMember?.photoUrl ?? rolesState?.scPhotoUrl);
+        final myHasPhoto = myPhotoUrl != null && myPhotoUrl.trim().isNotEmpty;
+        final myPost = selfMember?.portfolio ?? rolesState?.scPost;
+
         return RefreshIndicator(
           color: colorScheme.primary,
           onRefresh: () async => ref.invalidate(scMembersProvider),
@@ -39,8 +70,23 @@ class CouncilMembersTab extends ConsumerWidget {
                           icon: Icons.groups_outlined,
                           title: 'Student Council',
                           subtitle:
-                              'Members can review campus posts and assign DRs using their student accounts.'),
-                      const SizedBox(height: 16),
+                              'Appoint members with their post and profile picture for the campus directory & complaint portal.'),
+                      const SizedBox(height: 14),
+
+                      // ── Exclusive SC Self Photo Card ──────────────────────
+                      if (rolesState?.isCouncilMember ?? false) ...[
+                        _MyScPhotoCard(
+                          fullName: selfMember?.fullName ?? 'You',
+                          post: myPost,
+                          photoUrl: myPhotoUrl,
+                          hasPhoto: myHasPhoto,
+                          uploading: _uploadingPhoto,
+                          borderColor: borderColor,
+                          brightness: brightness,
+                          onUploadTap: _handleUploadMyPhoto,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // ── Count + Add button row ────────────────────────────
                       Row(
@@ -69,7 +115,7 @@ class CouncilMembersTab extends ConsumerWidget {
                             ),
                           ),
                           FilledButton.icon(
-                            onPressed: () => _addMember(context, ref, members),
+                            onPressed: () => _addMember(context, members),
                             icon:
                                 const Icon(Icons.person_add_outlined, size: 16),
                             label: const Text('Add Member'),
@@ -104,14 +150,22 @@ class CouncilMembersTab extends ConsumerWidget {
                   sliver: SliverList.separated(
                     itemCount: members.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) => _MemberCard(
-                      member: members[i],
-                      borderColor: borderColor,
-                      brightness: brightness,
-                      onRemove: () => _removeMember(context, ref, members[i]),
-                      onEditPortfolio: () =>
-                          _editPortfolio(context, ref, members[i]),
-                    ),
+                    itemBuilder: (context, i) {
+                      final m = members[i];
+                      final isSelf =
+                          currentUserId != null && m.userId == currentUserId;
+                      return _MemberCard(
+                        member: m,
+                        effectivePhotoUrl: isSelf ? myPhotoUrl : m.photoUrl,
+                        isSelf: isSelf,
+                        borderColor: borderColor,
+                        brightness: brightness,
+                        onRemove: () => _removeMember(context, m),
+                        onEditPortfolio: () =>
+                            _editPortfolio(context, m, members),
+                        onUploadPhoto: isSelf ? _handleUploadMyPhoto : null,
+                      );
+                    },
                   ),
                 ),
             ],
@@ -125,57 +179,18 @@ class CouncilMembersTab extends ConsumerWidget {
 
   Future<void> _addMember(
     BuildContext context,
-    WidgetRef ref,
     List<ScMemberAssignment> existing,
   ) async {
-    final profile = await showSearch(
+    await showAddScMemberSheet(
       context: context,
-      delegate: UserSearchDelegate(ref),
+      existingMembers: existing,
     );
-    if (profile == null || !context.mounted) return;
-
-    // Guard: already an SC member
-    if (existing.any((m) => m.userId == profile.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              '${profile.fullName ?? 'This user'} is already a Council member.'),
-          backgroundColor: AppColors.warning,
-        ),
-      );
-      return;
-    }
-
-    try {
-      await ref.read(councilRepositoryProvider).assignScMember(profile.id);
-      ref.invalidate(scMembersProvider);
-      ref.invalidate(overviewStatsProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:
-                Text('${profile.fullName ?? 'User'} added to Student Council.'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to add member: $e'),
-            backgroundColor: AppColors.danger,
-          ),
-        );
-      }
-    }
   }
 
   // ── Remove member ──────────────────────────────────────────────────────────
 
   Future<void> _removeMember(
     BuildContext context,
-    WidgetRef ref,
     ScMemberAssignment member,
   ) async {
     final confirmed = await showDialog<bool>(
@@ -248,78 +263,23 @@ class CouncilMembersTab extends ConsumerWidget {
     }
   }
 
-  // ── Edit portfolio ─────────────────────────────────────────────────────────
+  // ── Edit post ──────────────────────────────────────────────────────────────
 
   Future<void> _editPortfolio(
     BuildContext context,
-    WidgetRef ref,
     ScMemberAssignment member,
+    List<ScMemberAssignment> allMembers,
   ) async {
-    final ctrl = TextEditingController(text: member.portfolio ?? '');
-    final formKey = GlobalKey<FormState>();
-
-    final result = await showDialog<String>(
+    final existingPosts = allMembers
+        .map((m) => m.portfolio ?? '')
+        .where((p) => p.trim().isNotEmpty);
+    final result = await showScPostPickerDialog(
       context: context,
-      builder: (dialogCtx) {
-        final brightness = Theme.of(dialogCtx).brightness;
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          title: Text(
-            'Set Portfolio',
-            style: TextStyle(
-              color: AppColors.adaptiveTextPrimary(brightness),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Enter ${member.fullName}\'s role in the Student Council.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: ctrl,
-                  decoration: InputDecoration(
-                    labelText: 'Portfolio',
-                    hintText: 'e.g. President, Secretary, Joint Secretary…',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                    color: AppColors.adaptiveTextSecondary(brightness)),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
-                foregroundColor: Theme.of(dialogCtx).colorScheme.onPrimary,
-              ),
-              onPressed: () => Navigator.pop(dialogCtx, ctrl.text.trim()),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
+      title: 'Change Post',
+      subtitle: 'Select ${member.fullName}\'s post in the Student Council.',
+      initialPost: member.portfolio,
+      existingPosts: existingPosts,
+      confirmLabel: 'Save',
     );
 
     if (result == null || !context.mounted) return;
@@ -332,9 +292,7 @@ class CouncilMembersTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result.isEmpty
-                ? 'Portfolio cleared.'
-                : 'Portfolio set to "$result".'),
+            content: Text('Post updated to "$result".'),
             backgroundColor: AppColors.success,
           ),
         );
@@ -343,7 +301,7 @@ class CouncilMembersTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update portfolio: $e'),
+            content: Text('Failed to update post: $e'),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -352,22 +310,132 @@ class CouncilMembersTab extends ConsumerWidget {
   }
 }
 
+// ── Exclusive SC Self Photo Upload Card ───────────────────────────────────────
+
+class _MyScPhotoCard extends StatelessWidget {
+  const _MyScPhotoCard({
+    required this.fullName,
+    required this.post,
+    required this.photoUrl,
+    required this.hasPhoto,
+    required this.uploading,
+    required this.borderColor,
+    required this.brightness,
+    required this.onUploadTap,
+  });
+
+  final String fullName;
+  final String? post;
+  final String? photoUrl;
+  final bool hasPhoto;
+  final bool uploading;
+  final Color borderColor;
+  final Brightness brightness;
+  final VoidCallback onUploadTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final accentBorder = hasPhoto
+        ? borderColor
+        : AppColors.warning.withValues(alpha: 0.6);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: hasPhoto
+            ? colorScheme.surface
+            : AppColors.warning.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: accentBorder),
+      ),
+      child: Row(
+        children: [
+          ScAvatar(
+            fullName: fullName,
+            photoUrl: photoUrl,
+            radius: 26,
+            showPendingDot: !hasPhoto,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hasPhoto
+                      ? 'Your Council Photo'
+                      : 'Upload Your Profile Picture',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  post != null && post!.trim().isNotEmpty
+                      ? '$post · ${hasPhoto ? 'Visible to students' : 'Required for SC directory'}'
+                      : (hasPhoto
+                          ? 'Visible to students in SC directory'
+                          : 'Required for the Student Council directory'),
+                  style: TextStyle(fontSize: 11, color: textSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            onPressed: uploading ? null : onUploadTap,
+            icon: uploading
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    hasPhoto
+                        ? Icons.photo_camera_outlined
+                        : Icons.add_a_photo_outlined,
+                    size: 16,
+                  ),
+            label: Text(hasPhoto ? 'Change' : 'Upload'),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              textStyle:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Member card ───────────────────────────────────────────────────────────────
 
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
+    required this.effectivePhotoUrl,
+    required this.isSelf,
     required this.borderColor,
     required this.brightness,
     required this.onRemove,
     required this.onEditPortfolio,
+    this.onUploadPhoto,
   });
 
   final ScMemberAssignment member;
+  final String? effectivePhotoUrl;
+  final bool isSelf;
   final Color borderColor;
   final Brightness brightness;
   final VoidCallback onRemove;
   final VoidCallback onEditPortfolio;
+  final VoidCallback? onUploadPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -375,8 +443,10 @@ class _MemberCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final initial =
-        member.fullName.isNotEmpty ? member.fullName[0].toUpperCase() : 'S';
+    final hasPhoto =
+        effectivePhotoUrl != null && effectivePhotoUrl!.trim().isNotEmpty;
+    final hasPost =
+        member.portfolio != null && member.portfolio!.trim().isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -388,21 +458,15 @@ class _MemberCard extends StatelessWidget {
       child: Row(
         children: [
           // Avatar
-          CircleAvatar(
+          ScAvatar(
+            fullName: member.fullName,
+            photoUrl: effectivePhotoUrl,
             radius: 20,
-            backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-            child: Text(
-              initial,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.primary,
-                fontSize: 15,
-              ),
-            ),
+            showPendingDot: !hasPhoto,
           ),
           const SizedBox(width: 12),
 
-          // Name + roll + email
+          // Name + roll + email + post
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,7 +475,7 @@ class _MemberCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        member.fullName,
+                        isSelf ? '${member.fullName} (You)' : member.fullName,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -452,38 +516,83 @@ class _MemberCard extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: textSecondary),
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (member.portfolio != null &&
-                    member.portfolio!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: colorScheme.secondary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: colorScheme.secondary.withValues(alpha: 0.25),
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: (hasPost
+                                ? colorScheme.secondary
+                                : AppColors.warning)
+                            .withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: (hasPost
+                                  ? colorScheme.secondary
+                                  : AppColors.warning)
+                              .withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        hasPost ? member.portfolio! : 'Post unassigned',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: hasPost
+                              ? colorScheme.secondary
+                              : AppColors.warning,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      member.portfolio!,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.secondary,
+                    if (!hasPhoto)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.warning.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: const Text(
+                          'Photo pending',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.warning,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ],
             ),
           ),
 
-          // Edit portfolio button
+          if (isSelf && onUploadPhoto != null)
+            IconButton(
+              icon: Icon(
+                hasPhoto
+                    ? Icons.photo_camera_outlined
+                    : Icons.add_a_photo_outlined,
+                size: 18,
+                color: colorScheme.primary,
+              ),
+              tooltip: hasPhoto ? 'Change photo' : 'Upload photo',
+              visualDensity: VisualDensity.compact,
+              onPressed: onUploadPhoto,
+            ),
+
+          // Change post button
           IconButton(
             icon: Icon(Icons.edit_outlined,
                 size: 16, color: AppColors.adaptiveTextSecondary(brightness)),
-            tooltip: 'Set portfolio',
+            tooltip: 'Change post',
             visualDensity: VisualDensity.compact,
             onPressed: onEditPortfolio,
           ),

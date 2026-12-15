@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.11
+- Student Council appointments now require selecting a Post (e.g. General Secretary Male/Female, Secretaries, or custom Others).
+- Added exclusive Student Council profile picture uploads (in the SC dashboard and SC profile view), appointment inbox notifications, and a login reminder banner/alert until uploaded.
+- Pressing Back from non-Home tabs returns to the Home tab before exiting the app.
+
 ## 1.0.10
 - Student Council posts can now be targeted to specific audiences (all students, a year, a department, or a class section).
 - Adoption tracker now shows honest registration counts — total registered, joined this week, joined this month, and latest registration — instead of a fictitious "enrolled vs pending" figure.
