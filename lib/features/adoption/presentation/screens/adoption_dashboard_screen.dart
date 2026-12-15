@@ -1,4 +1,3 @@
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,13 +24,13 @@ class _AdoptionDashboardScreenState
 
   void _copyWhatsAppReminder(ClassAdoptionSummary summary) {
     final text = StringBuffer()
-      ..writeln('📢 *VNIT College Buddy – Class Activation Notice*')
+      ..writeln('📢 *VNIT College Buddy – Class Update*')
       ..writeln('Class: *${summary.className}*')
       ..writeln(
-          'Adoption Status: *${summary.onboardedCount} of ${summary.totalEnrolled} students joined (${summary.adoptionRate.toStringAsFixed(1)}%)*')
-      ..writeln()
+          '${summary.totalRegistered} students have registered so far.')
       ..writeln(
-          '${summary.pendingCount} students still have not activated their official account.')
+          '${summary.joinedThisWeek} joined in the last 7 days.')
+      ..writeln()
       ..writeln(
           'Official CR announcements, lab updates, and timetable changes are published on College Buddy.')
       ..writeln()
@@ -114,7 +113,7 @@ class _AdoptionDashboardScreenState
                           return DropdownMenuItem(
                             value: c.classId,
                             child: Text(
-                                '${c.className} (${c.adoptionRate.toStringAsFixed(0)}% joined)'),
+                                '${c.className}  •  ${c.totalRegistered} registered'),
                           );
                         }).toList(),
                         onChanged: (newClassId) {
@@ -131,22 +130,15 @@ class _AdoptionDashboardScreenState
               ),
             ],
 
-            // ─── Hero Adoption Progress Card ───
+            // ─── Honest Registration Stats Card ───
             summaryAsync.when(
               loading: () => const LoadingView(),
               error: (e, _) => ErrorView(message: e.toString()),
               data: (summary) {
-                final rate = summary.adoptionRate.clamp(0.0, 100.0);
                 return Column(
                   children: [
-                    AdoptionSummary(
-                        title: summary.className,
-                        total: summary.totalEnrolled,
-                        joined: summary.onboardedCount,
-                        pending: summary.pendingCount,
-                        rate: rate),
+                    _RegistrationStatsCard(summary: summary),
                     AppSpacing.gapH12,
-                    // Nudge Button
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -395,6 +387,148 @@ class _StudentRosterTile extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Registration Stats Card ───────────────────────────────────────────────────
+
+class _RegistrationStatsCard extends StatelessWidget {
+  const _RegistrationStatsCard({required this.summary});
+  final ClassAdoptionSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme       = Theme.of(context);
+    final cs          = theme.colorScheme;
+    final brightness  = theme.brightness;
+    final border      = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final muted       = AppColors.adaptiveTextSecondary(brightness);
+
+    String latestText = 'No registrations yet';
+    if (summary.latestJoin != null) {
+      final diff = DateTime.now().difference(summary.latestJoin!);
+      if (diff.inDays == 0)       latestText = 'Today';
+      else if (diff.inDays == 1)  latestText = 'Yesterday';
+      else if (diff.inDays < 7)   latestText = '${diff.inDays} days ago';
+      else if (diff.inDays < 30)  latestText = '${(diff.inDays / 7).floor()} week(s) ago';
+      else                        latestText = '${(diff.inDays / 30).floor()} month(s) ago';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            summary.className,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Three stat tiles
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                  value: '${summary.totalRegistered}',
+                  label: 'Registered',
+                  icon: Icons.people_alt_outlined,
+                  color: cs.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatTile(
+                  value: '${summary.joinedThisWeek}',
+                  label: 'This week',
+                  icon: Icons.trending_up_rounded,
+                  color: AppColors.adaptiveSuccess(brightness),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatTile(
+                  value: '${summary.joinedThisMonth}',
+                  label: 'This month',
+                  icon: Icons.calendar_month_outlined,
+                  color: AppColors.adaptiveWarning(brightness),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Last join row
+          Row(
+            children: [
+              Icon(Icons.access_time_rounded, size: 13, color: muted),
+              const SizedBox(width: 6),
+              Text(
+                'Latest registration: $latestText',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+
+  final String   value;
+  final String   label;
+  final IconData icon;
+  final Color    color;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: AppColors.adaptiveTextSecondary(brightness),
+            ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),

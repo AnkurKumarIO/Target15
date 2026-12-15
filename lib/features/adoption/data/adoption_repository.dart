@@ -15,9 +15,9 @@ const _sampleClassSummaries = [
     departmentCode: 'CSE',
     year: 3,
     section: 'A',
-    onboardedCount: 52,
-    totalEnrolled: 68,
-    adoptionRate: 76.5,
+    totalRegistered: 52,
+    joinedThisWeek: 4,
+    joinedThisMonth: 18,
   ),
   ClassAdoptionSummary(
     classId: 'cls-cse-3b',
@@ -25,9 +25,9 @@ const _sampleClassSummaries = [
     departmentCode: 'CSE',
     year: 3,
     section: 'B',
-    onboardedCount: 44,
-    totalEnrolled: 68,
-    adoptionRate: 64.7,
+    totalRegistered: 44,
+    joinedThisWeek: 2,
+    joinedThisMonth: 11,
   ),
   ClassAdoptionSummary(
     classId: 'cls-ece-2a',
@@ -35,9 +35,9 @@ const _sampleClassSummaries = [
     departmentCode: 'ECE',
     year: 2,
     section: 'A',
-    onboardedCount: 39,
-    totalEnrolled: 65,
-    adoptionRate: 60.0,
+    totalRegistered: 39,
+    joinedThisWeek: 7,
+    joinedThisMonth: 22,
   ),
   ClassAdoptionSummary(
     classId: 'cls-mech-4a',
@@ -45,9 +45,9 @@ const _sampleClassSummaries = [
     departmentCode: 'MECH',
     year: 4,
     section: 'A',
-    onboardedCount: 61,
-    totalEnrolled: 72,
-    adoptionRate: 84.7,
+    totalRegistered: 61,
+    joinedThisWeek: 1,
+    joinedThisMonth: 5,
   ),
 ];
 
@@ -164,9 +164,9 @@ class AdoptionRepository {
               departmentCode: dept,
               year: yr,
               section: sec,
-              onboardedCount: 0,
-              totalEnrolled: 68,
-              adoptionRate: 0,
+              totalRegistered: 0,
+              joinedThisWeek: 0,
+              joinedThisMonth: 0,
             ));
           }
         }
