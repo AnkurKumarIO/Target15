@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.18
+- Fixed the floating navigation bar border so the outline displays cleanly around all corners.
+
 ## 1.0.17
 - Added ACM VNIT credits to the launch and sign-in screens.
 - Open About College Buddy from Settings or the sign-in screen to see the development team, help and privacy information.
