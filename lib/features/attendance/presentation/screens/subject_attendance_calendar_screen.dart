@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/attendance_controller.dart';
 import '../../domain/attendance_models.dart';
@@ -41,9 +41,7 @@ class _SubjectAttendanceCalendarScreenState
   @override
   Widget build(BuildContext context) {
     final subjects = ref.watch(attendanceProvider);
-    final subject = subjects
-        .where((s) => s.id == widget.subjectId)
-        .firstOrNull;
+    final subject = subjects.where((s) => s.id == widget.subjectId).firstOrNull;
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);

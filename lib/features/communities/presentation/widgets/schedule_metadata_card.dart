@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/constants/campus_accent.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';

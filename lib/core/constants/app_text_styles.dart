@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Standard typography tokens for the College Buddy design system.
 abstract final class AppTextStyles {

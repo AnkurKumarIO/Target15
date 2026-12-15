@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/communities/presentation/screens/clubs_screen.dart';
 import 'package:college_buddy/features/roles/domain/club_member_model.dart';

@@ -5,7 +5,7 @@ import 'package:college_buddy/features/notifications/data/notifications_reposito
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:college_buddy/models/notification_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -101,7 +101,8 @@ void main() {
       final controller = StreamController<List<NotificationModel>>();
       addTearDown(controller.close);
 
-      await tester.pumpWidget(buildTestApp(repo: repo, streamController: controller));
+      await tester
+          .pumpWidget(buildTestApp(repo: repo, streamController: controller));
       controller.add(sampleNotifications());
       await tester.pumpAndSettle();
 
@@ -145,7 +146,8 @@ void main() {
       final controller = StreamController<List<NotificationModel>>();
       addTearDown(controller.close);
 
-      await tester.pumpWidget(buildTestApp(repo: repo, streamController: controller));
+      await tester
+          .pumpWidget(buildTestApp(repo: repo, streamController: controller));
       controller.add(sampleNotifications());
       await tester.pumpAndSettle();
 
@@ -188,7 +190,8 @@ void main() {
       final controller = StreamController<List<NotificationModel>>();
       addTearDown(controller.close);
 
-      await tester.pumpWidget(buildTestApp(repo: repo, streamController: controller));
+      await tester
+          .pumpWidget(buildTestApp(repo: repo, streamController: controller));
       controller.add(sampleNotifications());
       await tester.pumpAndSettle();
 
@@ -245,7 +248,8 @@ void main() {
       final controller = StreamController<List<NotificationModel>>();
       addTearDown(controller.close);
 
-      await tester.pumpWidget(buildTestApp(repo: repo, streamController: controller));
+      await tester
+          .pumpWidget(buildTestApp(repo: repo, streamController: controller));
       controller.add(sampleNotifications());
       await tester.pumpAndSettle();
 

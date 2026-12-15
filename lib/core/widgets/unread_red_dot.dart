@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Small circular unread indicator dot used on tab labels and community cards.
 class UnreadRedDot extends StatelessWidget {

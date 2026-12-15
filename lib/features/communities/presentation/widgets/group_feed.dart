@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
@@ -53,8 +53,9 @@ class GroupFeed extends ConsumerWidget {
           onRetry: () {
             switch (groupType) {
               case GroupType.club:
-                if (scopeId != null)
+                if (scopeId != null) {
                   ref.invalidate(clubPostsProvider(scopeId!));
+                }
               case GroupType.classGroup:
                 ref.invalidate(classPostsProvider(scopeId));
               case GroupType.department:
@@ -93,7 +94,8 @@ class GroupFeed extends ConsumerWidget {
                       if (headerWidget != null && index == 0) {
                         return headerWidget!;
                       }
-                      final post = posts[headerWidget != null ? index - 1 : index];
+                      final post =
+                          posts[headerWidget != null ? index - 1 : index];
                       return GroupPostCard(
                         post: post,
                         allowDelete: !readOnly && allowDelete,

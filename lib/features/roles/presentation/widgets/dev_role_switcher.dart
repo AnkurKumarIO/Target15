@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dev role switcher has been removed for production.
 /// This widget is now a transparent passthrough.

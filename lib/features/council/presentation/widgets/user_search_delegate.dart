@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import '../../../profile/domain/profile_model.dart';
@@ -71,8 +71,8 @@ class UserSearchDelegate extends SearchDelegate<ProfileModel?> {
         child: Text(
           'Type a name or roll number to search',
           style: TextStyle(
-            color: AppColors.adaptiveTextSecondary(
-                Theme.of(context).brightness),
+            color:
+                AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
           ),
         ),
       );
@@ -153,10 +153,10 @@ class _SearchResultTileState extends State<_SearchResultTile> {
 
   @override
   Widget build(BuildContext context) {
-    final name   = widget.profile.fullName ?? 'Unnamed';
-    final roll   = widget.profile.rollNo   ?? '—';
+    final name = widget.profile.fullName ?? 'Unnamed';
+    final roll = widget.profile.rollNo ?? '—';
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'S';
-    final theme  = Theme.of(context);
+    final theme = Theme.of(context);
     final brightness = theme.brightness;
 
     return ListTile(
@@ -223,8 +223,7 @@ class _PostBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-            color: colorScheme.primary.withValues(alpha: 0.25)),
+        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.25)),
       ),
       child: Text(
         label,

@@ -3,7 +3,7 @@ import 'package:college_buddy/features/about/team_credits.dart';
 import 'package:college_buddy/features/admin/presentation/screens/admin_team_tab.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

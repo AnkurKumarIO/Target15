@@ -6,7 +6,7 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,7 +17,8 @@ class _MockSupabaseClient extends Mock implements SupabaseClient {}
 class _MockGoTrueClient extends Mock implements GoTrueClient {}
 
 void main() {
-  test('AppTheme.lightTheme uses light surfaces and dark foreground contrast', () {
+  test('AppTheme.lightTheme uses light surfaces and dark foreground contrast',
+      () {
     final light = AppTheme.lightTheme;
     expect(light.brightness, Brightness.light);
     expect(light.scaffoldBackgroundColor, AppColors.backgroundLight);
@@ -29,7 +30,8 @@ void main() {
     expect(light.colorScheme.onSurface.computeLuminance(), lessThan(0.2));
   });
 
-  testWidgets('AppButton primary variant uses onPrimary contrast in light & dark themes',
+  testWidgets(
+      'AppButton primary variant uses onPrimary contrast in light & dark themes',
       (tester) async {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       await tester.pumpWidget(
@@ -114,6 +116,7 @@ void main() {
 
     final context = tester.element(find.byType(SettingsScreen));
     expect(Theme.of(context).brightness, Brightness.light);
-    expect(Theme.of(context).scaffoldBackgroundColor, AppColors.backgroundLight);
+    expect(
+        Theme.of(context).scaffoldBackgroundColor, AppColors.backgroundLight);
   });
 }

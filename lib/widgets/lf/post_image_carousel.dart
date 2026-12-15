@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 
 class PostImageCarousel extends StatefulWidget {

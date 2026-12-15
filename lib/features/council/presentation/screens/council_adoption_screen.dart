@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
@@ -225,12 +225,12 @@ class _InstituteBanner extends StatelessWidget {
     required this.textSecondary,
   });
 
-  final int        totalRegistered;
-  final int        classCount;
+  final int totalRegistered;
+  final int classCount;
   final Brightness brightness;
-  final Color      borderColor;
-  final Color      textPrimary;
-  final Color      textSecondary;
+  final Color borderColor;
+  final Color textPrimary;
+  final Color textSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +288,9 @@ class _ClassRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final successColor = AppColors.adaptiveSuccess(brightness);
-    final barColor = summary.joinedThisWeek > 0 ? successColor : AppColors.adaptiveTextSecondary(brightness);
+    final barColor = summary.joinedThisWeek > 0
+        ? successColor
+        : AppColors.adaptiveTextSecondary(brightness);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),

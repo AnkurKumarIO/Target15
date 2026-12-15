@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
@@ -216,7 +216,8 @@ class _ScheduleRow extends ConsumerWidget {
     final theme = Theme.of(context);
     return InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => GroupPostDetailScreen(post: post, canDelete: false))),
+            builder: (_) =>
+                GroupPostDetailScreen(post: post, canDelete: false))),
         child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
             child: Row(children: [

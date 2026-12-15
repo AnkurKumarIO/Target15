@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,7 +34,9 @@ class _PushCoordinatorState extends ConsumerState<PushCoordinator> {
     if (!mounted ||
         _checkingPermissions ||
         kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.android) return;
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
     _checkingPermissions = true;
     try {
       final sdk = await _alerts.invokeMethod<int>('sdkInt');
@@ -196,7 +198,8 @@ class ReviewPushTile extends ConsumerWidget {
         subtitle: const Text(
             'Show every new inbox title and message on this phone, including the lock screen if allowed.'),
         value: push.inboxEnabled,
-        onChanged: push.busy ? null : (value) => push.sync(optIn: value),
+        onChanged:
+            push.busy ? null : (value) => push.sync(optIn: value),
       ),
       if (push.enabled && !push.inboxEnabled)
         ListTile(

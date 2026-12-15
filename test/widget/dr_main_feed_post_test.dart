@@ -8,7 +8,7 @@ import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

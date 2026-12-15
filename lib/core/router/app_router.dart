@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/data/auth_repository.dart';
@@ -119,9 +119,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
           // Single elevated role — go directly
           if (chosenDashboard != null) return chosenDashboard;
-          if (rolesState.isCouncilMember)   return AppRoutes.councilDashboard;
+          if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
           if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
-          if (rolesState.isCr)              return AppRoutes.crDashboard;
+          if (rolesState.isCr) return AppRoutes.crDashboard;
           if (rolesState.managedClubIds.isNotEmpty) {
             ref.read(activeClubRoleTypeProvider.notifier).state =
                 rolesState.isClubHeadAnywhere ? 'head' : 'core';
@@ -180,7 +180,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
         // /council/adoption — SC and admin only.
         if (currentLoc == AppRoutes.councilAdoption &&
-            !rolesState.isCouncilMember && !rolesState.isAdmin) {
+            !rolesState.isCouncilMember &&
+            !rolesState.isAdmin) {
           return AppRoutes.mainPage;
         }
 
@@ -232,7 +233,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.otp,
         builder: (context, state) {
           final email = state.uri.queryParameters['email'] ?? '';
-          return OtpScreen(email: email, recovery: state.uri.queryParameters['recovery'] == 'true');
+          return OtpScreen(
+              email: email,
+              recovery: state.uri.queryParameters['recovery'] == 'true');
         },
       ),
       GoRoute(

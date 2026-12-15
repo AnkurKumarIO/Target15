@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/design_tokens.dart';
@@ -55,9 +55,8 @@ class AdminReviewsTab extends ConsumerWidget {
 
     final reviewsAsync = ref.watch(adminReviewsProvider);
     final theme = Theme.of(context);
-    final starColor = theme.brightness == Brightness.dark
-        ? AppColors.gold
-        : AppColors.bronze;
+    final starColor =
+        theme.brightness == Brightness.dark ? AppColors.gold : AppColors.bronze;
 
     return reviewsAsync.when(
       skipLoadingOnRefresh: false,
@@ -144,7 +143,8 @@ class _AverageRatingBanner extends StatelessWidget {
                     ),
                     Text(
                       ' / 5',
-                      style: AppTextStyles.titleSmall.copyWith(color: secondary),
+                      style:
+                          AppTextStyles.titleSmall.copyWith(color: secondary),
                     ),
                   ],
                 ),
@@ -329,8 +329,7 @@ class _AdminProblemReportsTabState
           _ReportFilter.all => reports,
           _ReportFilter.unresolved =>
             reports.where((r) => !r.isResolved).toList(),
-          _ReportFilter.resolved =>
-            reports.where((r) => r.isResolved).toList(),
+          _ReportFilter.resolved => reports.where((r) => r.isResolved).toList(),
         };
 
         return RefreshIndicator(

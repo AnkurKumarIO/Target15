@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Adaptive color palette for College Buddy light and dark themes.
 abstract final class AppColors {

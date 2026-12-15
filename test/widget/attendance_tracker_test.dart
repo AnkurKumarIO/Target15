@@ -1,7 +1,7 @@
 import 'package:college_buddy/features/attendance/data/attendance_controller.dart';
 import 'package:college_buddy/features/attendance/presentation/screens/attendance_tracker_screen.dart';
 import 'package:college_buddy/features/attendance/presentation/screens/subject_attendance_calendar_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

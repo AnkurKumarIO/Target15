@@ -2,7 +2,7 @@ import 'package:college_buddy/features/communities/domain/group_post_model.dart'
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

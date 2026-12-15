@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Spacing and layout tokens adhering to an 8pt/4pt grid system.
 abstract final class AppSpacing {

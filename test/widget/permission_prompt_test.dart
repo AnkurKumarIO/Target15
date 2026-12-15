@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:college_buddy/features/shell/presentation/widgets/permission_prompt.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';

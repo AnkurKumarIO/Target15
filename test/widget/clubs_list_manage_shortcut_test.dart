@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -31,7 +31,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+          devModeProvider
+              .overrideWith((ref) => DevModeNotifier()..loginAsDev()),
           devRoleProvider.overrideWith(
             (ref) => DevRoleNotifier()..setRole(DevPreviewRole.clubHead),
           ),
@@ -51,7 +52,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+          devModeProvider
+              .overrideWith((ref) => DevModeNotifier()..loginAsDev()),
           devRoleProvider.overrideWith(
             (ref) => DevRoleNotifier()..setRole(DevPreviewRole.student),
           ),
@@ -65,7 +67,8 @@ void main() {
     expect(find.text('Your club — Manage'), findsNothing);
   });
 
-  testWidgets('ClubsScreen lists clubs in alphabetical order (case-insensitive)',
+  testWidgets(
+      'ClubsScreen lists clubs in alphabetical order (case-insensitive)',
       (tester) async {
     final container = ProviderContainer(
       overrides: [

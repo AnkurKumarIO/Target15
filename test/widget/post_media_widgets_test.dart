@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
@@ -16,6 +16,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MockSupabaseClient extends Mock implements SupabaseClient {}
+
 class _MockGoTrueClient extends Mock implements GoTrueClient {}
 
 // 1x1 transparent PNG bytes
@@ -183,7 +184,8 @@ void main() {
         fileName,
         mimeType,
       }) async {
-        downloaded.add({'url': url, 'fileName': fileName, 'mimeType': mimeType});
+        downloaded
+            .add({'url': url, 'fileName': fileName, 'mimeType': mimeType});
         return 'Downloads/CollegeBuddy/${fileName ?? 'file'}';
       };
       debugOpenExternalUrlOverride = (_, rawUrl) async {

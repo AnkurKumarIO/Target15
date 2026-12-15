@@ -3,7 +3,7 @@ import 'package:college_buddy/core/constants/app_colors.dart';
 import 'package:college_buddy/core/theme/app_theme.dart';
 import 'package:college_buddy/core/widgets/app_logo.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

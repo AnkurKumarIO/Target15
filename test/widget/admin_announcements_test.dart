@@ -1,7 +1,7 @@
 import 'package:college_buddy/features/admin/data/admin_repository.dart';
 import 'package:college_buddy/features/admin/presentation/screens/admin_announcements_tab.dart';
 import 'package:college_buddy/models/notification_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

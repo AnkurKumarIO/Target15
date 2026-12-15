@@ -5,7 +5,7 @@ import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/council_providers.dart';
 import '../../data/council_repository.dart';
@@ -35,8 +35,7 @@ class StudentCouncilDirectoryScreen extends ConsumerWidget {
         ),
       ),
       body: membersAsync.when(
-        loading: () =>
-            const LoadingView(message: 'Loading Student Council...'),
+        loading: () => const LoadingView(message: 'Loading Student Council...'),
         error: (e, _) => ErrorView(
           message: AppErrorHandler.message(
               e, 'The Student Council directory is unavailable.'),
@@ -55,12 +54,10 @@ class StudentCouncilDirectoryScreen extends ConsumerWidget {
             );
           }
 
-          final heads = sorted
-              .where((m) => isHeadTierScPost(m.portfolio))
-              .toList();
-          final otherMembers = sorted
-              .where((m) => !isHeadTierScPost(m.portfolio))
-              .toList();
+          final heads =
+              sorted.where((m) => isHeadTierScPost(m.portfolio)).toList();
+          final otherMembers =
+              sorted.where((m) => !isHeadTierScPost(m.portfolio)).toList();
 
           // Group remaining members by their normalized Post label while
           // preserving hierarchical rank order.
@@ -110,10 +107,11 @@ class StudentCouncilDirectoryScreen extends ConsumerWidget {
                   AppSpacing.gapH12,
                   for (final entry in groupedPosts.entries) ...[
                     _PostGroupCard(
-                      postTitle: (entry.value.first.portfolio?.trim().isNotEmpty ??
-                              false)
-                          ? entry.value.first.portfolio!.trim()
-                          : 'Council Member',
+                      postTitle:
+                          (entry.value.first.portfolio?.trim().isNotEmpty ??
+                                  false)
+                              ? entry.value.first.portfolio!.trim()
+                              : 'Council Member',
                       members: entry.value,
                     ),
                     AppSpacing.gapH12,

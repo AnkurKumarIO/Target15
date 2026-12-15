@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/design_tokens.dart';
@@ -85,9 +85,8 @@ class _ReviewAppScreenState extends ConsumerState<ReviewAppScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final starColor = theme.brightness == Brightness.dark
-        ? AppColors.gold
-        : AppColors.bronze;
+    final starColor =
+        theme.brightness == Brightness.dark ? AppColors.gold : AppColors.bronze;
 
     return _FeedbackFormPage(
       title: 'Review App',

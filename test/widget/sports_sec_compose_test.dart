@@ -12,7 +12,7 @@ import 'package:college_buddy/features/profile/domain/class_model.dart';
 import 'package:college_buddy/features/profile/domain/department_model.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

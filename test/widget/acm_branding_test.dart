@@ -7,7 +7,7 @@ import 'package:college_buddy/features/about/about_screen.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

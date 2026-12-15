@@ -1,5 +1,5 @@
 import '../constants/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 String logoAsset(bool dark) =>
     dark ? 'assets/images/logodark.png' : 'assets/images/logo.png';

@@ -125,9 +125,10 @@ class AdoptionRepository {
   final bool preview;
 
   Future<ClassAdoptionSummary> getClassSummary(String classId) async {
-    if (preview)
+    if (preview) {
       return _sampleClassSummaries.firstWhere((c) => c.classId == classId,
           orElse: () => _sampleClassSummaries.first);
+    }
     final result = await _supabase.rpc<dynamic>('get_class_adoption_summary',
         params: {'p_class_id': classId});
     if (result is! Map<String, dynamic> ||

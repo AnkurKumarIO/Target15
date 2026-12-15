@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/constants/campus_accent.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PostAuthor extends StatelessWidget {
   const PostAuthor(

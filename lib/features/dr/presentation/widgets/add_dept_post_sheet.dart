@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
@@ -210,8 +210,7 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
 
     final duplicate = widget.roster.membersForPost(finalPostKey).any(
           (m) =>
-              m.userId == candidate.id &&
-              m.id != widget.replaceAssignment?.id,
+              m.userId == candidate.id && m.id != widget.replaceAssignment?.id,
         );
     if (duplicate) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -309,9 +308,8 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
         ? widget.roster.classesForYear(_selectedYear!)
         : const <ClassModel>[];
 
-    final matchedCustomLabel = isOthers
-        ? _matchedExistingCustomPostLabel(_customPostCtrl.text)
-        : null;
+    final matchedCustomLabel =
+        isOthers ? _matchedExistingCustomPostLabel(_customPostCtrl.text) : null;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -336,8 +334,7 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: borderColor,
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusFull),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                   ),
                 ),
               ),
@@ -357,7 +354,8 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                   IconButton(
                     icon: const Icon(Icons.close),
                     tooltip: 'Close',
-                    onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                    onPressed:
+                        _saving ? null : () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -529,7 +527,8 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                     ),
                   ),
                   error: (e, _) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                     child: Row(
                       children: [
                         Expanded(
@@ -579,10 +578,9 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                       final roll = (s.rollNo != null && s.rollNo!.isNotEmpty)
                           ? '${s.rollNo} · '
                           : '';
-                      final yearTag =
-                          _selectedYear == null && s.year != null
-                              ? ' (Y${s.year})'
-                              : '';
+                      final yearTag = _selectedYear == null && s.year != null
+                          ? ' (Y${s.year})'
+                          : '';
                       return '$roll${s.fullName}$yearTag';
                     }
 
@@ -648,8 +646,7 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                     padding: AppSpacing.paddingSm,
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusSm),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                     child: Row(
                       children: [

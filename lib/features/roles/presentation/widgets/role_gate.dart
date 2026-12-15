@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/features/roles/domain/app_role.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -108,9 +108,10 @@ class RoleGate extends ConsumerWidget {
         // ── Dept-council named constructors ───────────────────────────────────
         if (_deptMode != null && _departmentId != null) {
           final allowed = switch (_deptMode) {
-            _DeptGateMode.canPost   => rolesState.canPostToDept(_departmentId),
-            _DeptGateMode.lead      => rolesState.isDeptCouncilLeadOf(_departmentId),
-            _DeptGateMode.anyMember => rolesState.isDeptCouncilMemberOf(_departmentId),
+            _DeptGateMode.canPost => rolesState.canPostToDept(_departmentId),
+            _DeptGateMode.lead => rolesState.isDeptCouncilLeadOf(_departmentId),
+            _DeptGateMode.anyMember =>
+              rolesState.isDeptCouncilMemberOf(_departmentId),
           };
           return allowed ? child : fallback;
         }

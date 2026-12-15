@@ -2,7 +2,7 @@ import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
@@ -305,7 +305,8 @@ class _LinkifiedTextState extends State<LinkifiedText> {
       var matched = match.group(0)!;
       // Strip trailing punctuation like '.' or ',' at end of sentence
       var trailing = '';
-      while (matched.isNotEmpty && '.,;:!?'.contains(matched[matched.length - 1])) {
+      while (matched.isNotEmpty &&
+          '.,;:!?'.contains(matched[matched.length - 1])) {
         trailing = matched[matched.length - 1] + trailing;
         matched = matched.substring(0, matched.length - 1);
       }
@@ -818,8 +819,7 @@ class PendingAttachmentItem {
   String get displayName =>
       pickedFile?.name ?? existingAttachment?.name ?? 'Attachment';
 
-  int? get sizeBytes =>
-      pickedFile?.sizeBytes ?? existingAttachment?.sizeBytes;
+  int? get sizeBytes => pickedFile?.sizeBytes ?? existingAttachment?.sizeBytes;
 
   bool get isVideo =>
       pickedFile?.mimeType.startsWith('video/') ??
@@ -1091,7 +1091,8 @@ class _AddLinkDialogState extends State<_AddLinkDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final textPrimary = AppColors.adaptiveTextPrimary(Theme.of(context).brightness);
+    final textPrimary =
+        AppColors.adaptiveTextPrimary(Theme.of(context).brightness);
     return AlertDialog(
       title: Text(
         'Add Link',

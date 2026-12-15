@@ -8,7 +8,7 @@ import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/council_providers.dart';
 import '../../data/council_repository.dart';
@@ -245,9 +245,8 @@ class _AddScMemberSheetState extends ConsumerState<_AddScMemberSheet> {
     final candidate = _selectedCandidate;
     if (postOpt == null || candidate == null) return;
 
-    final rawPost = postOpt == ScPostOption.others
-        ? _customPostCtrl.text
-        : postOpt.label;
+    final rawPost =
+        postOpt == ScPostOption.others ? _customPostCtrl.text : postOpt.label;
     final finalPost = resolveScPostLabel(
       rawPost,
       existingPosts: _existingPostLabels,
@@ -331,7 +330,8 @@ class _AddScMemberSheetState extends ConsumerState<_AddScMemberSheet> {
                   ),
                   IconButton(
                     icon: Icon(Icons.close, color: textSecondary),
-                    onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                    onPressed:
+                        _saving ? null : () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -359,8 +359,7 @@ class _AddScMemberSheetState extends ConsumerState<_AddScMemberSheet> {
                 onChanged: _saving
                     ? null
                     : (val) => setState(() => _selectedPost = val),
-                validator: (val) =>
-                    val == null ? 'Please select a post' : null,
+                validator: (val) => val == null ? 'Please select a post' : null,
               ),
 
               if (_selectedPost == ScPostOption.others) ...[
@@ -409,7 +408,8 @@ class _AddScMemberSheetState extends ConsumerState<_AddScMemberSheet> {
                       ),
                       const SizedBox(height: 6),
                       InkWell(
-                        onTap: _saving ? null : () => _pickCandidate(fieldState),
+                        onTap:
+                            _saving ? null : () => _pickCandidate(fieldState),
                         borderRadius:
                             BorderRadius.circular(AppSpacing.radiusSm),
                         child: Container(

@@ -5,7 +5,7 @@ import 'package:college_buddy/core/widgets/recovery_layer.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/auth/presentation/auth_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -51,8 +51,9 @@ void main() {
         auth.add(AuthState(AuthChangeEvent.signedIn,
             Session(accessToken: 'fake', tokenType: 'bearer', user: devUser)));
         await tester.pumpAndSettle();
-        if (manual)
+        if (manual) {
           container.read(signOutRequestedProvider.notifier).state = true;
+        }
         auth.add(const AuthState(AuthChangeEvent.signedOut, null));
         await tester.pumpAndSettle();
         expect(find.text('Session expired'),

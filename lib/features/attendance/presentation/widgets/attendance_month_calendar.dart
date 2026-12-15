@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/attendance_models.dart';
 
 /// Shared monthly calendar grid used in both the read-only Subject Detail view
@@ -155,16 +155,18 @@ class AttendanceMonthCalendar extends StatelessWidget {
                 return const SizedBox.shrink();
               }
               final dayNum = index - leadingEmpty + 1;
-              final day = DateTime(focusedMonth.year, focusedMonth.month, dayNum);
+              final day =
+                  DateTime(focusedMonth.year, focusedMonth.month, dayNum);
               final mark = dayStatusResolver?.call(day);
               final isSelected =
                   selectedDate != null && _isSameDay(day, selectedDate!);
               final isToday = _isSameDay(day, normalizedToday);
-              final isDisabled = normalizedMax != null &&
-                  day.isAfter(normalizedMax);
+              final isDisabled =
+                  normalizedMax != null && day.isAfter(normalizedMax);
 
               Color? fillColor;
-              Color fgColor = isDisabled ? textMuted.withValues(alpha: 0.45) : textPrimary;
+              Color fgColor =
+                  isDisabled ? textMuted.withValues(alpha: 0.45) : textPrimary;
               Border? cellBorder;
 
               if (mark == AttendanceMark.present) {

@@ -18,7 +18,7 @@ import 'package:college_buddy/features/profile/presentation/screens/profile_scre
 import 'package:college_buddy/features/roles/domain/app_role.dart';
 import 'package:college_buddy/features/roles/domain/user_role_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -169,7 +169,8 @@ void main() {
         overrides: [
           supabaseClientProvider.overrideWithValue(mockSupabase),
           councilRepositoryProvider.overrideWithValue(repo),
-          currentUserRolesProvider.overrideWith((_) => Stream.value(rolesState)),
+          currentUserRolesProvider
+              .overrideWith((_) => Stream.value(rolesState)),
         ],
         child: const MaterialApp(
           home: Scaffold(body: CouncilMembersTab()),
@@ -273,7 +274,8 @@ void main() {
     expect(find.text('Upload your profile picture'), findsNothing);
   });
 
-  testWidgets('ProfileScreen displays uploaded SC profile picture and post in SC mode',
+  testWidgets(
+      'ProfileScreen displays uploaded SC profile picture and post in SC mode',
       (tester) async {
     final mockSupabase = _MockSupabaseClient();
     final mockAuth = _MockGoTrueClient();

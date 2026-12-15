@@ -23,7 +23,7 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/models/post_model.dart' show samplePosts;
 import 'package:college_buddy/providers/feed_provider.dart';
 import 'package:college_buddy/widgets/lf/feed_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -43,7 +43,8 @@ void main() {
           roles: devRolesStateFor(role),
           classId: classId);
 
-  test('Only Lost & Found allows plain-student delete; campus/group require elevated roles',
+  test(
+      'Only Lost & Found allows plain-student delete; campus/group require elevated roles',
       () {
     for (final source in PostSource.values) {
       expect(allowed(DevPreviewRole.student, source, own: true),
@@ -58,8 +59,8 @@ void main() {
         isTrue);
     expect(allowed(DevPreviewRole.cr, PostSource.group, classId: 'other'),
         isFalse);
-    expect(allowed(DevPreviewRole.clubHead, PostSource.group, own: true),
-        isTrue);
+    expect(
+        allowed(DevPreviewRole.clubHead, PostSource.group, own: true), isTrue);
     expect(allowed(DevPreviewRole.clubHead, PostSource.group), isFalse);
   });
 
@@ -317,7 +318,8 @@ void main() {
         hasUnreadAcademicsDeptProvider.overrideWith((ref) => false),
         hasUnreadAcademicsTnpProvider.overrideWith((ref) => false),
         classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
-        departmentPostsProvider.overrideWith((ref, id) => Stream.value([deptPost])),
+        departmentPostsProvider
+            .overrideWith((ref, id) => Stream.value([deptPost])),
         tnpPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
       ],
     );

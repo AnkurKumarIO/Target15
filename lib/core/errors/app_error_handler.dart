@@ -22,11 +22,12 @@ abstract final class AppErrorHandler {
 
   static String message(Object? error, String fallback,
       {String? duplicate, bool submission = false}) {
-    if (error is UploadIssue)
+    if (error is UploadIssue) {
       return switch (error) {
         UploadIssue.tooLarge => tooLarge,
         UploadIssue.unsupportedVideo => 'Choose a supported video file.',
       };
+    }
     if (error is TimeoutException) return submission ? fallback : timeout;
     if (error is http.ClientException || error is AuthRetryableFetchException) {
       return submission ? fallback : offline;

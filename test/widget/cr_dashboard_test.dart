@@ -17,7 +17,7 @@ import 'package:college_buddy/features/profile/presentation/screens/profile_scre
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -90,7 +90,8 @@ void main() {
     return container;
   }
 
-  testWidgets('CrDashboardScreen renders Overview, Announcements, and roll-sorted Students',
+  testWidgets(
+      'CrDashboardScreen renders Overview, Announcements, and roll-sorted Students',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -186,7 +187,8 @@ void main() {
     expect(find.text('Student'), findsOneWidget);
   });
 
-  testWidgets('ProfileScreen shows Student Mode toggle for TNP Rep and restores TNP posting',
+  testWidgets(
+      'ProfileScreen shows Student Mode toggle for TNP Rep and restores TNP posting',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -224,7 +226,8 @@ void main() {
     expect(find.byType(Switch), findsNothing);
   });
 
-  testWidgets('CrDashboardScreen hides roster/onboarding shortcuts and switches to Students from Overview stat card',
+  testWidgets(
+      'CrDashboardScreen hides roster/onboarding shortcuts and switches to Students from Overview stat card',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -289,7 +292,8 @@ void main() {
     expect(find.text('Class Adoption & Login Tracker'), findsNothing);
   });
 
-  testWidgets('ComposePostSheet publishes schedule metadata rendered in GroupPostCard',
+  testWidgets(
+      'ComposePostSheet publishes schedule metadata rendered in GroupPostCard',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -319,7 +323,8 @@ void main() {
       'Mid-Sem Timetable',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Write your message or paste links here...'),
+      find.widgetWithText(
+          TextFormField, 'Write your message or paste links here...'),
       'Check syllabus link.',
     );
     await tester.enterText(
@@ -374,8 +379,7 @@ void main() {
     expect(find.text('Check syllabus link.'), findsOneWidget);
   });
 
-  testWidgets(
-      'Student Mode keeps Academics Class tab free of CR controls',
+  testWidgets('Student Mode keeps Academics Class tab free of CR controls',
       (tester) async {
     final container = createCrContainer();
     addTearDown(container.dispose);
@@ -537,9 +541,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      container
-          .read(devGroupPostsProvider)
-          .any((p) => p.id == 'gp-other-cr-1'),
+      container.read(devGroupPostsProvider).any((p) => p.id == 'gp-other-cr-1'),
       isFalse,
     );
   });

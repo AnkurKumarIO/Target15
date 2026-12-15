@@ -3,7 +3,7 @@ import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/adoption/presentation/adoption_controller.dart';
 import 'package:college_buddy/features/council/data/council_providers.dart';
 import 'package:college_buddy/features/council/presentation/screens/council_overview_tab.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

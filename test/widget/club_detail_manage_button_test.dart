@@ -2,7 +2,7 @@ import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/presentation/screens/club_detail_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,8 +20,7 @@ void main() {
     );
   }
 
-  testWidgets('Club head sees the Manage button on their club',
-      (tester) async {
+  testWidgets('Club head sees the Manage button on their club', (tester) async {
     await tester.pumpWidget(buildApp(DevPreviewRole.clubHead));
     await tester.pumpAndSettle();
 
@@ -38,7 +37,8 @@ void main() {
     expect(find.byTooltip('Edit Instagram link'), findsNothing);
   });
 
-  testWidgets('Student sees Instagram button with logo and launches Instagram URL',
+  testWidgets(
+      'Student sees Instagram button with logo and launches Instagram URL',
       (tester) async {
     String? launchedUrl;
     debugOpenExternalUrlOverride = (_, rawUrl) async {

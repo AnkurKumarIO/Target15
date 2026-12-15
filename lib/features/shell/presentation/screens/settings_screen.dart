@@ -3,7 +3,7 @@ import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/features/about/about_screen.dart';
 import 'package:college_buddy/core/widgets/acm_credit.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -223,7 +223,8 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.star_outline_rounded),
                   title: const Text('Review App'),
-                  subtitle: const Text('Rate with 5 stars and an optional note'),
+                  subtitle:
+                      const Text('Rate with 5 stars and an optional note'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => ReviewAppScreen.open(context),
                 ),
@@ -231,7 +232,8 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.report_problem_outlined),
                   title: const Text('Report a Problem'),
-                  subtitle: const Text('Send an issue report to the admin team'),
+                  subtitle:
+                      const Text('Send an issue report to the admin team'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => ReportProblemScreen.open(context),
                 ),

@@ -1,7 +1,7 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import '../../core/constants/design_tokens.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:college_buddy/features/update/data/app_update_service.dart';
 import 'package:college_buddy/features/update/domain/app_release_model.dart';
 import 'package:college_buddy/features/update/presentation/update_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

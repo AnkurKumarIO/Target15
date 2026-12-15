@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/widgets/campus_design.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:college_buddy/core/widgets/unread_red_dot.dart';

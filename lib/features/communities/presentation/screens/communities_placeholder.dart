@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 
 class CommunitiesPlaceholder extends StatelessWidget {

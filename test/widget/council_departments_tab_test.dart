@@ -2,7 +2,7 @@ import 'package:college_buddy/features/council/data/council_repository.dart';
 import 'package:college_buddy/features/council/presentation/screens/council_departments_tab.dart';
 import 'package:college_buddy/features/profile/domain/department_model.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,7 +137,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Default view keeps 2 rows (DR & ADR) plus Add DR / Add ADR options',
+  testWidgets(
+      'Default view keeps 2 rows (DR & ADR) plus Add DR / Add ADR options',
       (tester) async {
     final repo = _FakeCouncilRepository();
     await pumpTab(tester, repo);
@@ -231,7 +232,8 @@ void main() {
     expect(find.text('Meera Joshi'), findsOneWidget);
   });
 
-  testWidgets('Replace DR swaps only the selected row and preserves the other DR',
+  testWidgets(
+      'Replace DR swaps only the selected row and preserves the other DR',
       (tester) async {
     final repo = _FakeCouncilRepository(
       initialLeads: const [

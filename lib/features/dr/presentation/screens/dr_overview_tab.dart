@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/core/widgets/dashboard_cards.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';

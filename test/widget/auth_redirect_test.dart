@@ -9,7 +9,7 @@ import 'package:college_buddy/features/auth/presentation/android_auth_links.dart
 import 'package:college_buddy/features/profile/data/profile_repository.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -69,7 +69,8 @@ void main() {
         supabaseClientProvider.overrideWithValue(mockSupabase),
         androidAuthLinksProvider.overrideWithValue(links),
         profileRepositoryProvider.overrideWithValue(profiles),
-        effectiveUserRolesProvider.overrideWith((_) => const AsyncValue.loading()),
+        effectiveUserRolesProvider
+            .overrideWith((_) => const AsyncValue.loading()),
       ],
       child: Consumer(builder: (context, ref, _) {
         router = ref.watch(appRouterProvider);
@@ -109,7 +110,8 @@ void main() {
       when(() => mockAuth.exchangeCodeForSession('fixture'))
           .thenAnswer((_) async {
         user = session.user;
-        if (!coldStart) events.add(AuthState(AuthChangeEvent.signedIn, session));
+        if (!coldStart)
+          events.add(AuthState(AuthChangeEvent.signedIn, session));
         return AuthSessionUrlResponse(session: session, redirectType: null);
       });
       if (coldStart) links.add(link);

@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -27,10 +27,8 @@ class _AdoptionDashboardScreenState
     final text = StringBuffer()
       ..writeln('📢 *VNIT College Buddy – Class Update*')
       ..writeln('Class: *${summary.className}*')
-      ..writeln(
-          '${summary.totalRegistered} students have registered so far.')
-      ..writeln(
-          '${summary.joinedThisWeek} joined in the last 7 days.')
+      ..writeln('${summary.totalRegistered} students have registered so far.')
+      ..writeln('${summary.joinedThisWeek} joined in the last 7 days.')
       ..writeln()
       ..writeln(
           'Official CR announcements, lab updates, and timetable changes are published on College Buddy.')
@@ -51,12 +49,17 @@ class _AdoptionDashboardScreenState
   @override
   Widget build(BuildContext context) {
     final roles = ref.watch(effectiveUserRolesProvider).valueOrNull;
-    final isCouncilOrAdmin = roles?.isAdmin == true || roles?.isCouncilMember == true;
-    final allClassesAsync = isCouncilOrAdmin ? ref.watch(allClassesSummaryProvider) : const AsyncData<List<ClassAdoptionSummary>>([]);
+    final isCouncilOrAdmin =
+        roles?.isAdmin == true || roles?.isCouncilMember == true;
+    final allClassesAsync = isCouncilOrAdmin
+        ? ref.watch(allClassesSummaryProvider)
+        : const AsyncData<List<ClassAdoptionSummary>>([]);
     final selected = ref.watch(selectedClassIdProvider);
     final classes = allClassesAsync.valueOrNull ?? [];
-    final selectedClassId = isCouncilOrAdmin && !classes.any((c)=>c.classId==selected)
-        ? classes.firstOrNull?.classId : selected;
+    final selectedClassId =
+        isCouncilOrAdmin && !classes.any((c) => c.classId == selected)
+            ? classes.firstOrNull?.classId
+            : selected;
     if (selectedClassId == null || allClassesAsync.hasError) {
       return Scaffold(
           appBar: AppBar(title: const Text('Class registration')),
@@ -69,7 +72,8 @@ class _AdoptionDashboardScreenState
                       onRetry: () => ref.invalidate(allClassesSummaryProvider))
                   : const Center(child: Text('No class is available.')));
     }
-    final summaryAsync = ref.watch(classAdoptionSummaryProvider(selectedClassId));
+    final summaryAsync =
+        ref.watch(classAdoptionSummaryProvider(selectedClassId));
     final rosterAsync = ref.watch(classRosterProvider(selectedClassId));
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -85,14 +89,15 @@ class _AdoptionDashboardScreenState
         title: Text('Class Adoption Roster',
             style: AppTextStyles.titleMedium.copyWith(color: textPrimary)),
         actions: [
-          if (summaryAsync.asData != null && rosterAsync.asData != null) summaryAsync.maybeWhen(
-            data: (summary) => IconButton(
-              tooltip: 'Copy WhatsApp Reminder',
-              icon: Icon(Icons.share_outlined, color: textPrimary),
-              onPressed: () => _copyWhatsAppReminder(summary),
+          if (summaryAsync.asData != null && rosterAsync.asData != null)
+            summaryAsync.maybeWhen(
+              data: (summary) => IconButton(
+                tooltip: 'Copy WhatsApp Reminder',
+                icon: Icon(Icons.share_outlined, color: textPrimary),
+                onPressed: () => _copyWhatsAppReminder(summary),
+              ),
+              orElse: () => const SizedBox.shrink(),
             ),
-            orElse: () => const SizedBox.shrink(),
-          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -425,21 +430,26 @@ class _RegistrationStatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme       = Theme.of(context);
-    final cs          = theme.colorScheme;
-    final brightness  = theme.brightness;
-    final border      = AppColors.adaptiveBorder(brightness);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final brightness = theme.brightness;
+    final border = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final muted       = AppColors.adaptiveTextSecondary(brightness);
+    final muted = AppColors.adaptiveTextSecondary(brightness);
 
     String latestText = 'No registrations yet';
     if (summary.latestJoin != null) {
       final diff = DateTime.now().difference(summary.latestJoin!);
-      if (diff.inDays == 0)       latestText = 'Today';
-      else if (diff.inDays == 1)  latestText = 'Yesterday';
-      else if (diff.inDays < 7)   latestText = '${diff.inDays} days ago';
-      else if (diff.inDays < 30)  latestText = '${(diff.inDays / 7).floor()} week(s) ago';
-      else                        latestText = '${(diff.inDays / 30).floor()} month(s) ago';
+      if (diff.inDays == 0) {
+        latestText = 'Today';
+      } else if (diff.inDays == 1)
+        latestText = 'Yesterday';
+      else if (diff.inDays < 7)
+        latestText = '${diff.inDays} days ago';
+      else if (diff.inDays < 30)
+        latestText = '${(diff.inDays / 7).floor()} week(s) ago';
+      else
+        latestText = '${(diff.inDays / 30).floor()} month(s) ago';
     }
 
     return Container(
@@ -518,10 +528,10 @@ class _StatTile extends StatelessWidget {
     required this.color,
   });
 
-  final String   value;
-  final String   label;
+  final String value;
+  final String label;
   final IconData icon;
-  final Color    color;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {

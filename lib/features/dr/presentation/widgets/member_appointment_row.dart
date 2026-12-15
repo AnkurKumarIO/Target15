@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import '../../data/dr_providers.dart';
@@ -39,7 +39,8 @@ Future<void> confirmAndRemoveDeptMember({
     await ref.read(drActionsProvider).removeMember(assignment.id);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Removed ${assignment.fullName} from $roleLabel')),
+        SnackBar(
+            content: Text('Removed ${assignment.fullName} from $roleLabel')),
       );
     }
   } catch (e) {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/router/app_routes.dart';
@@ -51,7 +51,9 @@ class _AndroidAuthLinksState extends ConsumerState<AndroidAuthLinks> {
         _verifying ||
         uri.scheme != callback.scheme ||
         uri.authority != callback.authority ||
-        (uri.path.isNotEmpty && uri.path != callback.path)) return;
+        (uri.path.isNotEmpty && uri.path != callback.path)) {
+      return;
+    }
 
     final auth = ref.read(supabaseClientProvider).auth;
     if (auth.currentUser != null) return;

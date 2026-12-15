@@ -28,7 +28,7 @@ import 'package:college_buddy/features/update/data/app_update_service.dart';
 import 'package:college_buddy/providers/feed_provider.dart';
 import 'package:college_buddy/screens/lf/feed_screen.dart';
 import 'package:college_buddy/services/post_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -180,8 +180,8 @@ void main() {
         navForegroundDecoration.border!.top.color,
         AppColors.adaptiveBorder(dark ? Brightness.dark : Brightness.light),
       );
-      final screenWidth = tester.view.physicalSize.width /
-          tester.view.devicePixelRatio;
+      final screenWidth =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
       final navRect = tester.getRect(navBar);
       expect(navRect.left, greaterThan(0));
       expect(navRect.right, lessThan(screenWidth));
@@ -295,8 +295,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu));
       await tester.pumpAndSettle();
-      await tester.tap(
-          find.descendant(of: find.byType(Drawer), matching: find.text('Settings')));
+      await tester.tap(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Settings')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('View Profile'));
       await tester.tap(find.text('View Profile'));
@@ -314,8 +314,8 @@ void main() {
 
       // Switch to Academics -> TNP tab, then press system Back:
       // should land on Home first, and only allow app exit from Home.
-      await tester.tap(
-          find.descendant(of: navBar, matching: find.text('Academics')));
+      await tester
+          .tap(find.descendant(of: navBar, matching: find.text('Academics')));
       await tester.pumpAndSettle();
       expect(find.byType(AcademicsScreen), findsOneWidget);
       await tester.tap(find.text('TNP'));
@@ -333,8 +333,8 @@ void main() {
       expect(homePopScope.canPop, isTrue);
 
       // Opening drawer on Academics lets system Back close drawer without leaving Academics
-      await tester.tap(
-          find.descendant(of: navBar, matching: find.text('Academics')));
+      await tester
+          .tap(find.descendant(of: navBar, matching: find.text('Academics')));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu));
       await tester.pumpAndSettle();
