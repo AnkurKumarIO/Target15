@@ -10,6 +10,7 @@ import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/theme/theme_provider.dart';
 import '../../../auth/presentation/widgets/sign_out_action.dart';
+import '../../../feedback/presentation/screens/feedback_screens.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../../notifications/presentation/push_coordinator.dart';
 
@@ -209,6 +210,32 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ],
               ),
+            ),
+          ),
+          AppSpacing.gapH24,
+
+          // Section: Feedback
+          const SectionTitle('Feedback'),
+          AppSpacing.gapH8,
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.star_outline_rounded),
+                  title: const Text('Review App'),
+                  subtitle: const Text('Rate with 5 stars and an optional note'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => ReviewAppScreen.open(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.report_problem_outlined),
+                  title: const Text('Report a Problem'),
+                  subtitle: const Text('Send an issue report to the admin team'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => ReportProblemScreen.open(context),
+                ),
+              ],
             ),
           ),
           AppSpacing.gapH24,
