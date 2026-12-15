@@ -93,32 +93,55 @@ class CampusFeedRepository {
     final response = await _supabase
         .from('department_council_members')
         .select(
-          'user_id, post, profiles!department_council_members_user_id_fkey(full_name, roll_no)',
+          'user_id, post, departments(code, name), '
+          'profiles!department_council_members_user_id_fkey(full_name, roll_no)',
         )
         .inFilter('post', ['dr', 'adr']).order('post');
 
-    final targetsByUser = <String, CampusPostAudienceTarget>{};
+    final namesByUser = <String, String>{};
+    final postsByUser = <String, Set<String>>{};
     for (final row in response as List<dynamic>) {
       final membership = row as Map<String, dynamic>;
       final userId = membership['user_id'] as String;
-      if (targetsByUser.containsKey(userId)) continue;
-
       final profile =
           membership['profiles'] as Map<String, dynamic>? ?? const {};
+      final department =
+          membership['departments'] as Map<String, dynamic>? ?? const {};
       final name = (profile['full_name'] as String?)?.trim();
       final rollNo = (profile['roll_no'] as String?)?.trim();
       final role = (membership['post'] as String).toUpperCase();
-      final identity = [
+      final identityParts = [
         if (name != null && name.isNotEmpty) name,
         if (rollNo != null && rollNo.isNotEmpty) rollNo,
-      ].join(' · ');
-      targetsByUser[userId] = CampusPostAudienceTarget(
-        userId: userId,
-        displayName: '${identity.isEmpty ? 'DR/ADR' : identity} ($role)',
+      ];
+      namesByUser.putIfAbsent(
+        userId,
+        () => identityParts.isEmpty ? 'DR/ADR' : identityParts.join(' · '),
       );
+
+      final departmentCode = (department['code'] as String?)?.trim();
+      final departmentName = (department['name'] as String?)?.trim();
+      final departmentLabel = departmentCode != null &&
+              departmentCode.isNotEmpty
+          ? departmentCode
+          : departmentName != null && departmentName.isNotEmpty
+              ? departmentName
+              : null;
+      final affiliation = departmentLabel == null
+          ? role
+          : '$departmentLabel ($role)';
+      postsByUser.putIfAbsent(userId, () => <String>{}).add(affiliation);
     }
 
-    final targets = targetsByUser.values.toList()
+    final targets = namesByUser.entries
+        .map(
+          (entry) => CampusPostAudienceTarget(
+            userId: entry.key,
+            displayName:
+                '${entry.value} · ${postsByUser[entry.key]!.join(', ')}',
+          ),
+        )
+        .toList()
       ..sort((a, b) => a.displayName.compareTo(b.displayName));
     return targets;
   }

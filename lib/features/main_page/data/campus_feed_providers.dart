@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/domain/app_role.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import '../domain/campus_post_model.dart';
@@ -282,9 +283,30 @@ Stream<List<CampusPostModel>> _approvedPosts(Ref ref) {
 final dashboardFeedProvider =
     StreamProvider.autoDispose<List<CampusPostModel>>(_approvedPosts);
 
+bool isCampusPostVisibleInStudentFeed(CampusPostModel post, int? viewerYear) {
+  switch (post.audience) {
+    case CampusPostAudience.everyone:
+      return true;
+    case CampusPostAudience.firstYear:
+      return viewerYear == 1;
+    case CampusPostAudience.secondYear:
+      return viewerYear == 2;
+    case CampusPostAudience.thirdYear:
+      return viewerYear == 3;
+    case CampusPostAudience.departmentCouncil:
+    case CampusPostAudience.specificDr:
+      return false;
+  }
+}
+
 final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
   final filter = ref.watch(campusFeedFilterProvider);
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final viewerYear = profile?.year ?? profile?.classModel?.year;
   return _approvedPosts(ref).map((posts) {
+    posts = posts
+        .where((post) => isCampusPostVisibleInStudentFeed(post, viewerYear))
+        .toList();
     if (filter.clubId != null && filter.clubId!.isNotEmpty) {
       posts = posts.where((p) => p.clubId == filter.clubId).toList();
     }
@@ -304,12 +326,23 @@ final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
 });
 
 final drCouncilMessagesProvider = StreamProvider<List<CampusPostModel>>((ref) {
-  bool isCouncilMessage(CampusPostModel post) =>
-      post.audience == CampusPostAudience.specificDr ||
-      post.audience == CampusPostAudience.departmentCouncil;
+  final roles = ref.watch(rawUserRolesProvider).asData?.value;
+  if (ref.watch(studentViewModeProvider) ||
+      !(roles?.isDeptCouncilLead ?? false)) {
+    return Stream.value(const []);
+  }
+  final userId = ref.watch(currentUserProvider)?.id ??
+      (ref.watch(devModeProvider) ? devUser.id : null);
 
   return _approvedPosts(ref)
-      .map((posts) => posts.where(isCouncilMessage).toList());
+      .map((posts) => posts.where((post) {
+            if (post.audience == CampusPostAudience.departmentCouncil) {
+              return true;
+            }
+            return post.audience == CampusPostAudience.specificDr &&
+                userId != null &&
+                post.audienceTargetIds.contains(userId);
+          }).toList());
 });
 
 final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {

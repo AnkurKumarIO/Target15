@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.20
+- Targeted year posts now appear only in the matching student year feed.
+- DR/ADR Council messages are scoped to their recipients and hidden from Student View.
+- DR/ADR audience options now show their assigned department and post; enrollment numbers remain optional.
+
 ## 1.0.19
 - Fixed the floating navigation outline being painted over by the navigation bar.
 

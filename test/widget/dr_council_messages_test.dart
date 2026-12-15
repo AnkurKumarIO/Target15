@@ -8,6 +8,61 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Council messages are recipient-scoped and hidden in student view',
+      () async {
+    final posts = [
+      CampusPostModel(
+        id: 'targeted',
+        authorId: 'sc-user',
+        authorRole: 'Council Member',
+        audience: CampusPostAudience.specificDr,
+        audienceTargetIds: const ['dev-user-001'],
+        kind: PostKind.notice,
+        title: 'Targeted DR message',
+        body: 'For the selected DR.',
+        status: PostStatus.approved,
+        createdAt: DateTime(2026, 12, 15),
+      ),
+      CampusPostModel(
+        id: 'other-target',
+        authorId: 'sc-user',
+        authorRole: 'Council Member',
+        audience: CampusPostAudience.specificDr,
+        audienceTargetIds: const ['another-dr'],
+        kind: PostKind.notice,
+        title: 'Other DR message',
+        body: 'Not for this DR.',
+        status: PostStatus.approved,
+        createdAt: DateTime(2026, 12, 15),
+      ),
+      CampusPostModel(
+        id: 'all-dr',
+        authorId: 'sc-user',
+        authorRole: 'Council Member',
+        audience: CampusPostAudience.departmentCouncil,
+        kind: PostKind.notice,
+        title: 'All DR message',
+        body: 'For all DRs and ADRs.',
+        status: PostStatus.approved,
+        createdAt: DateTime(2026, 12, 15),
+      ),
+    ];
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(devModeProvider.notifier).loginAsDev();
+    container.read(devRoleProvider.notifier).setRole(DevPreviewRole.dr);
+    container.read(devCampusPostOverridesProvider.notifier).state = posts;
+
+    final dashboardMessages =
+        await container.read(drCouncilMessagesProvider.future);
+    expect(dashboardMessages.map((post) => post.id), ['targeted', 'all-dr']);
+
+    container.read(studentViewModeProvider.notifier).state = true;
+    final studentMessages =
+        await container.read(drCouncilMessagesProvider.future);
+    expect(studentMessages, isEmpty);
+  });
+
   testWidgets('specific and all-DR Council posts are highlighted',
       (tester) async {
     final posts = [
