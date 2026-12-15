@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.10
+- Student Council posts can now be targeted to specific audiences (all students, a year, a department, or a class section).
+- Adoption tracker now shows honest registration counts — total registered, joined this week, joined this month, and latest registration — instead of a fictitious "enrolled vs pending" figure.
+- Profile screen now opens as a full-screen standalone view when navigated to from Settings, role dashboards, and other screens outside the main tab shell.
+
 ## 1.0.9
 - Added icon-only device download buttons for PDFs, images, and videos.
 - Moved Sports to the 4th tab, Profile to the 5th tab, and Lost & Found into a new top-right hamburger drawer with Settings and Log Out.
