@@ -142,6 +142,46 @@ void main() {
       expect(copied.attachments, hasLength(1));
     });
 
+    test('CampusPostModel preserves its selected audience', () {
+      final post = CampusPostModel(
+        id: 'cp-audience',
+        authorId: 'sc-1',
+        audience: CampusPostAudience.secondYear,
+        kind: PostKind.notice,
+        title: 'Second-year notice',
+        body: 'Details inside',
+        createdAt: DateTime.utc(2026, 10, 20),
+      );
+
+      expect(post.toInsertJson()['audience'], 'year_2');
+      expect(
+        post.copyWith(audience: CampusPostAudience.departmentCouncil).audience,
+        CampusPostAudience.departmentCouncil,
+      );
+
+      final parsed = CampusPostModel.fromJson({
+        'id': 'cp-audience',
+        'author_id': 'sc-1',
+        'audience': 'department_council',
+        'kind': 'notice',
+        'title': 'Council notice',
+        'body': 'Details inside',
+        'created_at': '2026-10-20T10:00:00.000Z',
+      });
+      expect(parsed.audience, CampusPostAudience.departmentCouncil);
+      expect(
+        CampusPostModel.fromJson({
+          'id': 'cp-legacy',
+          'author_id': 'sc-1',
+          'kind': 'notice',
+          'title': 'Legacy notice',
+          'body': 'Details inside',
+          'created_at': '2026-10-20T10:00:00.000Z',
+        }).audience,
+        CampusPostAudience.everyone,
+      );
+    });
+
     test('ClubModel parses coverUrl and updates via copyWith', () {
       final club = ClubModel.fromJson({
         'id': 'club-1',

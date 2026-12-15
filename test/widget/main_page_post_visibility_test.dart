@@ -59,7 +59,8 @@ void main() {
     expect(find.text('My Posts'), findsNothing);
   });
 
-  testWidgets('CR does not see Post Notice or Event or My Posts on normal Home screen',
+  testWidgets(
+      'CR does not see Post Notice or Event or My Posts on normal Home screen',
       (tester) async {
     await tester.pumpWidget(buildHome(role: DevPreviewRole.cr));
     await tester.pumpAndSettle();
@@ -69,7 +70,8 @@ void main() {
     expect(find.text('My Posts'), findsNothing);
   });
 
-  testWidgets('Other leadership role holders still see Post Notice or Event and can open CreatePostSheet',
+  testWidgets(
+      'Other leadership role holders still see Post Notice or Event and can open CreatePostSheet',
       (tester) async {
     for (final role in [
       DevPreviewRole.dr,
@@ -102,6 +104,35 @@ void main() {
     expect(find.byType(CreatePostSheet), findsNothing);
     // Flush Riverpod's deferred disposal after the sheet unmounts.
     await tester.pump(Duration.zero);
+  });
+
+  testWidgets('Only Student Council can choose a campus post audience',
+      (tester) async {
+    await tester.pumpWidget(buildHome(role: DevPreviewRole.dr));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Post Notice or Event'));
+    await tester.pumpAndSettle();
+    expect(find.text('Audience'), findsNothing);
+
+    await tester.pumpWidget(buildHome(role: DevPreviewRole.councilMember));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Post Notice or Event'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Audience'), findsOneWidget);
+    expect(
+      find.byType(DropdownButtonFormField<CampusPostAudience>),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(DropdownButtonFormField<CampusPostAudience>));
+    await tester.pumpAndSettle();
+    expect(find.text('First year (all departments)'), findsOneWidget);
+    expect(find.text('Second year (all departments)'), findsOneWidget);
+    expect(find.text('Third year (all departments)'), findsOneWidget);
+    expect(
+      find.text('Department Council (DR/ADR, all departments)'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(

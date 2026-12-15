@@ -34,6 +34,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   final List<PendingAttachmentItem> _attachments = [];
   final List<PostLink> _links = [];
   String? _selectedClubId;
+  CampusPostAudience _audience = CampusPostAudience.everyone;
   DateTime? _startsAt;
   DateTime? _endsAt;
   String? _postingRole;
@@ -58,7 +59,11 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       _links.addAll(p.links);
     }
     _selectedClubId = p?.clubId;
-    _startsAt = p?.startsAt ?? (widget.existingPost == null ? DateTime.now().add(const Duration(days: 1)) : null);
+    _audience = p?.audience ?? CampusPostAudience.everyone;
+    _startsAt = p?.startsAt ??
+        (widget.existingPost == null
+            ? DateTime.now().add(const Duration(days: 1))
+            : null);
     _endsAt = p?.endsAt;
   }
 
@@ -72,7 +77,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   }
 
   Future<void> _pickDateTime({required bool isStart}) async {
-    final current = isStart ? (_startsAt ?? DateTime.now()) : (_endsAt ?? DateTime.now().add(const Duration(hours: 2)));
+    final current = isStart
+        ? (_startsAt ?? DateTime.now())
+        : (_endsAt ?? DateTime.now().add(const Duration(hours: 2)));
     final date = await showDatePicker(
       context: context,
       initialDate: current,
@@ -89,7 +96,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
     if (time == null || !mounted) return;
 
-    final result = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final result =
+        DateTime(date.year, date.month, date.day, time.hour, time.minute);
     setState(() {
       if (isStart) {
         _startsAt = result;
@@ -101,7 +109,20 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
   String _formatDateTime(DateTime? dt) {
     if (dt == null) return 'Select date & time';
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final period = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
@@ -197,7 +218,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       final supabase = ref.read(supabaseClientProvider);
       final userId = supabase.auth.currentUser?.id ?? 'dev-user-001';
       // SC and admin auto-approve; everyone else (including DR/ADR) lands pending.
-      final isTrusted = ref.read(currentUserRolesProvider).value?.isTrustedCampusPoster ?? false;
+      final isTrusted =
+          ref.read(currentUserRolesProvider).value?.isTrustedCampusPoster ??
+              false;
 
       if (widget.existingPost != null) {
         // Edit existing post
@@ -207,6 +230,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           body: _bodyCtrl.text.trim(),
           kind: _kind,
           clubId: _selectedClubId,
+          audience: _audience,
           venue: _venueCtrl.text.trim().isEmpty ? null : _venueCtrl.text.trim(),
           startsAt: _startsAt,
           endsAt: _endsAt,
@@ -227,13 +251,15 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
         ref.invalidate(postChangesProvider(updated.id));
       } else {
         // Create new post
-        final initialStatus = isTrusted ? PostStatus.approved : PostStatus.pending;
+        final initialStatus =
+            isTrusted ? PostStatus.approved : PostStatus.pending;
         final newPost = CampusPostModel(
           id: isDev ? 'dev-post-${DateTime.now().microsecondsSinceEpoch}' : '',
           authorId: userId,
           authorRole: _postingRole,
           authorName: isDev ? 'VNIT Test Student' : null,
           clubId: _selectedClubId,
+          audience: _audience,
           kind: _kind,
           title: _titleCtrl.text.trim(),
           body: _bodyCtrl.text.trim(),
@@ -267,7 +293,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
           SnackBar(
             content: Text(
               widget.existingPost != null
-                  ? (_resubmitting ? 'Resubmitted for review' : 'Post updated successfully')
+                  ? (_resubmitting
+                      ? 'Resubmitted for review'
+                      : 'Post updated successfully')
                   : (isTrusted
                       ? 'Post published directly!'
                       : 'Post submitted! Awaiting Council approval.'),
@@ -279,7 +307,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save post: $e'), backgroundColor: AppColors.danger),
+          SnackBar(
+              content: Text('Failed to save post: $e'),
+              backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -292,6 +322,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     final clubsAsync = ref.watch(clubsListProvider);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final isEditing = widget.existingPost != null;
+    final canSelectAudience =
+        ref.watch(effectiveUserRolesProvider).value?.isCouncilMember ?? false;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -301,7 +333,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
       padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottom),
       decoration: BoxDecoration(
         color: colorScheme.surface,
@@ -334,7 +367,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               const SizedBox(height: 16),
 
               // Kind Selector
-              Text('Post Type', style: TextStyle(fontSize: 12, color: textSecondary)),
+              Text('Post Type',
+                  style: TextStyle(fontSize: 12, color: textSecondary)),
               const SizedBox(height: 8),
               Row(
                 children: PostKind.values.map((k) {
@@ -348,10 +382,14 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                           duration: const Duration(milliseconds: 150),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: isSelected ? colorScheme.primary : surfaceVariant,
+                            color: isSelected
+                                ? colorScheme.primary
+                                : surfaceVariant,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: isSelected ? colorScheme.primary : borderColor,
+                              color: isSelected
+                                  ? colorScheme.primary
+                                  : borderColor,
                             ),
                           ),
                           child: Center(
@@ -359,8 +397,12 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                               k.displayName,
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: isSelected ? colorScheme.onPrimary : textSecondary,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? colorScheme.onPrimary
+                                    : textSecondary,
                               ),
                             ),
                           ),
@@ -371,6 +413,54 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 }).toList(),
               ),
               const SizedBox(height: 16),
+
+              if (canSelectAudience) ...[
+                Text('Audience',
+                    style: TextStyle(fontSize: 12, color: textSecondary)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<CampusPostAudience>(
+                  value: _audience,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: surfaceVariant,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                  ),
+                  items: CampusPostAudience.values
+                      .map(
+                        (audience) => DropdownMenuItem(
+                          value: audience,
+                          child: Text(
+                            audience.displayName,
+                            style: TextStyle(fontSize: 13, color: textPrimary),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _submitting
+                      ? null
+                      : (audience) {
+                          if (audience != null) {
+                            setState(() => _audience = audience);
+                          }
+                        },
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Targeted posts appear in Campus Announcements only for the selected audience.',
+                  style: TextStyle(fontSize: 11, color: textSecondary),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               // Club selector (optional)
               clubsAsync.maybeWhen(
@@ -385,7 +475,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
                           color: surfaceVariant,
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusMd),
                           border: Border.all(color: borderColor),
                         ),
                         child: DropdownButtonHideUnderline(
@@ -394,25 +485,33 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                             isExpanded: true,
                             dropdownColor: colorScheme.surface,
                             hint: Text('Individual / General Notice',
-                                style: TextStyle(color: textSecondary, fontSize: 13)),
+                                style: TextStyle(
+                                    color: textSecondary, fontSize: 13)),
                             items: [
                               DropdownMenuItem<String?>(
                                 value: null,
                                 child: Text('General Notice (No Club)',
-                                    style: TextStyle(color: textPrimary, fontSize: 13)),
+                                    style: TextStyle(
+                                        color: textPrimary, fontSize: 13)),
                               ),
                               ...clubs.map(
                                 (c) => DropdownMenuItem<String?>(
                                   value: c.id,
                                   child: Text(c.name,
-                                      style: TextStyle(color: textPrimary, fontSize: 13)),
+                                      style: TextStyle(
+                                          color: textPrimary, fontSize: 13)),
                                 ),
                               ),
                             ],
-                            onChanged: _submitting || const {'Club Head', 'Core Member', 'Club Member'}
-                                    .contains(widget.existingPost?.authorRole)
+                            onChanged: _submitting ||
+                                    const {
+                                      'Club Head',
+                                      'Core Member',
+                                      'Club Member'
+                                    }.contains(widget.existingPost?.authorRole)
                                 ? null
-                                : (val) => setState(() => _selectedClubId = val),
+                                : (val) =>
+                                    setState(() => _selectedClubId = val),
                           ),
                         ),
                       ),
@@ -449,7 +548,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 hint: 'Describe schedule, rules, guidelines, eligibility...',
                 maxLines: 4,
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Description is required';
+                  if (v == null || v.trim().isEmpty)
+                    return 'Description is required';
                   return null;
                 },
               ),
@@ -458,10 +558,13 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               // Venue
               AppTextField(
                 controller: _venueCtrl,
-                label: _kind == PostKind.event ? 'Venue *' : 'Location / Venue (Optional)',
+                label: _kind == PostKind.event
+                    ? 'Venue *'
+                    : 'Location / Venue (Optional)',
                 hint: 'e.g. LT-1 or CS Department Lab 201',
                 validator: (v) {
-                  if (_kind == PostKind.event && (v == null || v.trim().isEmpty)) {
+                  if (_kind == PostKind.event &&
+                      (v == null || v.trim().isEmpty)) {
                     return 'Venue is required for events';
                   }
                   return null;
@@ -477,25 +580,31 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Starts At *', style: TextStyle(fontSize: 12, color: textSecondary)),
+                          Text('Starts At *',
+                              style: TextStyle(
+                                  fontSize: 12, color: textSecondary)),
                           const SizedBox(height: 6),
                           GestureDetector(
                             onTap: () => _pickDateTime(isStart: true),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 12),
                               decoration: BoxDecoration(
                                 color: surfaceVariant,
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                                borderRadius:
+                                    BorderRadius.circular(AppSpacing.radiusMd),
                                 border: Border.all(color: borderColor),
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.access_time, size: 14, color: textSecondary),
+                                  Icon(Icons.access_time,
+                                      size: 14, color: textSecondary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       _formatDateTime(_startsAt),
-                                      style: TextStyle(fontSize: 11, color: textPrimary),
+                                      style: TextStyle(
+                                          fontSize: 11, color: textPrimary),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -511,25 +620,31 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Ends At (Optional)', style: TextStyle(fontSize: 12, color: textSecondary)),
+                          Text('Ends At (Optional)',
+                              style: TextStyle(
+                                  fontSize: 12, color: textSecondary)),
                           const SizedBox(height: 6),
                           GestureDetector(
                             onTap: () => _pickDateTime(isStart: false),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 12),
                               decoration: BoxDecoration(
                                 color: surfaceVariant,
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                                borderRadius:
+                                    BorderRadius.circular(AppSpacing.radiusMd),
                                 border: Border.all(color: borderColor),
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.access_time, size: 14, color: textSecondary),
+                                  Icon(Icons.access_time,
+                                      size: 14, color: textSecondary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       _formatDateTime(_endsAt),
-                                      style: TextStyle(fontSize: 11, color: textPrimary),
+                                      style: TextStyle(
+                                          fontSize: 11, color: textPrimary),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -577,7 +692,11 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
               // Submit Button
               AppButton(
-                label: _resubmitting ? 'Resubmit for review' : isEditing ? 'Save Changes' : 'Submit Post',
+                label: _resubmitting
+                    ? 'Resubmit for review'
+                    : isEditing
+                        ? 'Save Changes'
+                        : 'Submit Post',
                 isLoading: _submitting,
                 onPressed: _submitting ? null : _submit,
               ),

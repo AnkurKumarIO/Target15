@@ -62,6 +62,60 @@ enum PostStatus {
   }
 }
 
+enum CampusPostAudience {
+  everyone,
+  firstYear,
+  secondYear,
+  thirdYear,
+  departmentCouncil;
+
+  String get apiValue {
+    switch (this) {
+      case CampusPostAudience.everyone:
+        return 'everyone';
+      case CampusPostAudience.firstYear:
+        return 'year_1';
+      case CampusPostAudience.secondYear:
+        return 'year_2';
+      case CampusPostAudience.thirdYear:
+        return 'year_3';
+      case CampusPostAudience.departmentCouncil:
+        return 'department_council';
+    }
+  }
+
+  String get displayName {
+    switch (this) {
+      case CampusPostAudience.everyone:
+        return 'Everyone (all departments)';
+      case CampusPostAudience.firstYear:
+        return 'First year (all departments)';
+      case CampusPostAudience.secondYear:
+        return 'Second year (all departments)';
+      case CampusPostAudience.thirdYear:
+        return 'Third year (all departments)';
+      case CampusPostAudience.departmentCouncil:
+        return 'Department Council (DR/ADR, all departments)';
+    }
+  }
+
+  static CampusPostAudience fromString(String? value) {
+    switch (value) {
+      case 'year_1':
+        return CampusPostAudience.firstYear;
+      case 'year_2':
+        return CampusPostAudience.secondYear;
+      case 'year_3':
+        return CampusPostAudience.thirdYear;
+      case 'department_council':
+        return CampusPostAudience.departmentCouncil;
+      case 'everyone':
+      default:
+        return CampusPostAudience.everyone;
+    }
+  }
+}
+
 class CampusPostModel {
   const CampusPostModel({
     required this.id,
@@ -71,6 +125,7 @@ class CampusPostModel {
     this.authorContext,
     this.clubId,
     this.clubName,
+    this.audience = CampusPostAudience.everyone,
     required this.kind,
     required this.title,
     required this.body,
@@ -96,6 +151,7 @@ class CampusPostModel {
   final String? authorContext;
   final String? clubId;
   final String? clubName;
+  final CampusPostAudience audience;
   final PostKind kind;
   final String title;
   final String body;
@@ -119,6 +175,7 @@ class CampusPostModel {
     String? authorName,
     String? clubId,
     String? clubName,
+    CampusPostAudience? audience,
     PostKind? kind,
     String? title,
     String? body,
@@ -145,6 +202,7 @@ class CampusPostModel {
       authorContext: authorContext,
       clubId: clubId ?? this.clubId,
       clubName: clubName ?? this.clubName,
+      audience: audience ?? this.audience,
       kind: kind ?? this.kind,
       title: title ?? this.title,
       body: body ?? this.body,
@@ -155,7 +213,8 @@ class CampusPostModel {
       attachments: attachments ?? this.attachments,
       links: links ?? this.links,
       status: resubmit ? PostStatus.pending : status ?? this.status,
-      rejectionReason: resubmit ? null : rejectionReason ?? this.rejectionReason,
+      rejectionReason:
+          resubmit ? null : rejectionReason ?? this.rejectionReason,
       approvedBy: resubmit ? null : approvedBy ?? this.approvedBy,
       createdAt: createdAt ?? this.createdAt,
       version: version ?? this.version,
@@ -172,7 +231,8 @@ class CampusPostModel {
 
     String? authorName;
     if (json['profiles'] != null && json['profiles'] is Map<String, dynamic>) {
-      authorName = (json['profiles'] as Map<String, dynamic>)['full_name'] as String?;
+      authorName =
+          (json['profiles'] as Map<String, dynamic>)['full_name'] as String?;
     }
 
     int rsvps = 0;
@@ -190,12 +250,17 @@ class CampusPostModel {
       authorContext: json['author_context'] as String?,
       clubId: json['club_id'] as String?,
       clubName: clubName,
+      audience: CampusPostAudience.fromString(json['audience'] as String?),
       kind: PostKind.fromString((json['kind'] as String?) ?? 'notice'),
       title: (json['title'] as String?) ?? '',
       body: (json['body'] as String?) ?? '',
       venue: json['venue'] as String?,
-      startsAt: json['starts_at'] != null ? DateTime.tryParse(json['starts_at'] as String) : null,
-      endsAt: json['ends_at'] != null ? DateTime.tryParse(json['ends_at'] as String) : null,
+      startsAt: json['starts_at'] != null
+          ? DateTime.tryParse(json['starts_at'] as String)
+          : null,
+      endsAt: json['ends_at'] != null
+          ? DateTime.tryParse(json['ends_at'] as String)
+          : null,
       posterUrl: json['poster_url'] as String?,
       attachments: PostAttachment.parseList(json['attachments']),
       links: PostLink.parseList(json['links']),
@@ -216,6 +281,7 @@ class CampusPostModel {
       'author_id': authorId,
       if (authorRole != null) 'author_role': authorRole,
       if (clubId != null) 'club_id': clubId,
+      'audience': audience.apiValue,
       'kind': kind.apiValue,
       'title': title,
       'body': body,
@@ -234,6 +300,7 @@ class CampusPostModel {
   Map<String, dynamic> toUpdateJson() {
     return {
       if (clubId != null) 'club_id': clubId,
+      'audience': audience.apiValue,
       'kind': kind.apiValue,
       'title': title,
       'body': body,
