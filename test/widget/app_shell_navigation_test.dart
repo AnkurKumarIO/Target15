@@ -4,8 +4,12 @@ import 'package:college_buddy/core/theme/app_theme.dart';
 import 'package:college_buddy/core/router/app_router.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
+import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_screen.dart';
+import 'package:college_buddy/features/cr/data/cr_providers.dart';
+import 'package:college_buddy/features/cr/data/cr_repository.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
+import 'package:college_buddy/features/main_page/presentation/screens/main_page_placeholder.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/data/profile_repository.dart';
 import 'package:college_buddy/features/profile/domain/department_model.dart';
@@ -102,6 +106,7 @@ void main() {
           pendingApprovalsProvider
               .overrideWith((ref) => Stream.value(const [])),
           canCreateCampusPostProvider.overrideWith((ref) => false),
+          crCohortProvider.overrideWith((ref) async => const CrCohortInfo()),
           clubsListProvider.overrideWith((ref) async => const []),
           classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
           departmentPostsProvider
@@ -238,6 +243,45 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ProfileScreen), findsOneWidget);
       expect(find.text('My Profile'), findsOneWidget);
+
+      // Pop back to Settings, then close Settings back to AppShell
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Switch to Academics -> TNP tab, then press system Back:
+      // should land on Home first, and only allow app exit from Home.
+      await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Academics')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AcademicsScreen), findsOneWidget);
+      await tester.tap(find.text('TNP'));
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(MainPagePlaceholder), findsOneWidget);
+      expect(tester.widget<NavigationBar>(navBar).selectedIndex, 2);
+
+      // On Home, PopScope allows system Back to pop/exit
+      final homePopScope = tester.widget<PopScope<dynamic>>(
+        find.byWidgetPredicate((w) => w is PopScope).first,
+      );
+      expect(homePopScope.canPop, isTrue);
+
+      // Opening drawer on Academics lets system Back close drawer without leaving Academics
+      await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Academics')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsNothing);
+      expect(tester.widget<NavigationBar>(navBar).selectedIndex, 1);
     });
   }
 }

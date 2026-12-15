@@ -12,15 +12,22 @@ import '../../../roles/presentation/widgets/dev_role_switcher.dart';
 import '../../../roles/presentation/widgets/student_view_button.dart';
 import '../../../update/presentation/update_checker.dart';
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  bool _isEndDrawerOpen = false;
+
   void _onDestinationSelected(int index) {
-    navigationShell.goBranch(
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == widget.navigationShell.currentIndex,
     );
   }
 
@@ -247,10 +254,10 @@ class AppShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
-    final currentIndex = navigationShell.currentIndex;
+    final currentIndex = widget.navigationShell.currentIndex;
     if (ref.read(activeShellBranchProvider) != currentIndex) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(activeShellBranchProvider.notifier).state = currentIndex;
@@ -282,8 +289,26 @@ class AppShell extends ConsumerWidget {
         _buildRoleEntries(context, ref, rolesState, colorScheme);
     final hasRoles = roleEntries.isNotEmpty;
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+    final shouldReturnHomeOnBack =
+        !isClubHeadView && currentIndex != 2 && !_isEndDrawerOpen;
+
+    return PopScope(
+      canPop: !shouldReturnHomeOnBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop &&
+            !isClubHeadView &&
+            currentIndex != 2 &&
+            !_isEndDrawerOpen) {
+          _onDestinationSelected(2);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        onEndDrawerChanged: (isOpen) {
+          if (mounted && _isEndDrawerOpen != isOpen) {
+            setState(() => _isEndDrawerOpen = isOpen);
+          }
+        },
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
@@ -598,7 +623,7 @@ class AppShell extends ConsumerWidget {
           ),
         ),
       ),
-      body: DevRoleSwitcher(child: UpdateChecker(child: navigationShell)),
+      body: DevRoleSwitcher(child: UpdateChecker(child: widget.navigationShell)),
       bottomNavigationBar: isClubHeadView
           ? null
           : SafeArea(
@@ -690,7 +715,7 @@ class AppShell extends ConsumerWidget {
                 ),
               ),
             ),
-    );
+    ));
   }
 }
 
