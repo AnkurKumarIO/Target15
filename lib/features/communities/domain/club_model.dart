@@ -5,6 +5,7 @@ class ClubModel {
     this.description,
     this.logoUrl,
     this.coverUrl,
+    this.instagramUrl,
     required this.status,
     this.createdAt,
     this.headName,
@@ -17,11 +18,61 @@ class ClubModel {
   final String? description;
   final String? logoUrl;
   final String? coverUrl;
+  final String? instagramUrl;
   final String status;
   final DateTime? createdAt;
   final String? headName;
   final int memberCount;
   final bool isFollowing;
+
+  bool get hasInstagram =>
+      instagramUrl != null && instagramUrl!.trim().isNotEmpty;
+
+  /// Normalizes user-entered Instagram input (`@handle`, `handle`,
+  /// `instagram.com/handle`, or full `https://...` URL) into a valid HTTPS URL.
+  /// Returns `null` when [rawInput] is blank (allowing the link to be cleared).
+  /// Throws [FormatException] if the input is malformed (e.g. contains spaces or
+  /// points to a non-Instagram URL).
+  static String? normalizeInstagramUrl(String? rawInput) {
+    final trimmed = rawInput?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    if (RegExp(r'\s').hasMatch(trimmed)) {
+      throw const FormatException('Instagram link cannot contain spaces.');
+    }
+
+    if (trimmed.startsWith('@')) {
+      final handle = trimmed.substring(1).replaceAll(RegExp(r'^/+|/+$'), '');
+      if (handle.isEmpty || handle.contains('/')) {
+        throw const FormatException('Enter a valid Instagram handle or URL.');
+      }
+      return 'https://www.instagram.com/$handle/';
+    }
+
+    final hasScheme =
+        trimmed.startsWith('http://') || trimmed.startsWith('https://');
+    final candidate = hasScheme
+        ? trimmed
+        : trimmed.toLowerCase().contains('instagram.com') ||
+                trimmed.toLowerCase().contains('instagr.am')
+            ? 'https://$trimmed'
+            : 'https://www.instagram.com/${trimmed.replaceAll(RegExp(r'^/+|/+$'), '')}/';
+
+    final uri = Uri.tryParse(candidate);
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty) {
+      throw const FormatException('Enter a valid Instagram URL or @handle.');
+    }
+    final host = uri.host.toLowerCase();
+    final isInstagramHost = host == 'instagram.com' ||
+        host.endsWith('.instagram.com') ||
+        host == 'instagr.am' ||
+        host.endsWith('.instagr.am');
+    if (!isInstagramHost) {
+      throw const FormatException(
+        'Enter an instagram.com link or @handle (e.g. @acm.vnit).',
+      );
+    }
+    return uri.scheme == 'http' ? uri.replace(scheme: 'https').toString() : candidate;
+  }
 
   /// Case-insensitive alphabetical comparator for club names.
   static int compareNames(String a, String b) {
@@ -31,10 +82,13 @@ class ClubModel {
     return primary != 0 ? primary : trimmedA.compareTo(trimmedB);
   }
 
+  static const _unset = Object();
+
   ClubModel copyWith({
     String? description,
     String? logoUrl,
     String? coverUrl,
+    Object? instagramUrl = _unset,
     bool? isFollowing,
     int? memberCount,
     String? headName,
@@ -45,6 +99,9 @@ class ClubModel {
       description: description ?? this.description,
       logoUrl: logoUrl ?? this.logoUrl,
       coverUrl: coverUrl ?? this.coverUrl,
+      instagramUrl: identical(instagramUrl, _unset)
+          ? this.instagramUrl
+          : instagramUrl as String?,
       status: status,
       createdAt: createdAt,
       headName: headName ?? this.headName,
@@ -75,6 +132,7 @@ class ClubModel {
       description: json['description'] as String?,
       logoUrl: json['logo_url'] as String?,
       coverUrl: json['cover_url'] as String?,
+      instagramUrl: json['instagram_url'] as String?,
       status: (json['status'] as String?) ?? 'active',
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)

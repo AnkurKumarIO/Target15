@@ -60,6 +60,7 @@ const _devClubs = [
     id: 'club-acm',
     name: 'ACM Student Chapter',
     description: 'Advancing computing as a science & profession at VNIT.',
+    instagramUrl: 'https://www.instagram.com/acm.vnit/',
     status: 'active',
     headName: 'Arjun Mehta',
     memberCount: 78,

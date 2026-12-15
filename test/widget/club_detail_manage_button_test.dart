@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/presentation/screens/club_detail_screen.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Widget buildApp(DevPreviewRole role) {
+  Widget buildApp(DevPreviewRole role, {String clubId = 'club-acm'}) {
     return ProviderScope(
       overrides: [
         devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
@@ -15,7 +16,7 @@ void main() {
         ),
         studentViewModeProvider.overrideWith((ref) => false),
       ],
-      child: const MaterialApp(home: ClubDetailScreen(clubId: 'club-acm')),
+      child: MaterialApp(home: ClubDetailScreen(clubId: clubId)),
     );
   }
 
@@ -34,5 +35,65 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Manage'), findsNothing);
+    expect(find.byTooltip('Edit Instagram link'), findsNothing);
+  });
+
+  testWidgets('Student sees Instagram button with logo and launches Instagram URL',
+      (tester) async {
+    String? launchedUrl;
+    debugOpenExternalUrlOverride = (_, rawUrl) async {
+      launchedUrl = rawUrl;
+    };
+    addTearDown(() => debugOpenExternalUrlOverride = null);
+
+    await tester.pumpWidget(buildApp(DevPreviewRole.student));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Instagram'), findsOneWidget);
+    expect(find.byType(InstagramLogoIcon), findsOneWidget);
+
+    await tester.tap(find.text('Instagram'));
+    await tester.pumpAndSettle();
+    expect(launchedUrl, 'https://www.instagram.com/acm.vnit/');
+  });
+
+  testWidgets('Student sees no Instagram button when club has no link yet',
+      (tester) async {
+    await tester.pumpWidget(
+      buildApp(DevPreviewRole.student, clubId: 'club-ieee'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Instagram'), findsNothing);
+    expect(find.text('Add Instagram'), findsNothing);
+  });
+
+  testWidgets('Club head can edit Instagram link and launch updated URL',
+      (tester) async {
+    String? launchedUrl;
+    debugOpenExternalUrlOverride = (_, rawUrl) async {
+      launchedUrl = rawUrl;
+    };
+    addTearDown(() => debugOpenExternalUrlOverride = null);
+
+    await tester.pumpWidget(buildApp(DevPreviewRole.clubHead));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Edit Instagram link'), findsOneWidget);
+    await tester.tap(find.byTooltip('Edit Instagram link'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    expect(fields, findsNWidgets(2));
+    await tester.enterText(fields.last, '@acm_vnit_official');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Save Changes'));
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Instagram'));
+    await tester.pumpAndSettle();
+    expect(launchedUrl, 'https://www.instagram.com/acm_vnit_official/');
   });
 }

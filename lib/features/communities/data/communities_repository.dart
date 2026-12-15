@@ -19,7 +19,7 @@ class CommunitiesRepository {
   // and the total member count.  The head_member sub-select returns at most one
   // row (role = 'head') so the joined data is a List with 0–1 entries.
   static const _clubSelect =
-      'id, name, description, logo_url, cover_url, status, created_at, '
+      'id, name, description, logo_url, cover_url, instagram_url, status, created_at, '
       'club_members!club_members_club_id_fkey(role, '
       'profiles!club_members_user_id_fkey(full_name))';
 
@@ -47,17 +47,22 @@ class CommunitiesRepository {
     return ClubModel.fromJson(resp);
   }
 
-  /// Updates a club's visual branding (logo, cover banner, or description).
+  /// Updates a club's visual branding (logo, cover banner, description, or
+  /// Instagram link — clearing it when [updateInstagram] is true and
+  /// [instagramUrl] is null).
   Future<void> updateClubBranding({
     required String clubId,
     String? logoUrl,
     String? coverUrl,
     String? description,
+    String? instagramUrl,
+    bool updateInstagram = false,
   }) async {
     final updates = <String, dynamic>{
       if (logoUrl != null) 'logo_url': logoUrl,
       if (coverUrl != null) 'cover_url': coverUrl,
       if (description != null) 'description': description,
+      if (updateInstagram) 'instagram_url': instagramUrl,
     };
     if (updates.isEmpty) return;
     await _supabase.from('clubs').update(updates).eq('id', clubId);
