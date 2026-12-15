@@ -1,5 +1,12 @@
 # College Buddy
 
+## 1.0.21
+- Campus posts are now authored by the dashboard they come from: the composer has no "Post as" picker, Student Council publishes directly, and every other route requests Council approval.
+- DR/ADR dashboards gained a "Post in main feed" action that submits a campus-wide request for Council approval.
+- Club heads and posting core members can send a "Post campus announcement" from the club dashboard, attributed to their club.
+- The Home feed and normal student views are read-only: the "+" post shortcut and per-card delete option are gone from there.
+- Post deletion and editing live on moderation surfaces only (Council/Admin feed tab, Approvals, My Posts, post details).
+
 ## 1.0.20
 - Targeted year posts now appear only in the matching student year feed.
 - DR/ADR Council messages are scoped to their recipients and hidden from Student View.
