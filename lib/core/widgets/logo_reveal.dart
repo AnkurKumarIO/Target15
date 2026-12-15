@@ -1,3 +1,4 @@
+import '../constants/app_colors.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'app_logo.dart';
@@ -66,7 +67,7 @@ class LogoLaunchScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final progress = LogoIntro.of(context);
-    final gold = logoGold(dark);
+    final gold = dark ? AppColors.gold : AppColors.antiqueGold;
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -129,8 +130,7 @@ class LogoLaunchScreen extends StatelessWidget {
                             fontSize: 35,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1.1,
-                            color:
-                                dark ? Colors.white : const Color(0xff102239),
+                            color: dark ? Colors.white : AppColors.primary,
                           )),
                     ),
                     const SizedBox(height: 10),
@@ -147,7 +147,7 @@ class LogoLaunchScreen extends StatelessWidget {
                                     fontSize: 11,
                                     letterSpacing: 3.2,
                                     fontWeight: FontWeight.w600,
-                                    color: gold)),
+                                    color: logoGold(dark))),
                           Container(
                               width: 28,
                               height: 1,
@@ -227,13 +227,14 @@ class ArchitecturalLogo extends StatelessWidget {
 }
 
 class _Facade extends CustomPainter {
-  _Facade(this.t, this.dark);
+  _Facade(this.t, this.dark, {this.staticOutline = false});
+  final bool staticOutline;
   final double t;
   final bool dark;
 
   @override
   void paint(Canvas c, Size size) {
-    final fill = _phase(t, .45, .735);
+    final fill = staticOutline ? 0.0 : _phase(t, .45, .735);
     if (fill > 0) {
       c.clipRect(Rect.fromLTRB(
           -size.width * .2,
@@ -394,7 +395,8 @@ class _Facade extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Facade old) => t != old.t || dark != old.dark;
+  bool shouldRepaint(_Facade old) =>
+      staticOutline != old.staticOutline || t != old.t || dark != old.dark;
 }
 
 class _StatueLight extends CustomPainter {
@@ -489,4 +491,13 @@ class _Trail extends CustomPainter {
 
   @override
   bool shouldRepaint(_Trail oldDelegate) => gold != oldDelegate.gold;
+}
+
+/// Static outline from the launch artwork.
+class CampusFacade extends StatelessWidget {
+  const CampusFacade({super.key});
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+      size: const Size(232, 146),
+      painter: _Facade(.55, true, staticOutline: true));
 }

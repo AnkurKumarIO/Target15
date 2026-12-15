@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -113,7 +114,8 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(message: e.toString()),
         data: (followedIds) {
-          final isFollowing = _isFollowing ?? followedIds.contains(widget.clubId);
+          final isFollowing =
+              _isFollowing ?? followedIds.contains(widget.clubId);
           return GroupFeed(
             postsAsync: postsAsync,
             canPost: canPostClub,
@@ -205,7 +207,8 @@ class _ClubHeader extends ConsumerWidget {
                           ? SmartPostImage(
                               url: resolvedClub.coverUrl!,
                               fit: BoxFit.cover,
-                              errorWidget: _defaultBanner(context, resolvedClub.name),
+                              errorWidget:
+                                  _defaultBanner(context, resolvedClub.name),
                             )
                           : _defaultBanner(context, resolvedClub.name),
                     ),
@@ -277,7 +280,8 @@ class _ClubHeader extends ConsumerWidget {
                                 ? SmartPostImage(
                                     url: resolvedClub.logoUrl!,
                                     fit: BoxFit.cover,
-                                    errorWidget: _fallback(resolvedClub.name, textSecondary),
+                                    errorWidget: _fallback(
+                                        resolvedClub.name, textSecondary),
                                   )
                                 : _fallback(resolvedClub.name, textSecondary),
                           ),
@@ -331,13 +335,11 @@ class _ClubHeader extends ConsumerWidget {
                       width: double.infinity,
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: isFollowing
-                              ? textSecondary
-                              : colorScheme.primary,
+                          foregroundColor:
+                              isFollowing ? textSecondary : colorScheme.primary,
                           side: BorderSide(
-                            color: isFollowing
-                                ? borderColor
-                                : colorScheme.primary,
+                            color:
+                                isFollowing ? borderColor : colorScheme.primary,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius:
@@ -351,7 +353,8 @@ class _ClubHeader extends ConsumerWidget {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -383,40 +386,16 @@ class _ClubHeader extends ConsumerWidget {
   }
 
   Widget _defaultBanner(BuildContext context, String name) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [
-                  Color(0xFF1F2438),
-                  Color(0xFF171A26),
-                  Color(0xFF282040),
-                ]
-              : const [
-                  Color(0xFFE2E8F0),
-                  Color(0xFFCBD5E1),
-                  Color(0xFFDDE5F0),
-                ],
-        ),
-      ),
-      padding: const EdgeInsets.all(16),
-      alignment: Alignment.bottomLeft,
-      child: Text(
-        name.toUpperCase(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.4,
-          color: (isDark ? AppColors.white : AppColors.textPrimaryLight)
-              .withValues(alpha: 0.35),
-        ),
-      ),
-    );
+    return CampusBanner(
+        facade: true,
+        child: Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+                widthFactor: .54,
+                child: Text(name,
+                    style: AppTextStyles.titleLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis))));
   }
 
   Widget _fallback(String name, Color textColor) {

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
@@ -300,30 +301,11 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
               icon: const Icon(Icons.account_circle_outlined)),
           const SignOutIconButton(),
         ],
-        bottom: TabBar(
-          controller: _tabs,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          labelColor: colors.primary,
-          unselectedLabelColor: colors.onSurfaceVariant,
-          labelStyle: theme.textTheme.labelMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
-          tabs: [
-            for (final (icon, label) in const [
-              (Icons.dashboard_outlined, 'Overview'),
-              (Icons.groups_outlined, 'Members'),
-              (Icons.campaign_outlined, 'Club Posts'),
-            ])
-              Tab(
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Badge(
-                    isLabelVisible: label == 'Club Posts' && unreadClub,
-                    child: Icon(icon, size: 16)),
-                const SizedBox(width: 6),
-                Text(label),
-              ])),
-          ],
-        ),
+        bottom: CampusTabs(controller: _tabs, tabs: [
+          const Text('Overview'),
+          const Text('Members'),
+          Badge(isLabelVisible: unreadClub, child: const Text('Club Posts'))
+        ]),
       ),
       body: SafeArea(
           child: Column(children: [
@@ -478,7 +460,7 @@ class _MemberTile extends StatelessWidget {
     Color roleColor(Color c) => member.isHead
         ? colorScheme.primary
         : member.isCoreMember
-            ? const Color(0xFF7C6FF0)
+            ? AppColors.accentInk(brightness)
             : c;
 
     return Opacity(
@@ -493,11 +475,11 @@ class _MemberTile extends StatelessWidget {
         child: ListTile(
           onTap: onTap,
           leading: CircleAvatar(
-            backgroundColor: roleColor(surfaceVariant),
+            backgroundColor: roleColor(textSecondary).withValues(alpha: .12),
             child: Text(
               initial,
               style: TextStyle(
-                color: textSecondary,
+                color: roleColor(textSecondary),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -521,7 +503,8 @@ class _MemberTile extends StatelessWidget {
                   color: member.isHead
                       ? colorScheme.primary.withValues(alpha: 0.12)
                       : member.isCoreMember
-                          ? const Color(0xFF7C6FF0).withValues(alpha: 0.12)
+                          ? AppColors.accentInk(brightness)
+                              .withValues(alpha: 0.12)
                           : surfaceVariant,
                   borderRadius: BorderRadius.circular(20),
                 ),

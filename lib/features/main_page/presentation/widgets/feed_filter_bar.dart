@@ -6,115 +6,105 @@ import 'package:college_buddy/features/communities/domain/club_model.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 
-class FeedFilterBar extends ConsumerWidget {
+class FeedFilterBar extends ConsumerStatefulWidget {
   const FeedFilterBar({super.key});
+  @override
+  ConsumerState<FeedFilterBar> createState() => _FeedFilterBarState();
+}
+
+class _FeedFilterBarState extends ConsumerState<FeedFilterBar> {
+  bool _expanded = false;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final filter = ref.watch(campusFeedFilterProvider);
-    final clubsAsync = ref.watch(clubsListProvider);
+    final clubs = ref.watch(clubsListProvider).valueOrNull;
+    final selectedClub = clubs?.where((c) => c.id == filter.clubId).firstOrNull;
+    final active = filter.date != null || filter.clubId != null;
+    final notifier = ref.read(campusFeedFilterProvider.notifier);
+    void clear() {
+      notifier.state = const FeedFilter();
+      setState(() => _expanded = false);
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Horizontal filter chips
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              // All chip
-              _FilterChip(
-                label: 'All',
-                isSelected: filter.kind == null && filter.clubId == null && filter.date == null,
-                onTap: () {
-                  ref.read(campusFeedFilterProvider.notifier).state = const FeedFilter();
-                },
-              ),
-              const SizedBox(width: 8),
-
-              // Kind chips
-              ...PostKind.values.map((kind) {
-                final isSelected = filter.kind == kind;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _FilterChip(
-                    label: kind.displayName,
-                    isSelected: isSelected,
-                    onTap: () {
-                      ref.read(campusFeedFilterProvider.notifier).state = filter.copyWith(
-                        kind: () => isSelected ? null : kind,
-                      );
-                    },
-                  ),
-                );
-              }),
-
-              // Club selector chip
-              clubsAsync.maybeWhen(
-                data: (clubs) {
-                  final selectedClub = clubs.where((c) => c.id == filter.clubId).firstOrNull;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _FilterChip(
-                      label: selectedClub != null ? selectedClub.name : 'Club',
-                      isSelected: selectedClub != null,
-                      icon: Icons.groups_outlined,
-                      onTap: () {
-                        _showClubPicker(context, ref, clubs, filter.clubId);
-                      },
-                    ),
-                  );
-                },
-                orElse: () => const SizedBox.shrink(),
-              ),
-
-              // Date picker chip
-              _FilterChip(
-                label: filter.date != null
-                    ? '${filter.date!.day}/${filter.date!.month}'
-                    : 'Date',
-                isSelected: filter.date != null,
-                icon: Icons.calendar_today_outlined,
-                onTap: () async {
-                  final now = DateTime.now();
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: filter.date ?? now,
-                    firstDate: now.subtract(const Duration(days: 30)),
-                    lastDate: now.add(const Duration(days: 90)),
-                  );
-                  if (picked != null) {
-                    ref.read(campusFeedFilterProvider.notifier).state = filter.copyWith(
-                      date: () => picked,
-                    );
-                  }
-                },
-              ),
-
-              // Clear button if any filter active
-              if (filter.kind != null || filter.clubId != null || filter.date != null) ...[
-                const SizedBox(width: 4),
+    return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _FilterChip(
+                    label: 'All',
+                    isSelected: filter.kind == null && !active,
+                    onTap: clear),
+                for (final kind in PostKind.values)
+                  _FilterChip(
+                      label: kind.displayName,
+                      isSelected: filter.kind == kind,
+                      onTap: () => notifier.state = filter.copyWith(
+                          kind: () => filter.kind == kind ? null : kind)),
                 IconButton(
-                  tooltip: 'Reset Filters',
-                  icon: Icon(
-                    Icons.close,
-                    size: 18,
-                    color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
-                  ),
-                  onPressed: () {
-                    ref.read(campusFeedFilterProvider.notifier).state = const FeedFilter();
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
+                    tooltip: 'Filter by club or date',
+                    visualDensity: VisualDensity.compact,
+                    isSelected: _expanded || active,
+                    onPressed: () => setState(() => _expanded = !_expanded),
+                    icon: Badge(
+                        isLabelVisible: active,
+                        child: const Icon(Icons.tune_rounded, size: 20))),
+              ]),
+          if (_expanded || active)
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (clubs != null && (_expanded || filter.clubId != null))
+                        _FilterChip(
+                            label: selectedClub?.name ?? 'Club',
+                            isSelected: filter.clubId != null,
+                            icon: Icons.groups_outlined,
+                            onTap: () => _showClubPicker(
+                                context, ref, clubs, filter.clubId)),
+                      if (_expanded || filter.date != null)
+                        _FilterChip(
+                            label: filter.date == null
+                                ? 'Date'
+                                : MaterialLocalizations.of(context)
+                                    .formatShortDate(filter.date!),
+                            isSelected: filter.date != null,
+                            icon: Icons.calendar_today_outlined,
+                            onTap: () async {
+                              final now = DateUtils.dateOnly(DateTime.now());
+                              final first = DateUtils.addDaysToDate(now, -30),
+                                  last = DateUtils.addDaysToDate(now, 90);
+                              final initial = filter.date ?? now;
+                              final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: initial.isBefore(first) ||
+                                          initial.isAfter(last)
+                                      ? now
+                                      : initial,
+                                  firstDate: first,
+                                  lastDate: last);
+                              if (picked != null && mounted) {
+                                notifier.state =
+                                    notifier.state.copyWith(date: () => picked);
+                              }
+                            }),
+                      if (active || filter.kind != null)
+                        TextButton(
+                            onPressed: clear,
+                            child: const Text('Reset Filters'))
+                    ]))
+        ]));
   }
 
-  void _showClubPicker(BuildContext context, WidgetRef ref, List<ClubModel> clubs, String? currentClubId) {
+  void _showClubPicker(BuildContext context, WidgetRef ref,
+      List<ClubModel> clubs, String? currentClubId) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -154,8 +144,9 @@ class FeedFilterBar extends ConsumerWidget {
                     ? Icon(Icons.check, color: colorScheme.primary)
                     : null,
                 onTap: () {
-                  ref.read(campusFeedFilterProvider.notifier).state =
-                      ref.read(campusFeedFilterProvider).copyWith(clubId: () => null);
+                  ref.read(campusFeedFilterProvider.notifier).state = ref
+                      .read(campusFeedFilterProvider)
+                      .copyWith(clubId: () => null);
                   Navigator.pop(context);
                 },
               ),
@@ -168,13 +159,15 @@ class FeedFilterBar extends ConsumerWidget {
                     final club = clubs[i];
                     final isSelected = club.id == currentClubId;
                     return ListTile(
-                      title: Text(club.name, style: TextStyle(color: textPrimary)),
+                      title:
+                          Text(club.name, style: TextStyle(color: textPrimary)),
                       trailing: isSelected
                           ? Icon(Icons.check, color: colorScheme.primary)
                           : null,
                       onTap: () {
-                        ref.read(campusFeedFilterProvider.notifier).state =
-                            ref.read(campusFeedFilterProvider).copyWith(clubId: () => club.id);
+                        ref.read(campusFeedFilterProvider.notifier).state = ref
+                            .read(campusFeedFilterProvider)
+                            .copyWith(clubId: () => club.id);
                         Navigator.pop(context);
                       },
                     );
@@ -210,40 +203,55 @@ class _FilterChip extends StatelessWidget {
     final borderColor = AppColors.adaptiveBorder(brightness);
     final mutedColor = AppColors.adaptiveTextSecondary(brightness);
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? colorScheme.primary : AppColors.adaptiveCard(brightness),
+    return Semantics(
+        button: true,
+        selected: isSelected,
+        child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? colorScheme.primary : borderColor,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13,
-                color: isSelected ? colorScheme.onPrimary : mutedColor,
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? colorScheme.onPrimary : mutedColor,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? (brightness == Brightness.dark
+                      ? AppColors.gold
+                      : AppColors.primary)
+                  : AppColors.adaptiveCard(brightness),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isSelected
+                    ? (brightness == Brightness.dark
+                        ? AppColors.gold
+                        : AppColors.primary)
+                    : borderColor,
               ),
             ),
-          ],
-        ),
-      ),
-    );
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 13,
+                    color: isSelected ? colorScheme.onPrimary : mutedColor,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                    child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? colorScheme.onPrimary : mutedColor,
+                  ),
+                )),
+              ],
+            ),
+          ),
+        ));
   }
 }

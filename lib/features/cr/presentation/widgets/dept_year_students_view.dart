@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,9 +22,9 @@ class DeptYearStudentsBody extends ConsumerStatefulWidget {
 
 class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
   final _searchCtrl = TextEditingController();
-  String _searchQuery    = '';
+  String _searchQuery = '';
   String _selectedSection = 'All';
-  int    _filterIndex    = 0; // 0=All, 1=Joined, 2=Pending
+  int _filterIndex = 0; // 0=All, 1=Joined, 2=Pending
 
   @override
   void dispose() {
@@ -88,7 +89,7 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                 return false;
               }
               if (_filterIndex == 1 && !s.isOnboarded) return false;
-              if (_filterIndex == 2 &&  s.isOnboarded) return false;
+              if (_filterIndex == 2 && s.isOnboarded) return false;
               if (q.isEmpty) return true;
               return (s.rollNo ?? '').toLowerCase().contains(q) ||
                   s.fullName.toLowerCase().contains(q) ||
@@ -97,7 +98,8 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
 
             final pendingStudents = students
                 .where((s) =>
-                    (_selectedSection == 'All' || s.section == _selectedSection) &&
+                    (_selectedSection == 'All' ||
+                        s.section == _selectedSection) &&
                     !s.isOnboarded)
                 .toList();
 
@@ -137,8 +139,7 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon:
-                                const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(Icons.close_rounded, size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _searchQuery = '');
@@ -162,8 +163,7 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                         selected: _filterIndex == 0,
                         onTap: () => setState(() => _filterIndex = 0),
                         brightness: brightness,
-                        colorScheme:
-                            Theme.of(context).colorScheme,
+                        colorScheme: Theme.of(context).colorScheme,
                       ),
                       const SizedBox(width: 8),
                       _StatusChip(
@@ -177,10 +177,8 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                         selected: _filterIndex == 1,
                         onTap: () => setState(() => _filterIndex = 1),
                         brightness: brightness,
-                        colorScheme:
-                            Theme.of(context).colorScheme,
-                        activeColor:
-                            AppColors.adaptiveSuccess(brightness),
+                        colorScheme: Theme.of(context).colorScheme,
+                        activeColor: AppColors.adaptiveSuccess(brightness),
                       ),
                       const SizedBox(width: 8),
                       _StatusChip(
@@ -189,10 +187,8 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                         selected: _filterIndex == 2,
                         onTap: () => setState(() => _filterIndex = 2),
                         brightness: brightness,
-                        colorScheme:
-                            Theme.of(context).colorScheme,
-                        activeColor:
-                            AppColors.adaptiveWarning(brightness),
+                        colorScheme: Theme.of(context).colorScheme,
+                        activeColor: AppColors.adaptiveWarning(brightness),
                       ),
                     ],
                   ),
@@ -205,17 +201,16 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                       child: Row(
                         children: sections.map((sec) {
                           final selected = _selectedSection == sec;
-                          final label = sec == 'All'
-                              ? 'All Sections'
-                              : 'Sec $sec';
+                          final label =
+                              sec == 'All' ? 'All Sections' : 'Sec $sec';
                           return Padding(
-                            padding: const EdgeInsets.only(
-                                right: AppSpacing.xs),
+                            padding:
+                                const EdgeInsets.only(right: AppSpacing.xs),
                             child: ChoiceChip(
                               label: Text(label),
                               selected: selected,
-                              onSelected: (_) => setState(
-                                  () => _selectedSection = sec),
+                              onSelected: (_) =>
+                                  setState(() => _selectedSection = sec),
                             ),
                           );
                         }).toList(),
@@ -234,8 +229,7 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                               ? 'No students registered in ${cohort.displayLabel} yet.'
                               : 'No students match your filters.',
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color:
-                                AppColors.adaptiveTextMuted(brightness),
+                            color: AppColors.adaptiveTextMuted(brightness),
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -274,69 +268,15 @@ class _SummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final infoColor = AppColors.adaptiveInfo(brightness);
-
-    return Container(
-      padding: AppSpacing.paddingMd,
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveCard(brightness),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: AppSpacing.paddingSm,
-            decoration: BoxDecoration(
-              color: infoColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            ),
-            child: Icon(Icons.groups_rounded, color: infoColor, size: 22),
-          ),
-          AppSpacing.gapW12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  cohort.displayLabel,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    color: AppColors.adaptiveTextPrimary(brightness),
-                  ),
-                ),
-                AppSpacing.gapH4,
-                Text(
-                  hasFilter
-                      ? 'Showing $filteredCount of $totalCount students (sorted by roll no)'
-                      : '$totalCount students in your department & year • Sorted by roll no',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.adaptiveTextMuted(brightness),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xxs,
-            ),
-            decoration: BoxDecoration(
-              color: infoColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-            ),
-            child: Text(
-              '$totalCount',
-              style: AppTextStyles.titleMedium.copyWith(
-                color: infoColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return CampusHeader(
+        icon: Icons.groups_outlined,
+        title: cohort.displayLabel,
+        subtitle: hasFilter
+            ? 'Showing $filteredCount of $totalCount students (sorted by roll no)'
+            : '$totalCount students in your department & year • Sorted by roll no',
+        action: Text('$totalCount',
+            style: AppTextStyles.titleLarge.copyWith(
+                color: AppColors.accentInk(Theme.of(context).brightness))));
   }
 }
 
@@ -352,10 +292,9 @@ class _StudentRowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final rollLabel =
-        (student.rollNo != null && student.rollNo!.isNotEmpty)
-            ? student.rollNo!
-            : 'No Roll No';
+    final rollLabel = (student.rollNo != null && student.rollNo!.isNotEmpty)
+        ? student.rollNo!
+        : 'No Roll No';
     final infoColor = AppColors.adaptiveInfo(brightness);
 
     return Card(
@@ -418,7 +357,8 @@ class _StudentRowTile extends StatelessWidget {
                           child: Text(
                             'Sec ${student.section}',
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.adaptiveTextSecondary(brightness),
+                              color:
+                                  AppColors.adaptiveTextSecondary(brightness),
                             ),
                           ),
                         ),
@@ -481,13 +421,13 @@ class _StatusChip extends StatelessWidget {
     this.activeColor,
   });
 
-  final String      label;
-  final int         count;
-  final bool        selected;
+  final String label;
+  final int count;
+  final bool selected;
   final VoidCallback onTap;
-  final Brightness  brightness;
+  final Brightness brightness;
   final ColorScheme colorScheme;
-  final Color?      activeColor;
+  final Color? activeColor;
 
   @override
   Widget build(BuildContext context) {
@@ -518,15 +458,13 @@ class _StatusChip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight:
-                    selected ? FontWeight.bold : FontWeight.w500,
+                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                 color: color,
               ),
             ),
             const SizedBox(width: 5),
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 5, vertical: 1),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
@@ -557,8 +495,8 @@ class _WhatsAppNudgeBanner extends StatelessWidget {
   });
 
   final List<CrStudentEntry> pendingStudents;
-  final CrCohortInfo         cohort;
-  final String               selectedSection;
+  final CrCohortInfo cohort;
+  final String selectedSection;
 
   void _copyNudge(BuildContext context) {
     final sectionLabel = selectedSection == 'All'
@@ -630,16 +568,14 @@ class _WhatsAppNudgeBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: warningColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border:
-            Border.all(color: warningColor.withValues(alpha: 0.3)),
+        border: Border.all(color: warningColor.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.warning_amber_rounded,
-                  size: 16, color: warningColor),
+              Icon(Icons.warning_amber_rounded, size: 16, color: warningColor),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -661,11 +597,9 @@ class _WhatsAppNudgeBanner extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: warningColor,
                     side: BorderSide(color: warningColor),
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusSm),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                   ),
                   icon: const Icon(Icons.message_outlined, size: 15),
@@ -681,16 +615,14 @@ class _WhatsAppNudgeBanner extends StatelessWidget {
                     foregroundColor:
                         AppColors.adaptiveTextSecondary(brightness),
                     side: BorderSide(color: borderColor),
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusSm),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                   ),
                   icon: const Icon(Icons.copy_outlined, size: 15),
-                  label: const Text('Copy Emails',
-                      style: TextStyle(fontSize: 12)),
+                  label:
+                      const Text('Copy Emails', style: TextStyle(fontSize: 12)),
                   onPressed: () => _copyPendingEmails(context),
                 ),
               ),

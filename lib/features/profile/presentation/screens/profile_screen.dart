@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/constants/campus_accent.dart';
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -43,35 +45,28 @@ class ProfileScreen extends ConsumerWidget {
             padding: AppSpacing.screenPadding,
             child: Column(
               children: [
-                // Avatar Header
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  child: Text(
-                    initials,
-                    style: AppTextStyles.displayMedium.copyWith(
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                  ),
-                ),
+                CampusBanner(
+                    child: Row(children: [
+                  CircleAvatar(
+                      radius: 30,
+                      backgroundColor: AppColors.gold,
+                      child: Text(initials,
+                          style: AppTextStyles.titleLarge
+                              .copyWith(color: AppColors.primary))),
+                  AppSpacing.gapW12,
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(profile.fullName ?? 'Campus Student',
+                            style: AppTextStyles.titleLarge),
+                        AppSpacing.gapH4,
+                        Text(profile.email,
+                            style: AppTextStyles.bodySmall
+                                .copyWith(color: Colors.white))
+                      ]))
+                ])),
                 AppSpacing.gapH16,
-                Text(
-                  profile.fullName ?? 'Campus Student',
-                  style: AppTextStyles.displayMedium,
-                  textAlign: TextAlign.center,
-                ),
-                AppSpacing.gapH4,
-                Text(
-                  profile.email,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.7),
-                  ),
-                ),
-                AppSpacing.gapH16,
-
                 // Role Badges
                 rolesAsync.when(
                   data: (rolesState) {
@@ -82,8 +77,8 @@ class ProfileScreen extends ConsumerWidget {
                       runSpacing: AppSpacing.xs,
                       alignment: WrapAlignment.center,
                       children: names.map((name) {
-                        final accentColor =
-                            Theme.of(context).colorScheme.primary;
+                        final accentColor = CampusAccent.forRole(name)
+                            .ink(Theme.of(context).brightness);
                         return Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,

@@ -1,10 +1,10 @@
+import '../constants/app_colors.dart';
 import 'package:flutter/material.dart';
 
 String logoAsset(bool dark) =>
     dark ? 'assets/images/logodark.png' : 'assets/images/logo.png';
 
-Color logoGold(bool dark) =>
-    dark ? const Color(0xffecc476) : const Color(0xff946615);
+Color logoGold(bool dark) => dark ? AppColors.gold : AppColors.bronze;
 
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, required this.width});

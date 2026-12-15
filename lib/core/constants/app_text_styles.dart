@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 abstract final class AppTextStyles {
   // Headings
   static const TextStyle displayLarge = TextStyle(
+    fontFamily: 'Jakarta',
     fontSize: 32,
     fontWeight: FontWeight.bold,
     letterSpacing: -0.5,
@@ -11,6 +12,7 @@ abstract final class AppTextStyles {
   );
 
   static const TextStyle displayMedium = TextStyle(
+    fontFamily: 'Jakarta',
     fontSize: 26,
     fontWeight: FontWeight.bold,
     letterSpacing: -0.3,
@@ -18,21 +20,24 @@ abstract final class AppTextStyles {
   );
 
   static const TextStyle titleLarge = TextStyle(
+    fontFamily: 'Jakarta',
     fontSize: 20,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     letterSpacing: -0.2,
     height: 1.35,
   );
 
   static const TextStyle titleMedium = TextStyle(
+    fontFamily: 'Jakarta',
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.4,
   );
 
   static const TextStyle titleSmall = TextStyle(
+    fontFamily: 'Jakarta',
     fontSize: 14,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.4,
   );
 

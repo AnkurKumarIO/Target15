@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
+import '../widgets/class_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -71,8 +73,8 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
         .where((r) => r.isLead)
         .firstOrNull
         ?.departmentId;
-    final effectiveClassId =
-        profile?.classId ?? ((rolesState?.isCr ?? false) ? cohort?.classId : null);
+    final effectiveClassId = profile?.classId ??
+        ((rolesState?.isCr ?? false) ? cohort?.classId : null);
     final effectiveDeptId = profile?.departmentId ??
         ((rolesState?.isCr ?? false) ? cohort?.departmentId : null) ??
         drDeptId;
@@ -80,42 +82,13 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
         profile?.department?.code ?? cohort?.departmentCode;
     final effectiveStudentYear =
         profile?.year ?? profile?.classModel?.year ?? cohort?.year;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
-
     return Column(
       children: [
-        Container(
-          color: colorScheme.surface,
-          child: TabBar(
-            controller: _tabs,
-            labelColor: colorScheme.primary,
-            unselectedLabelColor: textSecondary,
-            indicatorColor: colorScheme.primary,
-            indicatorSize: TabBarIndicatorSize.tab,
-            tabs: [
-              Tab(
-                child: TabLabelWithDot(
-                  label: 'Class',
-                  showDot: hasUnreadClass,
-                ),
-              ),
-              Tab(
-                child: TabLabelWithDot(
-                  label: 'Department',
-                  showDot: hasUnreadDept,
-                ),
-              ),
-              Tab(
-                child: TabLabelWithDot(
-                  label: 'TNP',
-                  showDot: hasUnreadTnp,
-                ),
-              ),
-            ],
-          ),
-        ),
+        CampusTabs(controller: _tabs, tabs: [
+          TabLabelWithDot(label: 'Class', showDot: hasUnreadClass),
+          TabLabelWithDot(label: 'Department', showDot: hasUnreadDept),
+          TabLabelWithDot(label: 'TNP', showDot: hasUnreadTnp),
+        ]),
         Expanded(
           child: TabBarView(
             controller: _tabs,
@@ -177,7 +150,15 @@ class _ClassTab extends ConsumerWidget {
       );
     }
 
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
     return GroupFeed(
+      headerWidget: ClassSchedule(
+          posts: postsAsync.valueOrNull ?? const [],
+          cohort: [
+            if (profile?.department != null) profile!.department!.code,
+            if (profile?.year != null) 'Year ${profile!.year}',
+            if (profile?.classModel != null) profile!.classModel!.section
+          ].join(' · ')),
       postsAsync: postsAsync,
       canPost: false,
       groupType: GroupType.classGroup,
@@ -239,11 +220,11 @@ class _DepartmentTab extends ConsumerWidget {
       emptyTitle: 'No Department News',
       emptySubtitle: 'Council events and department notices will appear here.',
       emptyIcon: Icons.business_outlined,
-      headerWidget: _SectionBanner(
+      headerWidget: CampusHeader(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
         icon: Icons.business_outlined,
         title: 'Department Council',
-        subtitle: 'Tap to view council members & your year CRs',
-        color: const Color(0xFF00B894),
+        subtitle: 'Council members and your year’s CRs',
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => DeptCouncilDirectoryScreen(
@@ -285,84 +266,12 @@ class _TnpTab extends ConsumerWidget {
       emptySubtitle:
           'Campus recruitment and placement notices will appear here.',
       emptyIcon: Icons.work_outline,
-      headerWidget: const _SectionBanner(
+      headerWidget: const CampusHeader(
+        margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
         icon: Icons.work_outline,
         title: 'Training & Placement',
         subtitle: 'Campus drives · PPTs · Placement notices',
-        color: Color(0xFFE17055),
       ),
-    );
-  }
-}
-
-class _SectionBanner extends StatelessWidget {
-  const _SectionBanner({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color.withValues(alpha: 0.2), color.withValues(alpha: 0.05)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14)),
-                Text(subtitle,
-                    style: TextStyle(
-                        color: AppColors.adaptiveTextSecondary(
-                            Theme.of(context).brightness),
-                        fontSize: 12)),
-              ],
-            ),
-          ),
-          if (onTap != null)
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
-        ],
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: onTap == null
-          ? content
-          : Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                child: content,
-              ),
-            ),
     );
   }
 }

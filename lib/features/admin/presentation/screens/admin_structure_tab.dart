@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -14,63 +15,34 @@ class AdminStructureTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final deptsAsync  = ref.watch(adminDepartmentsProvider);
-    final theme       = Theme.of(context);
+    final deptsAsync = ref.watch(adminDepartmentsProvider);
+    final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final brightness  = theme.brightness;
 
     return deptsAsync.when(
       loading: () => const LoadingView(),
-      error:   (e, _) => ErrorView(message: e.toString()),
-      data:    (depts) => RefreshIndicator(
+      error: (e, _) => ErrorView(message: e.toString()),
+      data: (depts) => RefreshIndicator(
         color: colorScheme.primary,
         onRefresh: () async => ref.invalidate(adminDepartmentsProvider),
         child: CustomScrollView(
           slivers: [
             // ── Header ───────────────────────────────────────────────────
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Departments  ',
-                              style: AppTextStyles.titleMedium.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.adaptiveTextPrimary(brightness),
-                              ),
-                            ),
-                            TextSpan(
-                              text: '${depts.length}',
-                              style: AppTextStyles.titleMedium.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => _showDeptDialog(context, ref),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Add Dept'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        textStyle: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
+                child: CampusHeader(
+                    margin: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    icon: Icons.account_balance_outlined,
+                    title: 'Departments',
+                    subtitle: '${depts.length} departments · Class sections',
+                    action: FilledButton.icon(
+                        onPressed: () => _showDeptDialog(context, ref),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Add Dept'),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.gold,
+                            foregroundColor: AppColors.primary,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12))))),
             if (depts.isEmpty)
               const SliverFillRemaining(
                 child: EmptyView(
@@ -99,10 +71,8 @@ class AdminStructureTab extends ConsumerWidget {
 
   void _showDeptDialog(BuildContext context, WidgetRef ref,
       [DepartmentModel? existing]) {
-    final nameCtrl =
-        TextEditingController(text: existing?.name ?? '');
-    final codeCtrl =
-        TextEditingController(text: existing?.code ?? '');
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final codeCtrl = TextEditingController(text: existing?.code ?? '');
     final formKey = GlobalKey<FormState>();
 
     showDialog<void>(
@@ -131,8 +101,7 @@ class AdminStructureTab extends ConsumerWidget {
                     labelText: 'Full Name *',
                     hintText: 'e.g. Computer Science and Engineering',
                     border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusSm),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
@@ -147,8 +116,7 @@ class AdminStructureTab extends ConsumerWidget {
                     labelText: 'Short Code *',
                     hintText: 'e.g. CSE',
                     border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusSm),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
@@ -169,27 +137,21 @@ class AdminStructureTab extends ConsumerWidget {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    Theme.of(dialogCtx).colorScheme.primary,
-                foregroundColor:
-                    Theme.of(dialogCtx).colorScheme.onPrimary,
+                backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
+                foregroundColor: Theme.of(dialogCtx).colorScheme.onPrimary,
               ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
                 Navigator.pop(dialogCtx);
                 try {
                   if (existing == null) {
-                    await ref
-                        .read(adminRepositoryProvider)
-                        .createDepartment(
+                    await ref.read(adminRepositoryProvider).createDepartment(
                           name: nameCtrl.text,
                           code: codeCtrl.text,
                         );
                   } else {
-                    await ref
-                        .read(adminRepositoryProvider)
-                        .updateDepartment(
-                          id:   existing.id,
+                    await ref.read(adminRepositoryProvider).updateDepartment(
+                          id: existing.id,
                           name: nameCtrl.text,
                           code: codeCtrl.text,
                         );
@@ -216,8 +178,7 @@ class AdminStructureTab extends ConsumerWidget {
                   }
                 }
               },
-              child:
-                  Text(existing == null ? 'Create' : 'Save'),
+              child: Text(existing == null ? 'Create' : 'Save'),
             ),
           ],
         );
@@ -235,11 +196,11 @@ class _DeptStructureCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final classesAsync = ref.watch(adminClassesProvider(dept.id));
-    final theme        = Theme.of(context);
-    final colorScheme  = theme.colorScheme;
-    final brightness   = theme.brightness;
-    final borderColor  = AppColors.adaptiveBorder(brightness);
-    final textPrimary  = AppColors.adaptiveTextPrimary(brightness);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Container(
@@ -257,8 +218,8 @@ class _DeptStructureCard extends ConsumerWidget {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
@@ -289,8 +250,7 @@ class _DeptStructureCard extends ConsumerWidget {
                       size: 18, color: colorScheme.primary),
                   tooltip: 'Add class section',
                   visualDensity: VisualDensity.compact,
-                  onPressed: () =>
-                      _showAddClassDialog(context, ref, dept.id),
+                  onPressed: () => _showAddClassDialog(context, ref, dept.id),
                 ),
               ],
             ),
@@ -307,8 +267,8 @@ class _DeptStructureCard extends ConsumerWidget {
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),
               child: Text('Error: $e',
-                  style: const TextStyle(
-                      color: AppColors.danger, fontSize: 12)),
+                  style:
+                      const TextStyle(color: AppColors.danger, fontSize: 12)),
             ),
             data: (classes) {
               if (classes.isEmpty) {
@@ -316,8 +276,7 @@ class _DeptStructureCard extends ConsumerWidget {
                   padding: const EdgeInsets.all(12),
                   child: Text(
                     'No class sections yet. Tap + to add.',
-                    style:
-                        TextStyle(fontSize: 12, color: textSecondary),
+                    style: TextStyle(fontSize: 12, color: textSecondary),
                   ),
                 );
               }
@@ -351,7 +310,7 @@ class _DeptStructureCard extends ConsumerWidget {
                           children: entry.value
                               .map((c) => _ClassChip(
                                     classModel: c,
-                                    deptId:     dept.id,
+                                    deptId: dept.id,
                                     onDeleted: () => ref.invalidate(
                                         adminClassesProvider(dept.id)),
                                   ))
@@ -370,11 +329,10 @@ class _DeptStructureCard extends ConsumerWidget {
     );
   }
 
-  void _showAddClassDialog(
-      BuildContext context, WidgetRef ref, String deptId) {
-    int selectedYear    = 1;
-    final sectionCtrl   = TextEditingController();
-    final formKey       = GlobalKey<FormState>();
+  void _showAddClassDialog(BuildContext context, WidgetRef ref, String deptId) {
+    int selectedYear = 1;
+    final sectionCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
 
     showDialog<void>(
       context: context,
@@ -428,10 +386,9 @@ class _DeptStructureCard extends ConsumerWidget {
                             BorderRadius.circular(AppSpacing.radiusSm),
                       ),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Section is required'
-                            : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Section is required'
+                        : null,
                   ),
                 ],
               ),
@@ -441,26 +398,21 @@ class _DeptStructureCard extends ConsumerWidget {
                 onPressed: () => Navigator.pop(dialogCtx),
                 child: Text('Cancel',
                     style: TextStyle(
-                        color: AppColors.adaptiveTextSecondary(
-                            brightness))),
+                        color: AppColors.adaptiveTextSecondary(brightness))),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      Theme.of(dialogCtx).colorScheme.primary,
-                  foregroundColor:
-                      Theme.of(dialogCtx).colorScheme.onPrimary,
+                  backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
+                  foregroundColor: Theme.of(dialogCtx).colorScheme.onPrimary,
                 ),
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
                   Navigator.pop(dialogCtx);
                   try {
-                    await ref
-                        .read(adminRepositoryProvider)
-                        .createClass(
+                    await ref.read(adminRepositoryProvider).createClass(
                           departmentId: deptId,
-                          year:         selectedYear,
-                          section:      sectionCtrl.text,
+                          year: selectedYear,
+                          section: sectionCtrl.text,
                         );
                     ref.invalidate(adminClassesProvider(deptId));
                     if (context.mounted) {
@@ -501,23 +453,22 @@ class _ClassChip extends ConsumerWidget {
     required this.onDeleted,
   });
 
-  final ClassModel   classModel;
-  final String       deptId;
+  final ClassModel classModel;
+  final String deptId;
   final VoidCallback onDeleted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme       = Theme.of(context);
+    final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final brightness  = theme.brightness;
+    final brightness = theme.brightness;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-            color: AppColors.adaptiveBorder(brightness)),
+        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -534,8 +485,7 @@ class _ClassChip extends ConsumerWidget {
           GestureDetector(
             onTap: () => _confirmDelete(context, ref),
             child: Icon(Icons.close,
-                size: 14,
-                color: AppColors.adaptiveTextSecondary(brightness)),
+                size: 14, color: AppColors.adaptiveTextSecondary(brightness)),
           ),
         ],
       ),
@@ -549,8 +499,8 @@ class _ClassChip extends ConsumerWidget {
         final brightness = Theme.of(dialogCtx).brightness;
         return AlertDialog(
           title: Text('Delete Section?',
-              style: TextStyle(
-                  color: AppColors.adaptiveTextPrimary(brightness))),
+              style:
+                  TextStyle(color: AppColors.adaptiveTextPrimary(brightness))),
           content: Text(
             'Year ${classModel.year} Section ${classModel.section} will be removed. '
             'Students in this section will lose their class assignment.',
@@ -578,9 +528,7 @@ class _ClassChip extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref
-          .read(adminRepositoryProvider)
-          .deleteClass(classModel.id);
+      await ref.read(adminRepositoryProvider).deleteClass(classModel.id);
       onDeleted();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,13 @@ import 'core/theme/theme_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final font in ['Inter', 'Plus Jakarta Sans']) {
+      final slug = font.toLowerCase().replaceAll(' ', '');
+      yield LicenseEntryWithLineBreaks(
+          [font], await rootBundle.loadString('assets/fonts/$slug-OFL.txt'));
+    }
+  });
 
   runApp(FutureBuilder<SharedPreferences>(
     future: _initialize(),

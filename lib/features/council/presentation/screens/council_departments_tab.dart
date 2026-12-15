@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -13,14 +14,14 @@ class CouncilDepartmentsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final deptsAsync = ref.watch(councilDepartmentsProvider);
-    final theme      = Theme.of(context);
+    final theme = Theme.of(context);
     final brightness = theme.brightness;
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return deptsAsync.when(
       loading: () => const LoadingView(),
-      error:   (e, _) => ErrorView(message: e.toString()),
-      data:    (depts) {
+      error: (e, _) => ErrorView(message: e.toString()),
+      data: (depts) {
         if (depts.isEmpty) {
           return Center(
             child: Text('No departments found.',
@@ -32,13 +33,19 @@ class CouncilDepartmentsTab extends ConsumerWidget {
           onRefresh: () async => ref.invalidate(councilDepartmentsProvider),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            itemCount: depts.length,
+            itemCount: depts.length + 1,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, i) => _DeptCard(
-              departmentId: depts[i].id,
-              deptName:     depts[i].name,
-              deptCode:     depts[i].code,
-            ),
+            itemBuilder: (context, i) => i == 0
+                ? CampusHeader(
+                    icon: Icons.account_balance_outlined,
+                    title: 'Department representatives',
+                    subtitle:
+                        'Manage DR and ADR assignments across ${depts.length} departments.')
+                : _DeptCard(
+                    departmentId: depts[i - 1].id,
+                    deptName: depts[i - 1].name,
+                    deptCode: depts[i - 1].code,
+                  ),
           ),
         );
       },
@@ -62,8 +69,8 @@ class _DeptCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final leadsAsync = ref.watch(deptLeadsProvider(departmentId));
-    final theme       = Theme.of(context);
-    final brightness  = theme.brightness;
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
@@ -143,10 +150,12 @@ class _DeptCard extends ConsumerWidget {
                       const TextStyle(color: AppColors.danger, fontSize: 12)),
             ),
             data: (leads) {
-              final drs  = leads.where((l) => l.post == 'dr').toList();
+              final drs = leads.where((l) => l.post == 'dr').toList();
               final adrs = leads.where((l) => l.post == 'adr').toList();
-              final drRows  = drs.isEmpty  ? const <DeptCouncilAssignment?>[null] : drs;
-              final adrRows = adrs.isEmpty ? const <DeptCouncilAssignment?>[null] : adrs;
+              final drRows =
+                  drs.isEmpty ? const <DeptCouncilAssignment?>[null] : drs;
+              final adrRows =
+                  adrs.isEmpty ? const <DeptCouncilAssignment?>[null] : adrs;
 
               return Padding(
                 padding: const EdgeInsets.all(12),
@@ -156,28 +165,28 @@ class _DeptCard extends ConsumerWidget {
                     for (var i = 0; i < drRows.length; i++) ...[
                       if (i > 0) const SizedBox(height: 8),
                       _buildLeadRow(
-                        context:      context,
-                        ref:          ref,
-                        label:        'DR',
-                        post:         'dr',
-                        assignment:   drRows[i],
+                        context: context,
+                        ref: ref,
+                        label: 'DR',
+                        post: 'dr',
+                        assignment: drRows[i],
                         existingList: drs,
                         textSecondary: textSecondary,
-                        brightness:   brightness,
+                        brightness: brightness,
                       ),
                     ],
                     const SizedBox(height: 8),
                     for (var i = 0; i < adrRows.length; i++) ...[
                       if (i > 0) const SizedBox(height: 8),
                       _buildLeadRow(
-                        context:      context,
-                        ref:          ref,
-                        label:        'ADR',
-                        post:         'adr',
-                        assignment:   adrRows[i],
+                        context: context,
+                        ref: ref,
+                        label: 'ADR',
+                        post: 'adr',
+                        assignment: adrRows[i],
                         existingList: adrs,
                         textSecondary: textSecondary,
-                        brightness:   brightness,
+                        brightness: brightness,
                       ),
                     ],
                     const SizedBox(height: 10),
@@ -189,10 +198,10 @@ class _DeptCard extends ConsumerWidget {
                       children: [
                         TextButton.icon(
                           onPressed: () => _assignLead(
-                            context:      context,
-                            ref:          ref,
-                            label:        'DR',
-                            post:         'dr',
+                            context: context,
+                            ref: ref,
+                            label: 'DR',
+                            post: 'dr',
                             existingList: drs,
                           ),
                           icon: const Icon(Icons.add, size: 16),
@@ -209,10 +218,10 @@ class _DeptCard extends ConsumerWidget {
                         ),
                         TextButton.icon(
                           onPressed: () => _assignLead(
-                            context:      context,
-                            ref:          ref,
-                            label:        'ADR',
-                            post:         'adr',
+                            context: context,
+                            ref: ref,
+                            label: 'ADR',
+                            post: 'adr',
                             existingList: adrs,
                           ),
                           icon: const Icon(Icons.add, size: 16),
@@ -250,28 +259,28 @@ class _DeptCard extends ConsumerWidget {
     required Brightness brightness,
   }) {
     return _LeadRow(
-      label:        label,
-      assignment:   assignment,
+      label: label,
+      assignment: assignment,
       departmentId: departmentId,
-      post:         post,
+      post: post,
       onRemove: assignment == null
           ? null
           : () => _removeLead(
-                context:    context,
-                ref:        ref,
-                label:      label,
+                context: context,
+                ref: ref,
+                label: label,
                 assignment: assignment,
               ),
       onAssign: () => _assignLead(
-        context:      context,
-        ref:          ref,
-        label:        label,
-        post:         post,
+        context: context,
+        ref: ref,
+        label: label,
+        post: post,
         existingList: existingList,
-        replacing:    assignment,
+        replacing: assignment,
       ),
       textSecondary: textSecondary,
-      brightness:    brightness,
+      brightness: brightness,
     );
   }
 
@@ -308,9 +317,9 @@ class _DeptCard extends ConsumerWidget {
 
     try {
       await ref.read(councilRepositoryProvider).assignDeptLead(
-            departmentId:          departmentId,
-            userId:                profile.id,
-            post:                  post,
+            departmentId: departmentId,
+            userId: profile.id,
+            post: post,
             replacingAssignmentId: replacing?.id,
           );
       ref.invalidate(deptLeadsProvider(departmentId));
@@ -374,13 +383,12 @@ class _DeptCard extends ConsumerWidget {
         expand: false,
         initialChildSize: 0.6,
         maxChildSize: 0.92,
-        builder: (_, controller) =>
-            _DeptMembersSheet(
-              departmentId: departmentId,
-              deptName:     deptName,
-              deptCode:     deptCode,
-              scrollController: controller,
-            ),
+        builder: (_, controller) => _DeptMembersSheet(
+          departmentId: departmentId,
+          deptName: deptName,
+          deptCode: deptCode,
+          scrollController: controller,
+        ),
       ),
     );
   }
@@ -404,11 +412,11 @@ class _DeptMembersSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final membersAsync = ref.watch(allDeptMembersProvider(departmentId));
-    final theme        = Theme.of(context);
-    final colorScheme  = theme.colorScheme;
-    final brightness   = theme.brightness;
-    final borderColor  = AppColors.adaptiveBorder(brightness);
-    final textPrimary  = AppColors.adaptiveTextPrimary(brightness);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Column(
@@ -433,8 +441,7 @@ class _DeptMembersSheet extends ConsumerWidget {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
@@ -475,8 +482,8 @@ class _DeptMembersSheet extends ConsumerWidget {
         Expanded(
           child: membersAsync.when(
             loading: () => const LoadingView(),
-            error:   (e, _) => ErrorView(message: e.toString()),
-            data:    (members) {
+            error: (e, _) => ErrorView(message: e.toString()),
+            data: (members) {
               if (members.isEmpty) {
                 return Center(
                   child: Text(
@@ -487,13 +494,13 @@ class _DeptMembersSheet extends ConsumerWidget {
               }
 
               // Group by post category
-              final leads   = members.where((m) =>
-                  m.post == 'dr' || m.post == 'adr').toList();
-              final crs     = members.where((m) => m.post == 'cr').toList();
-              final others  = members
-                  .where((m) => m.post != 'dr' &&
-                      m.post != 'adr' &&
-                      m.post != 'cr')
+              final leads = members
+                  .where((m) => m.post == 'dr' || m.post == 'adr')
+                  .toList();
+              final crs = members.where((m) => m.post == 'cr').toList();
+              final others = members
+                  .where((m) =>
+                      m.post != 'dr' && m.post != 'adr' && m.post != 'cr')
                   .toList();
 
               return ListView(
@@ -503,28 +510,27 @@ class _DeptMembersSheet extends ConsumerWidget {
                   if (leads.isNotEmpty) ...[
                     _SectionHeader('Leadership', leads.length),
                     ...leads.map((m) => _MemberRow(
-                          member:      m,
+                          member: m,
                           borderColor: borderColor,
-                          brightness:  brightness,
+                          brightness: brightness,
                         )),
                     const SizedBox(height: 12),
                   ],
                   if (crs.isNotEmpty) ...[
-                    _SectionHeader(
-                        'Class Representatives', crs.length),
+                    _SectionHeader('Class Representatives', crs.length),
                     ...crs.map((m) => _MemberRow(
-                          member:      m,
+                          member: m,
                           borderColor: borderColor,
-                          brightness:  brightness,
+                          brightness: brightness,
                         )),
                     const SizedBox(height: 12),
                   ],
                   if (others.isNotEmpty) ...[
                     _SectionHeader('Other Posts', others.length),
                     ...others.map((m) => _MemberRow(
-                          member:      m,
+                          member: m,
                           borderColor: borderColor,
-                          brightness:  brightness,
+                          brightness: brightness,
                         )),
                   ],
                 ],
@@ -540,7 +546,7 @@ class _DeptMembersSheet extends ConsumerWidget {
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader(this.title, this.count);
   final String title;
-  final int    count;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -588,35 +594,38 @@ class _MemberRow extends StatelessWidget {
   });
 
   final DeptCouncilAssignment member;
-  final Color      borderColor;
+  final Color borderColor;
   final Brightness brightness;
 
   String _postLabel(String post) {
     switch (post) {
-      case 'dr':               return 'DR';
-      case 'adr':              return 'ADR';
-      case 'cr':               return 'CR';
-      case 'tnp_rep':          return 'TNP';
-      case 'sports_secretary': return 'Sports';
+      case 'dr':
+        return 'DR';
+      case 'adr':
+        return 'ADR';
+      case 'cr':
+        return 'CR';
+      case 'tnp_rep':
+        return 'TNP';
+      case 'sports_secretary':
+        return 'Sports';
       default:
         return post
             .split('_')
-            .map((w) => w.isEmpty
-                ? w
-                : '${w[0].toUpperCase()}${w.substring(1)}')
+            .map(
+                (w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
             .join(' ');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme       = Theme.of(context);
+    final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final initial = member.fullName.isNotEmpty
-        ? member.fullName[0].toUpperCase()
-        : 'M';
+    final initial =
+        member.fullName.isNotEmpty ? member.fullName[0].toUpperCase() : 'M';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -630,8 +639,7 @@ class _MemberRow extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 16,
-            backgroundColor:
-                colorScheme.primary.withValues(alpha: 0.1),
+            backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
             child: Text(
               initial,
               style: TextStyle(
@@ -656,18 +664,15 @@ class _MemberRow extends StatelessWidget {
                 ),
                 Text(
                   member.rollNo,
-                  style:
-                      TextStyle(fontSize: 11, color: textSecondary),
+                  style: TextStyle(fontSize: 11, color: textSecondary),
                 ),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color:
-                  colorScheme.primary.withValues(alpha: 0.08),
+              color: colorScheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: colorScheme.primary.withValues(alpha: 0.2),
@@ -702,21 +707,21 @@ class _LeadRow extends StatelessWidget {
     required this.brightness,
   });
 
-  final String                  label;
-  final DeptCouncilAssignment?  assignment;
-  final String                  departmentId;
-  final String                  post;
-  final VoidCallback             onAssign;
-  final VoidCallback?            onRemove;
-  final Color                   textSecondary;
-  final Brightness              brightness;
+  final String label;
+  final DeptCouncilAssignment? assignment;
+  final String departmentId;
+  final String post;
+  final VoidCallback onAssign;
+  final VoidCallback? onRemove;
+  final Color textSecondary;
+  final Brightness brightness;
 
   @override
   Widget build(BuildContext context) {
-    final theme       = Theme.of(context);
+    final theme = Theme.of(context);
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final isAssigned  = assignment != null;
+    final isAssigned = assignment != null;
 
     return Row(
       children: [
@@ -725,14 +730,12 @@ class _LeadRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             color: isAssigned
-                ? AppColors.adaptiveSuccess(brightness)
-                    .withValues(alpha: 0.12)
+                ? AppColors.adaptiveSuccess(brightness).withValues(alpha: 0.12)
                 : borderColor.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isAssigned
-                  ? AppColors.adaptiveSuccess(brightness)
-                      .withValues(alpha: 0.4)
+                  ? AppColors.adaptiveSuccess(brightness).withValues(alpha: 0.4)
                   : borderColor,
             ),
           ),
@@ -749,7 +752,6 @@ class _LeadRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-
         Expanded(
           child: isAssigned
               ? Column(
@@ -765,8 +767,7 @@ class _LeadRow extends StatelessWidget {
                     ),
                     Text(
                       assignment!.rollNo,
-                      style: TextStyle(
-                          fontSize: 11, color: textSecondary),
+                      style: TextStyle(fontSize: 11, color: textSecondary),
                     ),
                   ],
                 )
@@ -779,7 +780,6 @@ class _LeadRow extends StatelessWidget {
                   ),
                 ),
         ),
-
         if (isAssigned && onRemove != null)
           IconButton(
             icon: const Icon(Icons.person_remove_outlined,

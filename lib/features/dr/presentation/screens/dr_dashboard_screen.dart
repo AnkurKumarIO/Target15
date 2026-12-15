@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,14 +35,8 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
 
   static const _tabLabels = [
     'Overview',
-    'Department Council',
-    'Dept Notices',
-  ];
-
-  static const _tabIcons = [
-    Icons.dashboard_outlined,
-    Icons.groups_outlined,
-    Icons.campaign_outlined,
+    'Dept Council',
+    'Notices',
   ];
 
   @override
@@ -82,117 +77,69 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final borderColor = AppColors.adaptiveBorder(brightness);
-    final deptCode = scopeAsync.value?.departmentCode;
-
     return DevRoleSwitcher(
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          elevation: 0,
-          automaticallyImplyLeading: false,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                deptCode != null ? 'Dept Rep · $deptCode' : 'Department Rep',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: colorScheme.primary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              Text(
-                'DR Dashboard',
-                style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
-              ),
-            ],
-          ),
-          actions: [
-            const StudentViewButton(),
-            IconButton(
-              tooltip: 'Notifications',
-              icon: Badge(
-                isLabelVisible: unreadCount > 0,
-                label: Text(
-                  '$unreadCount',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                backgroundColor: colorScheme.error,
-                textColor: colorScheme.onError,
-                child: Icon(Icons.notifications_outlined, color: textPrimary),
-              ),
-              onPressed: () => context.push(AppRoutes.notifications),
-            ),
-            const SignOutIconButton(),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: GestureDetector(
-                onTap: () => context.push(AppRoutes.profile),
-                child: CircleAvatar(
-                  radius: 15,
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.15),
-                  child: Text(
-                    profileAsync.value?.fullName?.isNotEmpty == true
-                        ? profileAsync.value!.fullName![0].toUpperCase()
-                        : 'D',
-                    style: TextStyle(
-                      color: colorScheme.primary,
+            backgroundColor: theme.scaffoldBackgroundColor,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            title: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('DR Dashboard',
+                    style: AppTextStyles.titleLarge.copyWith(
+                        color: textPrimary, fontWeight: FontWeight.w800))),
+            actions: [
+              StudentViewButton(
+                  compact: MediaQuery.sizeOf(context).width < 396),
+              IconButton(
+                tooltip: 'Notifications',
+                icon: Badge(
+                  isLabelVisible: unreadCount > 0,
+                  label: Text(
+                    '$unreadCount',
+                    style: const TextStyle(
+                      fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                    ),
+                  ),
+                  backgroundColor: colorScheme.error,
+                  textColor: colorScheme.onError,
+                  child: Icon(Icons.notifications_outlined, color: textPrimary),
+                ),
+                onPressed: () => context.push(AppRoutes.notifications),
+              ),
+              const SignOutIconButton(),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: GestureDetector(
+                  onTap: () => context.push(AppRoutes.profile),
+                  child: CircleAvatar(
+                    radius: 15,
+                    backgroundColor:
+                        colorScheme.primary.withValues(alpha: 0.15),
+                    child: Text(
+                      profileAsync.value?.fullName?.isNotEmpty == true
+                          ? profileAsync.value!.fullName![0].toUpperCase()
+                          : 'D',
+                      style: TextStyle(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(46),
-            child: Column(
-              children: [
-                TabBar(
-                  controller: _tabs,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: colorScheme.primary,
-                  unselectedLabelColor: textSecondary,
-                  indicatorColor: colorScheme.primary,
-                  indicatorWeight: 2.5,
-                  labelStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.normal,
-                  ),
-                  tabs: List.generate(_tabLabels.length, (i) {
-                    return Tab(
-                      height: 44,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(_tabIcons[i], size: 15),
-                          const SizedBox(width: 5),
-                          Text(_tabLabels[i]),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-                Divider(height: 1, color: borderColor),
-              ],
-            ),
-          ),
-        ),
+            ],
+            bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(60),
+                child: CampusTabs(
+                    controller: _tabs,
+                    tabs: [for (final label in _tabLabels) Text(label)]))),
         body: scopeAsync.when(
-          loading: () => const LoadingView(message: 'Loading department scope...'),
+          loading: () =>
+              const LoadingView(message: 'Loading department scope...'),
           error: (e, _) => ErrorView(
             message: 'Could not load DR dashboard: $e',
             onRetry: () => ref.invalidate(drScopeProvider),

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -50,8 +51,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedDepartment == null || _selectedYear == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Please select your department and year')),
+        const SnackBar(content: Text('Please select your department and year')),
       );
       return;
     }
@@ -96,20 +96,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Welcome to College Buddy 👋',
-                  style: AppTextStyles.displayMedium,
-                ),
-                AppSpacing.gapH8,
-                Text(
-                  'Please fill in your academic details carefully. Name, roll number, department, year, and class cannot be changed once submitted.',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.7),
-                  ),
-                ),
+                const CampusHeader(
+                    icon: Icons.school_outlined,
+                    title: 'Welcome to College Buddy',
+                    subtitle:
+                        'Your name, roll number, department, year and class cannot be changed once submitted.'),
                 AppSpacing.gapH24,
 
                 // Full Name

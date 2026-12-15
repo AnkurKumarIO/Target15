@@ -26,6 +26,7 @@ class GroupPostCard extends ConsumerWidget {
 
   String _relativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     if (diff.inDays < 7) return '${diff.inDays}d ago';
@@ -49,12 +50,15 @@ class GroupPostCard extends ConsumerWidget {
     final canDelete = allowDelete &&
         !isStudentView &&
         watchCanDelete(
-          ref, PostSource.group, post.authorId,
+          ref,
+          PostSource.group,
+          post.authorId,
           classId: canDeleteAny && post.groupType == GroupType.classGroup
-              ? post.classId : null,
+              ? post.classId
+              : null,
         );
-    final color = groupTypeColor(post.groupType);
     final brightness = Theme.of(context).brightness;
+    final color = groupTypeColor(post.groupType, brightness);
     final cardColor = AppColors.adaptiveCard(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
@@ -66,155 +70,158 @@ class GroupPostCard extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Material(
         color: cardColor,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: BorderSide(color: AppColors.adaptiveBorder(brightness))),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _openFullScreen(context, canDelete),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: color, width: 3)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showAuthor) ...[
-                    PostAuthor(name: post.authorName, role: post.authorRole,
-                        scope: post.authorContext),
-                    const SizedBox(height: 10),
-                  ],
-                  // Header row
-                  Row(
-                    children: [
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showAuthor) ...[
+                  PostAuthor(
+                      showAvatar: true,
+                      name: post.authorName,
+                      role: post.authorRole,
+                      scope: post.authorContext),
+                  const SizedBox(height: 10),
+                ],
+                // Header row
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(
+                            alpha: brightness == Brightness.dark ? .16 : .09),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        groupTypeLabel(post.groupType),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    if (parsed.category != null) ...[
+                      AppSpacing.gapW8,
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
+                          horizontal: AppSpacing.xs,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(4),
+                          color: infoColor.withValues(alpha: 0.12),
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusXs),
                         ),
                         child: Text(
-                          groupTypeLabel(post.groupType),
-                          style: TextStyle(
+                          parsed.category!.toUpperCase(),
+                          style: AppTextStyles.labelSmall.copyWith(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: color,
-                            letterSpacing: 0.8,
+                            color: infoColor,
                           ),
                         ),
                       ),
-                      if (parsed.category != null) ...[
-                        AppSpacing.gapW8,
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: infoColor.withValues(alpha: 0.12),
-                            borderRadius:
-                                BorderRadius.circular(AppSpacing.radiusXs),
-                          ),
-                          child: Text(
-                            parsed.category!.toUpperCase(),
-                            style: AppTextStyles.labelSmall.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: infoColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 8),
-                      const Spacer(),
-                      Text(
-                        _relativeTime(post.createdAt),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: textMuted,
-                        ),
-                      ),
-                      // Delete option for authors or CR moderation
-                      if (canDelete) ...[
-                        const SizedBox(width: 4),
-                        Tooltip(
-                          message: 'Delete announcement',
-                          child: GestureDetector(
-                            onTap: () => confirmPostDeletion(
-                              context, PostSource.group, post.id, post.title ?? post.body,
-                            ),
-                            child: Icon(
-                              Icons.more_vert,
-                              size: 16,
-                              color: textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
-                  if (post.title != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(width: 8),
+                    const Spacer(),
                     Text(
-                      post.title!,
+                      _relativeTime(post.createdAt),
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
+                        fontSize: 11,
+                        color: textMuted,
                       ),
                     ),
-                  ],
-                  if (parsed.hasScheduleMetadata) ...[
-                    AppSpacing.gapH8,
-                    ScheduleMetadataCard(parsed: parsed),
-                  ],
-                  if (parsed.bodyText.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    LinkifiedText(
-                      parsed.bodyText,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                  if (post.imageUrls.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    PostMediaGallery(imageUrls: post.imageUrls),
-                  ],
-                  if (post.attachments.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    PostAttachmentsList(attachments: post.attachments),
-                  ],
-                  if (post.links.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    PostLinksList(links: post.links),
-                  ],
-                  AppSpacing.gapH8,
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        'View full announcement',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: infoColor,
-                          fontWeight: FontWeight.w600,
+                    // Delete option for authors or CR moderation
+                    if (canDelete) ...[
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: 'Delete announcement',
+                        child: GestureDetector(
+                          onTap: () => confirmPostDeletion(
+                            context,
+                            PostSource.group,
+                            post.id,
+                            post.title ?? post.body,
+                          ),
+                          child: Icon(
+                            Icons.more_vert,
+                            size: 16,
+                            color: textMuted,
+                          ),
                         ),
                       ),
-                      AppSpacing.gapW4,
-                      Icon(
-                        Icons.open_in_full_rounded,
-                        size: 13,
-                        color: infoColor,
-                      ),
                     ],
+                  ],
+                ),
+                if (post.title != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    post.title!,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      fontSize: 17,
+                      color: textPrimary,
+                    ),
                   ),
                 ],
-              ),
+                if (parsed.hasScheduleMetadata) ...[
+                  AppSpacing.gapH8,
+                  ScheduleMetadataCard(parsed: parsed),
+                ],
+                if (parsed.bodyText.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  LinkifiedText(
+                    parsed.bodyText,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+                if (post.imageUrls.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  PostMediaGallery(imageUrls: post.imageUrls),
+                ],
+                if (post.attachments.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  PostAttachmentsList(attachments: post.attachments),
+                ],
+                if (post.links.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  PostLinksList(links: post.links),
+                ],
+                AppSpacing.gapH8,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      'View full announcement',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: infoColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    AppSpacing.gapW4,
+                    Icon(
+                      Icons.open_in_full_rounded,
+                      size: 13,
+                      color: infoColor,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),

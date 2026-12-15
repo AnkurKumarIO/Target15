@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -53,9 +54,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _handleSignIn() async {
     if (!_signInFormKey.currentState!.validate()) return;
 
-    final email    = _signInEmailController.text.trim().toLowerCase();
+    final email = _signInEmailController.text.trim().toLowerCase();
     final password = _signInPasswordController.text;
-    final success  = await ref
+    final success = await ref
         .read(authControllerProvider.notifier)
         .signInWithPassword(email, password);
 
@@ -68,10 +69,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _handleSignUp() async {
     if (!_signUpFormKey.currentState!.validate()) return;
 
-    final email   = _signUpEmailController.text.trim().toLowerCase();
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .sendMagicLink(email);
+    final email = _signUpEmailController.text.trim().toLowerCase();
+    final success =
+        await ref.read(authControllerProvider.notifier).sendMagicLink(email);
 
     if (mounted) {
       if (success) {
@@ -92,20 +92,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final emailToReset = await showDialog<String>(
       context: context,
       builder: (dialogCtx) {
-        final dialogTheme  = Theme.of(dialogCtx);
-        final colorScheme  = dialogTheme.colorScheme;
-        final brightness   = dialogTheme.brightness;
+        final dialogTheme = Theme.of(dialogCtx);
+        final colorScheme = dialogTheme.colorScheme;
+        final brightness = dialogTheme.brightness;
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            side: BorderSide(
-                color: AppColors.adaptiveBorder(brightness)),
+            side: BorderSide(color: AppColors.adaptiveBorder(brightness)),
           ),
           title: Text(
             'Reset Password',
             style: TextStyle(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.bold),
+                color: colorScheme.onSurface, fontWeight: FontWeight.bold),
           ),
           content: Form(
             key: formKey,
@@ -150,10 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
                 Navigator.pop(
-                    dialogCtx,
-                    resetEmailController.text
-                        .trim()
-                        .toLowerCase());
+                    dialogCtx, resetEmailController.text.trim().toLowerCase());
               },
               child: const Text('Send Link'),
             ),
@@ -200,13 +195,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   // ─── Build ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final authState  = ref.watch(authControllerProvider);
-    final isLoading  = authState.isLoading;
-    final theme      = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final authState = ref.watch(authControllerProvider);
+    final isLoading = authState.isLoading;
+    final theme = Theme.of(context);
+
     final brightness = theme.brightness;
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final borderColor   = AppColors.adaptiveBorder(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
 
     return Scaffold(
       body: SafeArea(
@@ -218,60 +213,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // ── Logo ────────────────────────────────────────────────
-                  const AppLogo(width: 224),
-                  const SizedBox(height: 16),
-                  Text(
-                    'College Buddy',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
-                      letterSpacing: -0.5,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'VNIT Nagpur Official Campus Portal',
-                    style: AppTextStyles.titleSmall
-                        .copyWith(color: textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
+                  const AppLogo(width: 210),
+                  AppSpacing.gapH12,
+                  const Text('College Buddy',
+                      style: AppTextStyles.displayMedium),
+                  AppSpacing.gapH4,
+                  Text('VNIT Nagpur Official Campus Portal',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.labelMedium
+                          .copyWith(color: AppColors.accentInk(brightness))),
                   AppSpacing.gapH24,
-
                   // ── Domain notice ────────────────────────────────────────
                   _buildDomainNotice(theme),
                   const SizedBox(height: 24),
 
-                  // ── Sign In / Sign Up tab bar ────────────────────────────
-                  Container(
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface,
-                      border: Border.all(color: borderColor),
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusMd),
-                    ),
-                    child: TabBar(
+                  CampusTabs(
                       controller: _tabController,
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      dividerColor: Colors.transparent,
-                      indicator: BoxDecoration(
-                        color: colorScheme.primary,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusMd),
-                      ),
-                      labelColor: colorScheme.onPrimary,
-                      unselectedLabelColor: textSecondary,
-                      labelStyle: AppTextStyles.labelLarge,
-                      tabs: const [
-                        Tab(text: 'Sign In'),
-                        Tab(text: 'Sign Up'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
+                      inset: 0,
+                      tabs: const [Text('Sign In'), Text('Sign Up')]),
+                  AppSpacing.gapH16,
                   // ── Form body ────────────────────────────────────────────
                   AnimatedBuilder(
                     animation: _tabController,
@@ -281,7 +241,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           : _buildSignUpForm(isLoading, theme);
                     },
                   ),
-                  const SizedBox(height: 28),
 
                   // ── Admin / System login (hidden by default) ─────────────
                   const SizedBox(height: 32),
@@ -312,9 +271,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                _showAdminLogin
-                    ? 'Hide system login'
-                    : 'Admin / System login',
+                _showAdminLogin ? 'Hide system login' : 'Admin / System login',
                 style: TextStyle(
                   fontSize: 12,
                   color: textSecondary,
@@ -344,8 +301,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   child: Container(
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surface,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusMd),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                       border: Border.all(color: borderColor),
                     ),
                     padding: const EdgeInsets.all(16),
@@ -428,8 +384,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     : Icons.visibility_outlined,
                 size: 20,
               ),
-              onPressed: () => setState(() =>
-                  _obscureSignInPassword = !_obscureSignInPassword),
+              onPressed: () => setState(
+                  () => _obscureSignInPassword = !_obscureSignInPassword),
             ),
             validator: (v) => Validators.validateRequired(v, 'Password'),
             onFieldSubmitted: (_) => _handleSignIn(),
@@ -440,10 +396,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               onPressed: isLoading ? null : _handleForgotPassword,
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                foregroundColor: AppColors.adaptiveTextSecondary(
-                    theme.brightness),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 4),
+                foregroundColor:
+                    AppColors.adaptiveTextSecondary(theme.brightness),
+                padding: const EdgeInsets.symmetric(vertical: 4),
               ),
               child: const Text('Forgot password?'),
             ),

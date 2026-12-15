@@ -1,3 +1,4 @@
+import '../../core/constants/design_tokens.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
@@ -25,9 +26,10 @@ class FeedCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isLiked = post.likedBy.contains(currentUserId);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final typeColor = post.type == PostType.lost
-        ? const Color(0xFFE05C5C)
-        : const Color(0xFF5EBE8C);
+        ? (dark ? Colors.red.shade200 : Colors.red.shade900)
+        : (dark ? Colors.teal.shade200 : Colors.teal.shade800);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -44,7 +46,7 @@ class FeedCard extends ConsumerWidget {
                   backgroundColor: colorScheme.primary.withValues(alpha: 0.16),
                   child: Text(post.userName.isEmpty
                       ? '?'
-                      : post.userName[0].toUpperCase()),
+                      : post.userName.characters.first.toUpperCase()),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -79,7 +81,10 @@ class FeedCard extends ConsumerWidget {
                     onSelected: (value) async {
                       if (value == 'delete') {
                         await confirmPostDeletion(
-                          context, PostSource.lostFound, post.id, post.title,
+                          context,
+                          PostSource.lostFound,
+                          post.id,
+                          post.title,
                         );
                       } else if (value == 'resolve') {
                         await ref
@@ -113,8 +118,7 @@ class FeedCard extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(post.title,
-                style: Theme.of(context).textTheme.titleMedium),
+            child: Text(post.title, style: AppTextStyles.titleMedium),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),

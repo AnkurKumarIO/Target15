@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -20,8 +21,7 @@ class CouncilAdoptionScreen extends ConsumerStatefulWidget {
       _CouncilAdoptionScreenState();
 }
 
-class _CouncilAdoptionScreenState
-    extends ConsumerState<CouncilAdoptionScreen> {
+class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
   // Sort: 0 = dept A-Z, 1 = adoption % low→high, 2 = adoption % high→low
@@ -35,7 +35,7 @@ class _CouncilAdoptionScreenState
 
   List<ClassAdoptionSummary> _sorted(List<ClassAdoptionSummary> all) {
     final q = _query.trim().toLowerCase();
-    var list = q.isEmpty
+    final list = q.isEmpty
         ? List<ClassAdoptionSummary>.from(all)
         : all
             .where((c) =>
@@ -103,8 +103,7 @@ class _CouncilAdoptionScreenState
         ],
       ),
       body: allAsync.when(
-        loading: () =>
-            const LoadingView(message: 'Loading adoption data...'),
+        loading: () => const LoadingView(message: 'Loading adoption data...'),
         error: (e, _) => ErrorView(
           message: 'Could not load adoption data: $e',
           onRetry: () => ref.invalidate(allClassesSummaryProvider),
@@ -114,40 +113,32 @@ class _CouncilAdoptionScreenState
             return const EmptyView(
               icon: Icons.how_to_reg_outlined,
               title: 'No class data yet',
-              subtitle:
-                  'Adoption data will appear once classes are set up.',
+              subtitle: 'Adoption data will appear once classes are set up.',
             );
           }
 
           // Aggregate for the summary banner
-          final totalStudents =
-              all.fold<int>(0, (s, c) => s + c.totalEnrolled);
+          final totalStudents = all.fold<int>(0, (s, c) => s + c.totalEnrolled);
           final totalOnboarded =
               all.fold<int>(0, (s, c) => s + c.onboardedCount);
-          final instituteRate = totalStudents > 0
-              ? (totalOnboarded / totalStudents * 100)
-              : 0.0;
+          final instituteRate =
+              totalStudents > 0 ? (totalOnboarded / totalStudents * 100) : 0.0;
 
           final sorted = _sorted(all);
 
           return RefreshIndicator(
             color: colorScheme.primary,
-            onRefresh: () async =>
-                ref.invalidate(allClassesSummaryProvider),
+            onRefresh: () async => ref.invalidate(allClassesSummaryProvider),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 // ── Institute summary banner ───────────────────────────
-                _SummaryBanner(
-                  total: totalStudents,
-                  onboarded: totalOnboarded,
-                  rate: instituteRate,
-                  brightness: brightness,
-                  colorScheme: colorScheme,
-                  borderColor: borderColor,
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                ),
+                AdoptionSummary(
+                    title: 'Institute-wide Adoption',
+                    total: totalStudents,
+                    joined: totalOnboarded,
+                    pending: totalStudents - totalOnboarded,
+                    rate: instituteRate),
                 const SizedBox(height: 12),
                 // ── Search ─────────────────────────────────────────────
                 AppTextField(
@@ -156,8 +147,7 @@ class _CouncilAdoptionScreenState
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon:
-                              const Icon(Icons.close_rounded, size: 18),
+                          icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () {
                             _searchCtrl.clear();
                             setState(() => _query = '');
@@ -226,120 +216,6 @@ class _CouncilAdoptionScreenState
 }
 
 // ── Summary banner ────────────────────────────────────────────────────────────
-class _SummaryBanner extends StatelessWidget {
-  const _SummaryBanner({
-    required this.total,
-    required this.onboarded,
-    required this.rate,
-    required this.brightness,
-    required this.colorScheme,
-    required this.borderColor,
-    required this.textPrimary,
-    required this.textSecondary,
-  });
-
-  final int total;
-  final int onboarded;
-  final double rate;
-  final Brightness brightness;
-  final ColorScheme colorScheme;
-  final Color borderColor;
-  final Color textPrimary;
-  final Color textSecondary;
-
-  @override
-  Widget build(BuildContext context) {
-    final successColor = AppColors.adaptiveSuccess(brightness);
-    final warningColor = AppColors.adaptiveWarning(brightness);
-    final barColor = rate >= 75 ? successColor : warningColor;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveCard(brightness),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.how_to_reg_outlined,
-                  color: colorScheme.primary, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Institute-wide Adoption',
-                  style: AppTextStyles.titleSmall
-                      .copyWith(color: textPrimary),
-                ),
-              ),
-              Text(
-                '${rate.toStringAsFixed(1)}%',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: barColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: rate / 100,
-              minHeight: 7,
-              backgroundColor: borderColor,
-              valueColor: AlwaysStoppedAnimation<Color>(barColor),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _Pill(label: '$onboarded joined', color: successColor),
-              const SizedBox(width: 8),
-              _Pill(
-                label: '${total - onboarded} pending',
-                color: warningColor,
-              ),
-              const SizedBox(width: 8),
-              _Pill(label: '$total total', color: textSecondary),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.color});
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Per-class row ─────────────────────────────────────────────────────────────
 class _ClassRow extends StatelessWidget {
   const _ClassRow({
     required this.summary,
@@ -359,8 +235,7 @@ class _ClassRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final successColor = AppColors.adaptiveSuccess(brightness);
     final warningColor = AppColors.adaptiveWarning(brightness);
-    final barColor =
-        summary.adoptionRate >= 75 ? successColor : warningColor;
+    final barColor = summary.adoptionRate >= 75 ? successColor : warningColor;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -381,8 +256,7 @@ class _ClassRow extends StatelessWidget {
                     horizontal: AppSpacing.xs, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.adaptiveSurfaceVariant(brightness),
-                  borderRadius:
-                      BorderRadius.circular(AppSpacing.radiusXs),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
                 ),
                 child: Text(
                   summary.departmentCode,
@@ -396,8 +270,7 @@ class _ClassRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   summary.className,
-                  style: AppTextStyles.titleSmall
-                      .copyWith(color: textPrimary),
+                  style: AppTextStyles.titleSmall.copyWith(color: textPrimary),
                 ),
               ),
               Text(
@@ -453,8 +326,7 @@ class _SortChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: selected
               ? colorScheme.primary.withValues(alpha: 0.12)
@@ -463,15 +335,15 @@ class _SortChip extends StatelessWidget {
           border: Border.all(
             color: selected
                 ? colorScheme.primary
-                : AppColors.adaptiveBorder(
-                    Theme.of(context).brightness),
+                : AppColors.adaptiveBorder(Theme.of(context).brightness),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 12,
+              Icon(icon,
+                  size: 12,
                   color: selected
                       ? colorScheme.primary
                       : AppColors.adaptiveTextSecondary(
@@ -482,8 +354,7 @@ class _SortChip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight:
-                    selected ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
                 color: selected
                     ? colorScheme.primary
                     : AppColors.adaptiveTextSecondary(

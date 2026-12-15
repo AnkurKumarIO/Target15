@@ -1,4 +1,5 @@
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/core/theme/app_theme.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
@@ -29,7 +30,10 @@ void main() {
     );
   });
 
-  Widget buildHome({required DevPreviewRole role}) {
+  Widget buildHome(
+      {required DevPreviewRole role,
+      ThemeData? theme,
+      Widget home = const MainPagePlaceholder()}) {
     final container = ProviderContainer(
       overrides: [
         supabaseClientProvider.overrideWithValue(mockSupabase),
@@ -43,8 +47,9 @@ void main() {
 
     return UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(
-        home: MainPagePlaceholder(),
+      child: MaterialApp(
+        theme: theme,
+        home: home,
       ),
     );
   }
@@ -106,34 +111,63 @@ void main() {
     await tester.pump(Duration.zero);
   });
 
-  testWidgets('Only Student Council can choose a campus post audience',
+  testWidgets('Editing a Council post starts with its saved audience',
       (tester) async {
-    await tester.pumpWidget(buildHome(role: DevPreviewRole.dr));
+    final post = CampusPostModel(
+        id: 'existing',
+        authorId: 'council',
+        kind: PostKind.notice,
+        title: 'Year meeting',
+        body: 'Room 4',
+        createdAt: DateTime(2026, 12, 15),
+        audience: CampusPostAudience.secondYear);
+    await tester.pumpWidget(buildHome(
+        role: DevPreviewRole.councilMember,
+        home: Scaffold(body: CreatePostSheet(existingPost: post))));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Post Notice or Event'));
-    await tester.pumpAndSettle();
-    expect(find.text('Audience'), findsNothing);
-
-    await tester.pumpWidget(buildHome(role: DevPreviewRole.councilMember));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Post Notice or Event'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Audience'), findsOneWidget);
-    expect(
-      find.byType(DropdownButtonFormField<CampusPostAudience>),
-      findsOneWidget,
-    );
-    await tester.tap(find.byType(DropdownButtonFormField<CampusPostAudience>));
-    await tester.pumpAndSettle();
-    expect(find.text('First year (all departments)'), findsOneWidget);
-    expect(find.text('Second year (all departments)'), findsOneWidget);
-    expect(find.text('Third year (all departments)'), findsOneWidget);
-    expect(
-      find.text('Department Council (DR/ADR, all departments)'),
-      findsOneWidget,
-    );
+    final field = find.byType(DropdownButtonFormField<CampusPostAudience>);
+    expect(tester.state<FormFieldState<CampusPostAudience>>(field).value,
+        post.audience);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        'Only Student Council can choose a campus post audience, dark=$dark',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(340, 760);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+      await tester.pumpWidget(buildHome(role: DevPreviewRole.dr, theme: theme));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Post Notice or Event'));
+      await tester.pumpAndSettle();
+      expect(find.text('Audience'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+          buildHome(role: DevPreviewRole.councilMember, theme: theme));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Post Notice or Event'));
+      await tester.pumpAndSettle();
+      expect(find.text('Audience'), findsOneWidget);
+      final field = find.byType(DropdownButtonFormField<CampusPostAudience>);
+      expect(tester.state<FormFieldState<CampusPostAudience>>(field).value,
+          CampusPostAudience.everyone);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      for (final option in CampusPostAudience.values.skip(1)) {
+        expect(find.text(option.displayName), findsOneWidget);
+      }
+      await tester
+          .tap(find.text(CampusPostAudience.departmentCouncil.displayName));
+      await tester.pumpAndSettle();
+      expect(tester.state<FormFieldState<CampusPostAudience>>(field).value,
+          CampusPostAudience.departmentCouncil);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
       'Student Council member does not see pending approval banner on normal Home screen',

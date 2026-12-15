@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -99,11 +100,11 @@ class _AdminAnnouncementsTabState extends ConsumerState<AdminAnnouncementsTab>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Campus announcement',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                const Text(
-                    'Send an in-app notification to everyone else who has completed onboarding. People with phone alerts enabled will also receive a push notification.'),
+                const CampusHeader(
+                    icon: Icons.campaign_outlined,
+                    title: 'Campus announcement',
+                    subtitle:
+                        'Send an in-app notification to everyone else who has completed onboarding. People with phone alerts enabled will also receive a push notification.'),
                 const SizedBox(height: 24),
                 TextFormField(
                   controller: _title,

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -78,40 +79,12 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Shield icon
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.shield_outlined,
-                        size: 36,
-                        color: theme.brightness == Brightness.dark
-                            ? AppColors.successLight
-                            : AppColors.success,
-                      ),
-                    ),
-                    AppSpacing.gapH20,
-
-                    const Text(
-                      'Create Your Password',
-                      style: AppTextStyles.displayMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    AppSpacing.gapH8,
-                    Text(
-                      'This password will be used to sign in on this and other devices. Your session will stay active until you sign out.',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: theme.colorScheme.onSurface
-                            .withValues(alpha: 0.7),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    AppSpacing.gapH32,
-
+                    const CampusHeader(
+                        icon: Icons.lock_outline,
+                        title: 'Create Your Password',
+                        subtitle:
+                            'Use this password to sign in on any device. You’ll stay signed in until you sign out.'),
+                    AppSpacing.gapH24,
                     // Password
                     AppTextField(
                       controller: _passwordController,
@@ -149,8 +122,8 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
                               : Icons.visibility_outlined,
                           size: 20,
                         ),
-                        onPressed: () => setState(
-                            () => _obscureConfirm = !_obscureConfirm),
+                        onPressed: () =>
+                            setState(() => _obscureConfirm = !_obscureConfirm),
                       ),
                       validator: (v) => Validators.validateConfirmPassword(
                           v, _passwordController.text),
@@ -213,14 +186,16 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
           Icon(
             Icons.check_circle_outline,
             size: 14,
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: 0.4),
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
           ),
           AppSpacing.gapW8,
           Text(
             text,
             style: AppTextStyles.bodySmall.copyWith(
-              color: Theme.of(context).colorScheme.onSurface
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
                   .withValues(alpha: 0.6),
             ),
           ),

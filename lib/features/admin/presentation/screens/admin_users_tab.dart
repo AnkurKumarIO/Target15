@@ -16,7 +16,8 @@ class AdminUsersTab extends ConsumerStatefulWidget {
 
 class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
   final _searchCtrl = TextEditingController();
-  String _query     = '';
+  String _query = '';
+
   /// null = show elevated users list; non-empty = show search results
   List<AdminUserRecord>? _searchResults;
   bool _searching = false;
@@ -30,22 +31,30 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
   Future<void> _runSearch(String q) async {
     final trimmed = q.trim();
     if (trimmed.isEmpty) {
-      setState(() { _searchResults = null; _searching = false; });
+      setState(() {
+        _searchResults = null;
+        _searching = false;
+      });
       return;
     }
     setState(() => _searching = true);
     final results =
         await ref.read(adminRepositoryProvider).searchUsers(trimmed);
-    if (mounted) setState(() { _searchResults = results; _searching = false; });
+    if (mounted) {
+      setState(() {
+        _searchResults = results;
+        _searching = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final elevatedAsync = ref.watch(adminElevatedUsersProvider);
-    final theme         = Theme.of(context);
-    final colorScheme   = theme.colorScheme;
-    final brightness    = theme.brightness;
-    final borderColor   = AppColors.adaptiveBorder(brightness);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Column(
@@ -58,30 +67,30 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
             decoration: InputDecoration(
               hintText: 'Search by name, roll number or email…',
               hintStyle: TextStyle(fontSize: 13, color: textSecondary),
-              prefixIcon:
-                  Icon(Icons.search, size: 18, color: textSecondary),
+              prefixIcon: Icon(Icons.person_search_outlined,
+                  size: 22, color: colorScheme.primary),
               suffixIcon: _query.isNotEmpty
                   ? IconButton(
-                      icon:
-                          Icon(Icons.clear, size: 16, color: textSecondary),
+                      icon: Icon(Icons.clear, size: 16, color: textSecondary),
                       onPressed: () {
                         _searchCtrl.clear();
-                        setState(() { _query = ''; _searchResults = null; });
+                        setState(() {
+                          _query = '';
+                          _searchResults = null;
+                        });
                       },
                     )
                   : null,
               filled: true,
               fillColor: colorScheme.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 10),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               border: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(AppSpacing.radiusMd),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 borderSide: BorderSide(color: borderColor),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(AppSpacing.radiusMd),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 borderSide: BorderSide(color: borderColor),
               ),
             ),
@@ -107,16 +116,16 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
                     )
                   : elevatedAsync.when(
                       loading: () => const LoadingView(),
-                      error:   (e, _) => ErrorView(message: e.toString()),
-                      data:    (users) => Column(
+                      error: (e, _) => ErrorView(message: e.toString()),
+                      data: (users) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                             child: Text(
                               'Users with elevated roles  •  ${users.length}',
-                              style: TextStyle(
-                                  fontSize: 12, color: textSecondary),
+                              style:
+                                  TextStyle(fontSize: 12, color: textSecondary),
                             ),
                           ),
                           Expanded(
@@ -159,7 +168,7 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
         itemCount: users.length,
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (context, i) => _UserCard(
-          user:     users[i],
+          user: users[i],
           onRoleTap: () => _showUserDetail(context, users[i]),
         ),
       ),
@@ -180,9 +189,9 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
         initialChildSize: 0.55,
         maxChildSize: 0.85,
         builder: (_, controller) => _UserDetailSheet(
-          user:             user,
+          user: user,
           scrollController: controller,
-          onRolesChanged:   () {
+          onRolesChanged: () {
             ref.invalidate(adminElevatedUsersProvider);
             ref.invalidate(adminStatsProvider);
             if (_query.trim().isNotEmpty) _runSearch(_query);
@@ -198,13 +207,13 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
 class _UserCard extends StatelessWidget {
   const _UserCard({required this.user, required this.onRoleTap});
   final AdminUserRecord user;
-  final VoidCallback    onRoleTap;
+  final VoidCallback onRoleTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme       = Theme.of(context);
+    final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final brightness  = theme.brightness;
+    final brightness = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
@@ -218,7 +227,7 @@ class _UserCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           border: Border.all(color: borderColor),
         ),
         child: Row(
@@ -233,9 +242,7 @@ class _UserCard extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: user.isAdmin
-                      ? AppColors.danger
-                      : colorScheme.primary,
+                  color: user.isAdmin ? AppColors.danger : colorScheme.primary,
                 ),
               ),
             ),
@@ -260,8 +267,7 @@ class _UserCard extends StatelessWidget {
                       if (user.departmentCode != null) user.departmentCode!,
                       if (user.year != null) 'Year ${user.year}',
                     ].join(' · '),
-                    style:
-                        TextStyle(fontSize: 11, color: textSecondary),
+                    style: TextStyle(fontSize: 11, color: textSecondary),
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (user.hasElevatedRole) ...[
@@ -278,8 +284,7 @@ class _UserCard extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right,
-                size: 18, color: textSecondary),
+            Icon(Icons.chevron_right, size: 18, color: textSecondary),
           ],
         ),
       ),
@@ -295,20 +300,29 @@ class _RoleBadge extends StatelessWidget {
 
   Color _color(BuildContext context) {
     switch (role) {
-      case 'admin':          return AppColors.danger;
-      case 'council_member': return Theme.of(context).colorScheme.primary;
-      case 'club_member':    return const Color(0xFF00B894);
-      default:               return AppColors.warning;
+      case 'admin':
+        return AppColors.danger;
+      case 'council_member':
+        return Theme.of(context).colorScheme.primary;
+      case 'club_member':
+        return AppColors.accentInk(Theme.of(context).brightness);
+      default:
+        return AppColors.warning;
     }
   }
 
   String _label() {
     switch (role) {
-      case 'admin':          return 'Admin';
-      case 'council_member': return 'SC';
-      case 'club_member':    return 'Club';
-      case 'class_rep':      return 'CR';
-      default:               return role;
+      case 'admin':
+        return 'Admin';
+      case 'council_member':
+        return 'SC';
+      case 'club_member':
+        return 'Club';
+      case 'class_rep':
+        return 'CR';
+      default:
+        return role;
     }
   }
 
@@ -324,8 +338,7 @@ class _RoleBadge extends StatelessWidget {
       ),
       child: Text(
         _label(),
-        style: TextStyle(
-            fontSize: 10, fontWeight: FontWeight.bold, color: c),
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: c),
       ),
     );
   }
@@ -340,9 +353,9 @@ class _UserDetailSheet extends ConsumerWidget {
     required this.onRolesChanged,
   });
 
-  final AdminUserRecord  user;
+  final AdminUserRecord user;
   final ScrollController scrollController;
-  final VoidCallback     onRolesChanged;
+  final VoidCallback onRolesChanged;
 
   static const _grantableRoles = [
     'council_member',
@@ -351,9 +364,9 @@ class _UserDetailSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme       = Theme.of(context);
+    final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final brightness  = theme.brightness;
+    final brightness = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
@@ -364,7 +377,8 @@ class _UserDetailSheet extends ConsumerWidget {
         const SizedBox(height: 10),
         Center(
           child: Container(
-            width: 40, height: 4,
+            width: 40,
+            height: 4,
             decoration: BoxDecoration(
               color: borderColor,
               borderRadius: BorderRadius.circular(2),
@@ -380,8 +394,7 @@ class _UserDetailSheet extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundColor:
-                    colorScheme.primary.withValues(alpha: 0.1),
+                backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
                 child: Text(
                   (user.fullName?.isNotEmpty ?? false)
                       ? user.fullName![0].toUpperCase()
@@ -408,8 +421,7 @@ class _UserDetailSheet extends ConsumerWidget {
                     ),
                     Text(
                       user.email,
-                      style: TextStyle(
-                          fontSize: 12, color: textSecondary),
+                      style: TextStyle(fontSize: 12, color: textSecondary),
                     ),
                   ],
                 ),
@@ -425,10 +437,10 @@ class _UserDetailSheet extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
               // ── Profile info ───────────────────────────────────────────
-              _InfoRow('Roll No',    user.rollNo    ?? '—'),
+              _InfoRow('Roll No', user.rollNo ?? '—'),
               _InfoRow('Department', user.departmentCode ?? '—'),
-              _InfoRow('Year',       user.year != null ? 'Year ${user.year}' : '—'),
-              _InfoRow('Onboarded',  user.isOnboarded ? 'Yes' : 'No'),
+              _InfoRow('Year', user.year != null ? 'Year ${user.year}' : '—'),
+              _InfoRow('Onboarded', user.isOnboarded ? 'Yes' : 'No'),
               const SizedBox(height: 20),
 
               // ── Current roles ──────────────────────────────────────────
@@ -442,10 +454,10 @@ class _UserDetailSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               ...user.roles.map((role) => _RoleManageRow(
-                    role:          role,
-                    userId:        user.id,
-                    canRemove:     role != 'student',
-                    onRemoved:     onRolesChanged,
+                    role: role,
+                    userId: user.id,
+                    canRemove: role != 'student',
+                    onRemoved: onRolesChanged,
                   )),
               const SizedBox(height: 20),
 
@@ -465,17 +477,16 @@ class _UserDetailSheet extends ConsumerWidget {
                 children: _grantableRoles
                     .where((r) => !user.roles.contains(r))
                     .map((r) => _GrantRoleChip(
-                          role:          r,
-                          userId:        user.id,
-                          onGranted:     onRolesChanged,
+                          role: r,
+                          userId: user.id,
+                          onGranted: onRolesChanged,
                         ))
                     .toList(),
               ),
               if (_grantableRoles.every((r) => user.roles.contains(r)))
                 Text(
                   'All grantable roles already assigned.',
-                  style: TextStyle(
-                      fontSize: 12, color: textSecondary),
+                  style: TextStyle(fontSize: 12, color: textSecondary),
                 ),
             ],
           ),
@@ -491,7 +502,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness  = Theme.of(context).brightness;
+    final brightness = Theme.of(context).brightness;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     return Padding(
@@ -522,14 +533,14 @@ class _RoleManageRow extends ConsumerWidget {
     required this.onRemoved,
   });
 
-  final String       role;
-  final String       userId;
-  final bool         canRemove;
+  final String role;
+  final String userId;
+  final bool canRemove;
   final VoidCallback onRemoved;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final brightness  = Theme.of(context).brightness;
+    final brightness = Theme.of(context).brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
 
     return Container(
@@ -574,12 +585,18 @@ class _RoleManageRow extends ConsumerWidget {
 
   String _roleLabel(String r) {
     switch (r) {
-      case 'admin':          return 'System Administrator';
-      case 'council_member': return 'Student Council Member';
-      case 'club_member':    return 'Club Member';
-      case 'class_rep':      return 'Class Representative';
-      case 'student':        return 'Student (base role)';
-      default:               return r;
+      case 'admin':
+        return 'System Administrator';
+      case 'council_member':
+        return 'Student Council Member';
+      case 'club_member':
+        return 'Club Member';
+      case 'class_rep':
+        return 'Class Representative';
+      case 'student':
+        return 'Student (base role)';
+      default:
+        return r;
     }
   }
 }
@@ -591,8 +608,8 @@ class _GrantRoleChip extends ConsumerWidget {
     required this.onGranted,
   });
 
-  final String       role;
-  final String       userId;
+  final String role;
+  final String userId;
   final VoidCallback onGranted;
 
   @override
@@ -607,9 +624,7 @@ class _GrantRoleChip extends ConsumerWidget {
       side: BorderSide(color: colorScheme.primary.withValues(alpha: 0.3)),
       labelStyle: TextStyle(color: colorScheme.primary),
       onPressed: () async {
-        await ref
-            .read(adminRepositoryProvider)
-            .grantUserRole(userId, role);
+        await ref.read(adminRepositoryProvider).grantUserRole(userId, role);
         onGranted();
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -626,9 +641,12 @@ class _GrantRoleChip extends ConsumerWidget {
 
   String _label() {
     switch (role) {
-      case 'council_member': return 'Student Council';
-      case 'admin':          return 'Admin';
-      default:               return role;
+      case 'council_member':
+        return 'Student Council';
+      case 'admin':
+        return 'Admin';
+      default:
+        return role;
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -14,16 +15,15 @@ class CouncilClubsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clubsAsync = ref.watch(clubsWithHeadsProvider);
-    final theme      = Theme.of(context);
-    final brightness = theme.brightness;
+    final theme = Theme.of(context);
 
     return clubsAsync.when(
       loading: () => const LoadingView(),
-      error:   (e, _) => ErrorView(message: e.toString()),
-      data:    (clubs) {
+      error: (e, _) => ErrorView(message: e.toString()),
+      data: (clubs) {
         final unassigned = clubs.where((c) => !c.hasHead).toList();
-        final assigned   = clubs.where((c) =>  c.hasHead).toList();
-        final sorted     = [...unassigned, ...assigned];
+        final assigned = clubs.where((c) => c.hasHead).toList();
+        final sorted = [...unassigned, ...assigned];
 
         return RefreshIndicator(
           color: theme.colorScheme.primary,
@@ -32,66 +32,28 @@ class CouncilClubsTab extends ConsumerWidget {
             slivers: [
               // ── Header: count + create button ────────────────────────────
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Clubs  ',
-                                style: AppTextStyles.titleMedium.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.adaptiveTextPrimary(
-                                      brightness),
-                                ),
-                              ),
-                              TextSpan(
-                                text: '${clubs.length}',
-                                style: AppTextStyles.titleMedium.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                              if (unassigned.isNotEmpty)
-                                TextSpan(
-                                  text: '  •  ${unassigned.length} need head',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.danger,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: () => _showCreateDialog(context, ref),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: const Text('New Club'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          textStyle: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
+                  child: CampusHeader(
+                      margin: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                      icon: Icons.groups_outlined,
+                      title: 'Clubs',
+                      subtitle:
+                          '${clubs.length} clubs · ${unassigned.length} without a head',
+                      action: FilledButton.icon(
+                          onPressed: () => _showCreateDialog(context, ref),
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('New Club'),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.gold,
+                              foregroundColor: AppColors.primary,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12))))),
               // ── Club list ─────────────────────────────────────────────────
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 sliver: SliverList.separated(
                   itemCount: sorted.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) =>
-                      _ClubHeadCard(club: sorted[i]),
+                  itemBuilder: (context, i) => _ClubHeadCard(club: sorted[i]),
                 ),
               ),
             ],
@@ -106,7 +68,7 @@ class CouncilClubsTab extends ConsumerWidget {
   void _showCreateDialog(BuildContext context, WidgetRef ref) {
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    final formKey  = GlobalKey<FormState>();
+    final formKey = GlobalKey<FormState>();
 
     showDialog<void>(
       context: context,
@@ -170,7 +132,7 @@ class CouncilClubsTab extends ConsumerWidget {
                 Navigator.pop(dialogCtx);
                 try {
                   await ref.read(councilRepositoryProvider).createClub(
-                        name:        nameCtrl.text.trim(),
+                        name: nameCtrl.text.trim(),
                         description: descCtrl.text.trim().isEmpty
                             ? null
                             : descCtrl.text.trim(),
@@ -349,13 +311,13 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme       = Theme.of(context);
-    final brightness  = theme.brightness;
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final colorScheme = theme.colorScheme;
-    final hasHead     = widget.club.hasHead;
+    final hasHead = widget.club.hasHead;
     final successColor = AppColors.adaptiveSuccess(brightness);
 
     return Container(
@@ -364,9 +326,8 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(
-          color: !hasHead
-              ? AppColors.danger.withValues(alpha: 0.3)
-              : borderColor,
+          color:
+              !hasHead ? AppColors.danger.withValues(alpha: 0.3) : borderColor,
           width: !hasHead ? 1.5 : 1.0,
         ),
       ),
@@ -421,8 +382,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
                       Expanded(
                         child: Text(
                           '${widget.club.headName} · ${widget.club.headRollNo ?? '—'}',
-                          style: TextStyle(
-                              fontSize: 11, color: textSecondary),
+                          style: TextStyle(fontSize: 11, color: textSecondary),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -484,8 +444,7 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
             // Deactivate club
             IconButton(
               icon: Icon(Icons.block_outlined,
-                  size: 18,
-                  color: AppColors.adaptiveTextSecondary(brightness)),
+                  size: 18, color: AppColors.adaptiveTextSecondary(brightness)),
               tooltip: 'Deactivate club',
               visualDensity: VisualDensity.compact,
               onPressed: () => _confirmDeactivate(),

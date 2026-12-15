@@ -40,3 +40,12 @@ flutter:
     - .env
     - assets/images/logo.png
     - assets/images/logodark.png
+    - assets/fonts/inter-OFL.txt
+    - assets/fonts/plusjakartasans-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Jakarta
+      fonts:
+        - asset: assets/fonts/Jakarta.ttf

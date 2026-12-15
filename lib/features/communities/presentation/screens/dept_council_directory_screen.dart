@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -82,7 +83,8 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
             const LoadingView(message: 'Loading department council...'),
         error: (e, _) => ErrorView(
           message: 'Could not load department council: $e',
-          onRetry: () => ref.invalidate(deptCouncilDirectoryProvider(departmentId)),
+          onRetry: () =>
+              ref.invalidate(deptCouncilDirectoryProvider(departmentId)),
         ),
         data: (members) {
           final drs = members
@@ -118,7 +120,9 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
                 key.isEmpty) {
               continue;
             }
-            groupedOtherPosts.putIfAbsent(key, () => <DrMemberAssignment>[]).add(m);
+            groupedOtherPosts
+                .putIfAbsent(key, () => <DrMemberAssignment>[])
+                .add(m);
           }
 
           const builtInOrder = [
@@ -162,6 +166,13 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
             child: ListView(
               padding: AppSpacing.screenPadding,
               children: [
+                CampusHeader(
+                    icon: Icons.groups_outlined,
+                    title: 'Council directory',
+                    subtitle: studentYear == null
+                        ? 'Department representatives and secretaries'
+                        : 'Department representatives, secretaries and your year’s CRs and ACRs'),
+                AppSpacing.gapH16,
                 if (drs.isNotEmpty) ...[
                   _CouncilSectionCard(
                     title: 'DR',
@@ -280,7 +291,8 @@ class _CouncilSectionCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: AppTextStyles.titleSmall.copyWith(color: textPrimary),
+                    style:
+                        AppTextStyles.titleSmall.copyWith(color: textPrimary),
                   ),
                 ),
                 Container(
@@ -364,9 +376,8 @@ class _DirectoryMemberRow extends StatelessWidget {
         (member.classSection != null && member.classSection!.isNotEmpty)
             ? 'Sec ${member.classSection}'
             : null;
-    final initial = member.fullName.isNotEmpty
-        ? member.fullName[0].toUpperCase()
-        : 'M';
+    final initial =
+        member.fullName.isNotEmpty ? member.fullName[0].toUpperCase() : 'M';
 
     return Padding(
       padding: const EdgeInsets.symmetric(

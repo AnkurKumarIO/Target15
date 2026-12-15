@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -66,7 +67,6 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
     final infoColor = AppColors.adaptiveInfo(brightness);
     final warningColor = AppColors.adaptiveWarning(brightness);
     final successColor = AppColors.adaptiveSuccess(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return rosterAsync.when(
       loading: () =>
@@ -92,44 +92,18 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
           child: ListView(
             padding: AppSpacing.screenPadding,
             children: [
-              // Top header + Add Post button
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${scope.departmentCode} Department Council',
-                          style: AppTextStyles.titleSmall.copyWith(
-                            color: AppColors.adaptiveTextPrimary(brightness),
-                          ),
-                        ),
-                        AppSpacing.gapH4,
-                        Text(
-                          'Manage CRs, ACRs, branch secretaries, or add custom council posts.',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppSpacing.gapW12,
-                  AppButton(
-                    label: 'Add Post',
-                    isFullWidth: false,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    onPressed: () => showAddDeptPostSheet(
-                      context: context,
-                      scope: scope,
-                      roster: roster,
-                    ),
-                  ),
-                ],
-              ),
+              CampusHeader(
+                  icon: Icons.groups_outlined,
+                  title: '${scope.departmentCode} Department Council',
+                  subtitle:
+                      'Manage class representatives, secretaries and custom posts.'),
+              AppSpacing.gapH12,
+              AppButton(
+                  label: 'Add Post',
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  onPressed: () => showAddDeptPostSheet(
+                      context: context, scope: scope, roster: roster)),
               AppSpacing.gapH16,
-
               // 1. CR / ACR slidedown (4 years inside)
               _CouncilSlidedownCard(
                 icon: Icons.how_to_reg_outlined,
@@ -586,8 +560,7 @@ class _YearRepsCard extends ConsumerWidget {
                           child: Checkbox(
                             key: ValueKey('year_dept_notice_cb_$year'),
                             value: yearDeptNoticeChecked,
-                            onChanged: (v) =>
-                                toggleYearDeptNotice(v ?? false),
+                            onChanged: (v) => toggleYearDeptNotice(v ?? false),
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
                           ),
@@ -612,8 +585,7 @@ class _YearRepsCard extends ConsumerWidget {
                   ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusFull),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                   ),
                   child: Text(
                     '$filledTotal / ${crSlotCount + acrSlotCount}',
@@ -790,13 +762,12 @@ class _FlatMemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final yearTag = member.effectiveYear != null
-        ? 'Y${member.effectiveYear}'
-        : null;
-    final secTag = (member.classSection != null &&
-            member.classSection!.isNotEmpty)
-        ? 'Sec ${member.classSection}'
-        : null;
+    final yearTag =
+        member.effectiveYear != null ? 'Y${member.effectiveYear}' : null;
+    final secTag =
+        (member.classSection != null && member.classSection!.isNotEmpty)
+            ? 'Sec ${member.classSection}'
+            : null;
     final metaTag = [
       if (yearTag != null) yearTag,
       if (secTag != null) secTag,

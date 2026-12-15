@@ -243,7 +243,7 @@ void main() {
     expect(find.text('View Department & Year Roster'), findsNothing);
     expect(find.text('Class Onboarding Tracker'), findsNothing);
 
-    await tester.tap(find.text('Tap for roll-sorted list'));
+    await tester.tap(find.text('Students by roll number'));
     await tester.pumpAndSettle();
 
     expect(find.text('BT25CSE001'), findsOneWidget);

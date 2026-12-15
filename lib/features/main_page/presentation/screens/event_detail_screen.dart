@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -49,7 +50,20 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   }
 
   String _formatDateTime(DateTime dt) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final period = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
@@ -85,7 +99,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text('Post Details', style: AppTextStyles.titleMedium),
+        title: const Text('Post Details'),
         actions: [
           if (postAsync.valueOrNull case final post?)
             if (watchCanDelete(ref, PostSource.campus, post.authorId))
@@ -94,7 +108,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 icon: Icon(Icons.delete_outline, color: colorScheme.error),
                 onPressed: () async {
                   final deleted = await confirmPostDeletion(
-                    context, PostSource.campus, post.id, post.title,
+                    context,
+                    PostSource.campus,
+                    post.id,
+                    post.title,
                   );
                   if (!deleted || !context.mounted) return;
                   if (context.canPop()) {
@@ -192,9 +209,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: colorScheme.primary.withValues(alpha: 0.12),
+                              color:
+                                  colorScheme.primary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -210,7 +229,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           const Spacer(),
                           if (post.version > 1)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: infoColor.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(6),
@@ -228,19 +248,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      PostAuthor(name: post.authorName, role: post.authorRole,
-                          scope: post.authorContext ?? post.clubName, createdAt: post.createdAt),
+                      PostAuthor(
+                          showAvatar: true,
+                          name: post.authorName,
+                          role: post.authorRole,
+                          scope: post.authorContext ?? post.clubName,
+                          createdAt: post.createdAt),
                       const SizedBox(height: 10),
-                      // Title
-                      Text(
-                        post.title,
-                        style: AppTextStyles.titleLarge.copyWith(
-                          color: textPrimary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      SectionTitle(post.title),
                       const SizedBox(height: 12),
-
                       // Venue & Time box
                       if (post.startsAt != null || post.venue != null)
                         Container(
@@ -248,7 +264,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: cardColor,
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusLg),
                             border: Border.all(color: borderColor),
                           ),
                           child: Column(
@@ -258,15 +275,19 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Icons.event, size: 18, color: textSecondary),
+                                    Icon(Icons.event,
+                                        size: 18, color: textSecondary),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             'Date & Time',
-                                            style: TextStyle(fontSize: 11, color: textSecondary),
+                                            style: TextStyle(
+                                                fontSize: 11,
+                                                color: textSecondary),
                                           ),
                                           Text(
                                             _formatDateTime(post.startsAt!),
@@ -279,7 +300,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                           if (post.endsAt != null)
                                             Text(
                                               'Until: ${_formatDateTime(post.endsAt!)}',
-                                              style: TextStyle(fontSize: 12, color: textSecondary),
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: textSecondary),
                                             ),
                                         ],
                                       ),
@@ -289,22 +312,27 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                               ],
                               if (post.startsAt != null && post.venue != null)
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
                                   child: Divider(color: borderColor, height: 1),
                                 ),
                               if (post.venue != null) ...[
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Icons.location_on, size: 18, color: textSecondary),
+                                    Icon(Icons.location_on,
+                                        size: 18, color: textSecondary),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             'Venue',
-                                            style: TextStyle(fontSize: 11, color: textSecondary),
+                                            style: TextStyle(
+                                                fontSize: 11,
+                                                color: textSecondary),
                                           ),
                                           Text(
                                             post.venue!,
@@ -380,7 +408,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: surfaceColor,
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusLg),
                             border: Border.all(color: borderColor),
                           ),
                           child: Row(
@@ -398,29 +427,44 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    post.isRsvped ? 'You are marked as going' : 'Reserve your spot',
-                                    style: TextStyle(fontSize: 12, color: textSecondary),
+                                    post.isRsvped
+                                        ? 'You are marked as going'
+                                        : 'Reserve your spot',
+                                    style: TextStyle(
+                                        fontSize: 12, color: textSecondary),
                                   ),
                                 ],
                               ),
                               const Spacer(),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: post.isRsvped ? colorScheme.primary : cardColor,
-                                  foregroundColor: post.isRsvped ? colorScheme.onPrimary : textPrimary,
+                                  backgroundColor: post.isRsvped
+                                      ? colorScheme.primary
+                                      : cardColor,
+                                  foregroundColor: post.isRsvped
+                                      ? colorScheme.onPrimary
+                                      : textPrimary,
                                   side: BorderSide(
-                                    color: post.isRsvped ? colorScheme.primary : borderColor,
+                                    color: post.isRsvped
+                                        ? colorScheme.primary
+                                        : borderColor,
                                   ),
-                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 18, vertical: 10),
                                 ),
-                                onPressed: _rsvpLoading ? null : () => _toggleRsvp(post),
+                                onPressed: _rsvpLoading
+                                    ? null
+                                    : () => _toggleRsvp(post),
                                 icon: Icon(
-                                  post.isRsvped ? Icons.check : Icons.bookmark_add_outlined,
+                                  post.isRsvped
+                                      ? Icons.check
+                                      : Icons.bookmark_add_outlined,
                                   size: 16,
                                 ),
                                 label: Text(
                                   post.isRsvped ? 'Going' : 'RSVP',
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ],
@@ -461,18 +505,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 color: surfaceColor,
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                                borderRadius:
+                                    BorderRadius.circular(AppSpacing.radiusLg),
                                 border: Border.all(color: borderColor),
                               ),
                               child: Text(
                                 'No edits to venue or timings have been made since creation.',
-                                style: TextStyle(fontSize: 12, color: textMuted),
+                                style:
+                                    TextStyle(fontSize: 12, color: textMuted),
                               ),
                             );
                           }
 
                           return Column(
-                            children: changes.map((c) => _ChangeHistoryTile(change: c)).toList(),
+                            children: changes
+                                .map((c) => _ChangeHistoryTile(change: c))
+                                .toList(),
                           );
                         },
                       ),
@@ -538,7 +586,8 @@ class _ChangeHistoryTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('From: ', style: TextStyle(fontSize: 11, color: textSecondary)),
+              Text('From: ',
+                  style: TextStyle(fontSize: 11, color: textSecondary)),
               Expanded(
                 child: Text(
                   change.oldValue ?? '(not set)',
@@ -555,7 +604,8 @@ class _ChangeHistoryTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('To: ', style: TextStyle(fontSize: 11, color: textSecondary)),
+              Text('To: ',
+                  style: TextStyle(fontSize: 11, color: textSecondary)),
               Expanded(
                 child: Text(
                   change.newValue ?? '(cleared)',

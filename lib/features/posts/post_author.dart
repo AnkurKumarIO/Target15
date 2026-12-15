@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:flutter/material.dart';
 
 class PostAuthor extends StatelessWidget {
@@ -6,8 +7,10 @@ class PostAuthor extends StatelessWidget {
       required this.name,
       required this.role,
       this.scope,
+      this.showAvatar = false,
       this.createdAt});
 
+  final bool showAvatar;
   final String? name;
   final String? role;
   final String? scope;
@@ -17,20 +20,9 @@ class PostAuthor extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final color = switch (role) {
-      'CR' || 'ACR' => dark ? Colors.blue.shade200 : Colors.blue.shade900,
-      'DR' ||
-      'ADR' ||
-      'Council Member' =>
-        dark ? Colors.purple.shade200 : Colors.purple.shade800,
-      'Club Head' ||
-      'Core Member' ||
-      'Club Member' =>
-        dark ? Colors.teal.shade200 : Colors.teal.shade800,
-      'Admin' => dark ? Colors.amber.shade200 : Colors.brown.shade700,
-      'Student' => theme.colorScheme.onSurfaceVariant,
-      _ => theme.colorScheme.primary,
-    };
+    final color = role == 'Student' || role == null
+        ? theme.colorScheme.onSurfaceVariant
+        : CampusAccent.forRole(role).ink(theme.brightness);
     final date = createdAt?.toLocal();
     final local = MaterialLocalizations.of(context);
     final details = [
@@ -40,7 +32,8 @@ class PostAuthor extends StatelessWidget {
         local.formatTimeOfDay(TimeOfDay.fromDateTime(date),
             alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context)),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final attribution =
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(
           spacing: 8,
           runSpacing: 4,
@@ -69,6 +62,24 @@ class PostAuthor extends StatelessWidget {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ],
+    ]);
+    if (!showAvatar || name?.trim().isNotEmpty != true) return attribution;
+    final initials = name!
+        .trim()
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+    return Row(children: [
+      CircleAvatar(
+          radius: 19,
+          backgroundColor: color.withValues(alpha: .12),
+          child: Text(initials,
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w800, color: color))),
+      const SizedBox(width: 10),
+      Expanded(child: attribution)
     ]);
   }
 }

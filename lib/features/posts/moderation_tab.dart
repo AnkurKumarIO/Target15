@@ -1,3 +1,4 @@
+import '../../core/constants/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/supabase/supabase_client.dart';
@@ -90,8 +91,8 @@ class _ModerationTabState extends ConsumerState<ModerationTab> {
                         _offset = 0;
                       }),
                     )
-                  : Text('Campus posts',
-                      style: Theme.of(context).textTheme.titleMedium)),
+                  : const Text('Campus posts',
+                      style: AppTextStyles.titleLarge)),
           IconButton(
               tooltip: 'Refresh posts',
               icon: const Icon(Icons.refresh),
@@ -108,7 +109,8 @@ class _ModerationTabState extends ConsumerState<ModerationTab> {
             : ListView.separated(
                 key: ValueKey((source, _offset)),
                 itemCount: rows.length.clamp(0, _pageSize),
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final row = rows[index];
                   final body = (row['body'] ?? row['description']) as String;
@@ -118,47 +120,58 @@ class _ModerationTabState extends ConsumerState<ModerationTab> {
                       DateTime.parse(row['created_at'] as String).toLocal();
                   final locale = MaterialLocalizations.of(context);
                   final details = [
-                    row['author_name'] ?? row['profiles']?['full_name'] ?? row['user_name'],
-                    if (source == PostSource.lostFound) 'Student' else row['author_role'],
+                    row['author_name'] ??
+                        row['profiles']?['full_name'] ??
+                        row['user_name'],
+                    if (source == PostSource.lostFound)
+                      'Student'
+                    else
+                      row['author_role'],
                     row['group_type'] ?? row['kind'] ?? row['type'],
                     row['status'],
                     locale.formatShortDate(date),
                     locale.formatTimeOfDay(TimeOfDay.fromDateTime(date)),
                   ].whereType<String>().join(' · ');
-                  return ListTile(
-                    title: Text(title.isEmpty ? body : title,
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(details),
-                    trailing: IconButton(
-                      tooltip: recall ? 'Recall announcement' : 'Delete post',
-                      icon: Icon(recall ? Icons.undo : Icons.delete_outline,
-                          color: Theme.of(context).colorScheme.error),
-                      onPressed: () async {
-                        final deleted = await confirmPostDeletion(
-                            context,
-                            source,
-                            row['id'] as String,
-                            title.isEmpty ? body : '$title\n$body');
-                        if (!mounted || !deleted) return;
-                        ref.invalidate(provider);
-                        if (rows.length == 1 && _offset > 0) {
-                          setState(() => _offset -= _pageSize);
-                        }
-                      },
-                    ),
-                    onTap: () => showDialog<void>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                              scrollable: true,
-                              title: Text(title.isEmpty ? details : title),
-                              content: Text(body),
-                              actions: [
-                                TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Close'))
-                              ],
-                            )),
-                  );
+                  return Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        titleTextStyle: AppTextStyles.titleSmall.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface),
+                        title: Text(title.isEmpty ? body : title,
+                            maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(details),
+                        trailing: IconButton(
+                          tooltip:
+                              recall ? 'Recall announcement' : 'Delete post',
+                          icon: Icon(recall ? Icons.undo : Icons.delete_outline,
+                              color: Theme.of(context).colorScheme.error),
+                          onPressed: () async {
+                            final deleted = await confirmPostDeletion(
+                                context,
+                                source,
+                                row['id'] as String,
+                                title.isEmpty ? body : '$title\n$body');
+                            if (!mounted || !deleted) return;
+                            ref.invalidate(provider);
+                            if (rows.length == 1 && _offset > 0) {
+                              setState(() => _offset -= _pageSize);
+                            }
+                          },
+                        ),
+                        onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                                  scrollable: true,
+                                  title: Text(title.isEmpty ? details : title),
+                                  content: Text(body),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: const Text('Close'))
+                                  ],
+                                )),
+                      ));
                 },
               ),
       )),

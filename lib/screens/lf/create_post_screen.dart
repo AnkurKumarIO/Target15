@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -140,6 +141,15 @@ class _CreateLostFoundPostScreenState
           child: ListView(
             padding: const EdgeInsets.all(18),
             children: [
+              CampusHeader(
+                  icon: _type == PostType.lost
+                      ? Icons.search
+                      : Icons.inventory_2_outlined,
+                  title: 'Lost & Found',
+                  subtitle: _type == PostType.lost
+                      ? 'Describe the item and where you last saw it.'
+                      : 'Describe the item and where you found it.'),
+              const SizedBox(height: 16),
               SegmentedButton<PostType>(
                 segments: const [
                   ButtonSegment(

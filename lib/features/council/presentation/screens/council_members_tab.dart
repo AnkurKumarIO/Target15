@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -34,38 +35,11 @@ class CouncilMembersTab extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ── Header info card ──────────────────────────────────
-                      Container(
-                        padding: AppSpacing.paddingMd,
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.06),
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
-                          border: Border.all(
-                            color: colorScheme.primary.withValues(alpha: 0.15),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color: colorScheme.primary,
-                            ),
-                            AppSpacing.gapW12,
-                            Expanded(
-                              child: Text(
-                                'SC members can approve/reject campus feed posts and assign DRs. '
-                                'They sign in with their regular student account — no separate login needed.',
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.adaptiveTextPrimary(
-                                      brightness),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const CampusHeader(
+                          icon: Icons.groups_outlined,
+                          title: 'Student Council',
+                          subtitle:
+                              'Members can review campus posts and assign DRs using their student accounts.'),
                       const SizedBox(height: 16),
 
                       // ── Count + Add button row ────────────────────────────
@@ -96,8 +70,8 @@ class CouncilMembersTab extends ConsumerWidget {
                           ),
                           FilledButton.icon(
                             onPressed: () => _addMember(context, ref, members),
-                            icon: const Icon(Icons.person_add_outlined,
-                                size: 16),
+                            icon:
+                                const Icon(Icons.person_add_outlined, size: 16),
                             label: const Text('Add Member'),
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
@@ -129,14 +103,12 @@ class CouncilMembersTab extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                   sliver: SliverList.separated(
                     itemCount: members.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 10),
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, i) => _MemberCard(
                       member: members[i],
                       borderColor: borderColor,
                       brightness: brightness,
-                      onRemove: () =>
-                          _removeMember(context, ref, members[i]),
+                      onRemove: () => _removeMember(context, ref, members[i]),
                       onEditPortfolio: () =>
                           _editPortfolio(context, ref, members[i]),
                     ),
@@ -181,8 +153,8 @@ class CouncilMembersTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-                '${profile.fullName ?? 'User'} added to Student Council.'),
+            content:
+                Text('${profile.fullName ?? 'User'} added to Student Council.'),
             backgroundColor: AppColors.success,
           ),
         );
@@ -253,9 +225,7 @@ class CouncilMembersTab extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref
-          .read(councilRepositoryProvider)
-          .removeScMember(member.rowId);
+      await ref.read(councilRepositoryProvider).removeScMember(member.rowId);
       ref.invalidate(scMembersProvider);
       ref.invalidate(overviewStatsProvider);
       if (context.mounted) {
@@ -285,7 +255,7 @@ class CouncilMembersTab extends ConsumerWidget {
     WidgetRef ref,
     ScMemberAssignment member,
   ) async {
-    final ctrl    = TextEditingController(text: member.portfolio ?? '');
+    final ctrl = TextEditingController(text: member.portfolio ?? '');
     final formKey = GlobalKey<FormState>();
 
     final result = await showDialog<String>(
@@ -323,8 +293,7 @@ class CouncilMembersTab extends ConsumerWidget {
                     labelText: 'Portfolio',
                     hintText: 'e.g. President, Secretary, Joint Secretary…',
                     border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusSm),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                   ),
                 ),
@@ -342,13 +311,10 @@ class CouncilMembersTab extends ConsumerWidget {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    Theme.of(dialogCtx).colorScheme.primary,
-                foregroundColor:
-                    Theme.of(dialogCtx).colorScheme.onPrimary,
+                backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
+                foregroundColor: Theme.of(dialogCtx).colorScheme.onPrimary,
               ),
-              onPressed: () =>
-                  Navigator.pop(dialogCtx, ctrl.text.trim()),
+              onPressed: () => Navigator.pop(dialogCtx, ctrl.text.trim()),
               child: const Text('Save'),
             ),
           ],
@@ -409,9 +375,8 @@ class _MemberCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final initial = member.fullName.isNotEmpty
-        ? member.fullName[0].toUpperCase()
-        : 'S';
+    final initial =
+        member.fullName.isNotEmpty ? member.fullName[0].toUpperCase() : 'S';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -463,8 +428,7 @@ class _MemberCard extends StatelessWidget {
                         color: colorScheme.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color:
-                              colorScheme.primary.withValues(alpha: 0.25),
+                          color: colorScheme.primary.withValues(alpha: 0.25),
                         ),
                       ),
                       child: Text(
@@ -488,11 +452,12 @@ class _MemberCard extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: textSecondary),
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (member.portfolio != null && member.portfolio!.isNotEmpty) ...[
+                if (member.portfolio != null &&
+                    member.portfolio!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: colorScheme.secondary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
@@ -517,8 +482,7 @@ class _MemberCard extends StatelessWidget {
           // Edit portfolio button
           IconButton(
             icon: Icon(Icons.edit_outlined,
-                size: 16,
-                color: AppColors.adaptiveTextSecondary(brightness)),
+                size: 16, color: AppColors.adaptiveTextSecondary(brightness)),
             tooltip: 'Set portfolio',
             visualDensity: VisualDensity.compact,
             onPressed: onEditPortfolio,

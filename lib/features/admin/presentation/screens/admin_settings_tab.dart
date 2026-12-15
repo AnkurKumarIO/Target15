@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -12,37 +13,38 @@ class AdminSettingsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final releasesAsync = ref.watch(adminReleasesProvider);
-    final theme         = Theme.of(context);
-    final colorScheme   = theme.colorScheme;
-    final brightness    = theme.brightness;
-    final borderColor   = AppColors.adaptiveBorder(brightness);
-    final textPrimary   = AppColors.adaptiveTextPrimary(brightness);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
         // ── Platform section ────────────────────────────────────────────
-        const _SectionHeader('Platform'),
+        const SectionTitle('Platform'),
         const SizedBox(height: 10),
         _InfoCard(
           brightness: brightness,
           borderColor: borderColor,
           children: [
             _SettingRow(
-              icon:    Icons.email_outlined,
-              label:   'Allowed Email Domain',
-              value:   'students.vnit.ac.in  •  vnit.ac.in',
+              icon: Icons.email_outlined,
+              label: 'Allowed Email Domain',
+              value: 'students.vnit.ac.in  •  vnit.ac.in',
               brightness: brightness,
-              hint:    'Controlled via ALLOWED_EMAIL_DOMAIN env variable',
+              hint: 'Controlled via ALLOWED_EMAIL_DOMAIN env variable',
             ),
             Divider(height: 20, color: borderColor),
             _SettingRow(
-              icon:    Icons.shield_outlined,
-              label:   'Role Account Domain',
-              value:   'roles.collegebuddy.vnit',
+              icon: Icons.shield_outlined,
+              label: 'Role Account Domain',
+              value: 'roles.collegebuddy.vnit',
               brightness: brightness,
-              hint:    'Synthetic domain for admin/role accounts — not a real email provider',
+              hint:
+                  'Synthetic domain for admin/role accounts — not a real email provider',
             ),
           ],
         ),
@@ -51,14 +53,13 @@ class AdminSettingsTab extends ConsumerWidget {
         // ── App Releases section ────────────────────────────────────────
         Row(
           children: [
-            const Expanded(child: _SectionHeader('App Releases (Android)')),
+            const Expanded(child: SectionTitle('App Releases (Android)')),
             TextButton.icon(
               onPressed: () => _showPublishDialog(context, ref),
               icon: Icon(Icons.upload_outlined,
                   size: 16, color: colorScheme.primary),
               label: Text('Publish',
-                  style: TextStyle(
-                      fontSize: 12, color: colorScheme.primary)),
+                  style: TextStyle(fontSize: 12, color: colorScheme.primary)),
             ),
           ],
         ),
@@ -66,28 +67,26 @@ class AdminSettingsTab extends ConsumerWidget {
 
         releasesAsync.when(
           loading: () => const SizedBox(height: 80, child: LoadingView()),
-          error:   (e, _) => ErrorView(message: e.toString()),
-          data:    (releases) {
+          error: (e, _) => ErrorView(message: e.toString()),
+          data: (releases) {
             if (releases.isEmpty) {
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: colorScheme.surface,
-                  borderRadius:
-                      BorderRadius.circular(AppSpacing.radiusMd),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                   border: Border.all(color: borderColor),
                 ),
                 child: Text(
                   'No releases published yet.',
-                  style:
-                      TextStyle(fontSize: 13, color: textSecondary),
+                  style: TextStyle(fontSize: 13, color: textSecondary),
                 ),
               );
             }
 
             return Column(
               children: releases.asMap().entries.map((entry) {
-                final i       = entry.key;
+                final i = entry.key;
                 final release = entry.value;
                 final isLatest = i == 0;
 
@@ -96,8 +95,7 @@ class AdminSettingsTab extends ConsumerWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: colorScheme.surface,
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusMd),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                     border: Border.all(
                       color: isLatest
                           ? AppColors.adaptiveSuccess(brightness)
@@ -111,8 +109,7 @@ class AdminSettingsTab extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
@@ -128,8 +125,7 @@ class AdminSettingsTab extends ConsumerWidget {
                                 Text(
                                   'build ${release.versionCode}',
                                   style: TextStyle(
-                                      fontSize: 11,
-                                      color: textSecondary),
+                                      fontSize: 11, color: textSecondary),
                                 ),
                                 if (isLatest) ...[
                                   const SizedBox(width: 8),
@@ -137,11 +133,10 @@ class AdminSettingsTab extends ConsumerWidget {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: AppColors.adaptiveSuccess(
-                                              brightness)
-                                          .withValues(alpha: 0.15),
-                                      borderRadius:
-                                          BorderRadius.circular(4),
+                                      color:
+                                          AppColors.adaptiveSuccess(brightness)
+                                              .withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       'LATEST',
@@ -161,15 +156,14 @@ class AdminSettingsTab extends ConsumerWidget {
                               Text(
                                 release.releaseNotes,
                                 style: TextStyle(
-                                    fontSize: 12,
-                                    color: textSecondary),
+                                    fontSize: 12, color: textSecondary),
                               ),
                             ],
                             const SizedBox(height: 4),
                             Text(
                               _formatDate(release.createdAt),
-                              style: TextStyle(
-                                  fontSize: 11, color: textSecondary),
+                              style:
+                                  TextStyle(fontSize: 11, color: textSecondary),
                             ),
                           ],
                         ),
@@ -179,8 +173,7 @@ class AdminSettingsTab extends ConsumerWidget {
                             size: 18, color: AppColors.danger),
                         tooltip: 'Delete release',
                         visualDensity: VisualDensity.compact,
-                        onPressed: () =>
-                            _confirmDelete(context, ref, release),
+                        onPressed: () => _confirmDelete(context, ref, release),
                       ),
                     ],
                   ),
@@ -192,15 +185,14 @@ class AdminSettingsTab extends ConsumerWidget {
         const SizedBox(height: 24),
 
         // ── Danger zone ─────────────────────────────────────────────────
-        const _SectionHeader('Danger Zone'),
+        const SectionTitle('Danger Zone'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(
-                color: AppColors.danger.withValues(alpha: 0.3)),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,8 +207,8 @@ class AdminSettingsTab extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.danger,
                   side: const BorderSide(color: AppColors.danger),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 ),
                 icon: const Icon(Icons.warning_amber_rounded, size: 16),
                 label: const Text(
@@ -232,8 +224,18 @@ class AdminSettingsTab extends ConsumerWidget {
 
   String _formatDate(DateTime dt) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ];
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
@@ -241,11 +243,11 @@ class AdminSettingsTab extends ConsumerWidget {
   // ── Publish release dialog ────────────────────────────────────────────────
 
   void _showPublishDialog(BuildContext context, WidgetRef ref) {
-    final versionNameCtrl  = TextEditingController();
-    final versionCodeCtrl  = TextEditingController();
-    final apkUrlCtrl       = TextEditingController();
+    final versionNameCtrl = TextEditingController();
+    final versionCodeCtrl = TextEditingController();
+    final apkUrlCtrl = TextEditingController();
     final releaseNotesCtrl = TextEditingController();
-    final formKey          = GlobalKey<FormState>();
+    final formKey = GlobalKey<FormState>();
 
     showDialog<void>(
       context: context,
@@ -253,7 +255,7 @@ class AdminSettingsTab extends ConsumerWidget {
         final brightness = Theme.of(dialogCtx).brightness;
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           ),
           title: Text(
             'Publish New Release',
@@ -269,19 +271,18 @@ class AdminSettingsTab extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _DialogField(
-                    ctrl:  versionNameCtrl,
+                    ctrl: versionNameCtrl,
                     label: 'Version Name *',
-                    hint:  'e.g. 1.2.0',
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Required'
-                        : null,
+                    hint: 'e.g. 1.2.0',
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Required' : null,
                   ),
                   const SizedBox(height: 10),
                   _DialogField(
-                    ctrl:        versionCodeCtrl,
-                    label:       'Version Code *',
-                    hint:        'e.g. 12',
-                    inputType:   TextInputType.number,
+                    ctrl: versionCodeCtrl,
+                    label: 'Version Code *',
+                    hint: 'e.g. 12',
+                    inputType: TextInputType.number,
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) {
                         return 'Required';
@@ -294,18 +295,17 @@ class AdminSettingsTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 10),
                   _DialogField(
-                    ctrl:  apkUrlCtrl,
+                    ctrl: apkUrlCtrl,
                     label: 'APK URL *',
-                    hint:  'https://…/college_buddy.apk',
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Required'
-                        : null,
+                    hint: 'https://…/college_buddy.apk',
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Required' : null,
                   ),
                   const SizedBox(height: 10),
                   _DialogField(
-                    ctrl:     releaseNotesCtrl,
-                    label:    'Release Notes',
-                    hint:     'What changed in this version?',
+                    ctrl: releaseNotesCtrl,
+                    label: 'Release Notes',
+                    hint: 'What changed in this version?',
                     maxLines: 3,
                   ),
                 ],
@@ -317,26 +317,21 @@ class AdminSettingsTab extends ConsumerWidget {
               onPressed: () => Navigator.pop(dialogCtx),
               child: Text('Cancel',
                   style: TextStyle(
-                      color:
-                          AppColors.adaptiveTextSecondary(brightness))),
+                      color: AppColors.adaptiveTextSecondary(brightness))),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    Theme.of(dialogCtx).colorScheme.primary,
-                foregroundColor:
-                    Theme.of(dialogCtx).colorScheme.onPrimary,
+                backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
+                foregroundColor: Theme.of(dialogCtx).colorScheme.onPrimary,
               ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
                 Navigator.pop(dialogCtx);
                 try {
-                  await ref
-                      .read(adminRepositoryProvider)
-                      .publishRelease(
-                        versionName:  versionNameCtrl.text.trim(),
-                        versionCode:  int.parse(versionCodeCtrl.text.trim()),
-                        apkUrl:       apkUrlCtrl.text.trim(),
+                  await ref.read(adminRepositoryProvider).publishRelease(
+                        versionName: versionNameCtrl.text.trim(),
+                        versionCode: int.parse(versionCodeCtrl.text.trim()),
+                        apkUrl: apkUrlCtrl.text.trim(),
                         releaseNotes: releaseNotesCtrl.text.trim(),
                       );
                   ref.invalidate(adminReleasesProvider);
@@ -377,8 +372,8 @@ class AdminSettingsTab extends ConsumerWidget {
         final brightness = Theme.of(ctx).brightness;
         return AlertDialog(
           title: Text('Delete v${release.versionName}?',
-              style: TextStyle(
-                  color: AppColors.adaptiveTextPrimary(brightness))),
+              style:
+                  TextStyle(color: AppColors.adaptiveTextPrimary(brightness))),
           content: Text(
             'Students still on this version will not receive a push — '
             'they will only be notified when you publish the next release.',
@@ -416,8 +411,7 @@ class AdminSettingsTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Failed: $e'),
-              backgroundColor: AppColors.danger),
+              content: Text('Failed: $e'), backgroundColor: AppColors.danger),
         );
       }
     }
@@ -458,25 +452,6 @@ class AdminSettingsTab extends ConsumerWidget {
 
 // ── Shared small widgets ──────────────────────────────────────────────────────
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title);
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Text(
-      title.toUpperCase(),
-      style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.1,
-        color: AppColors.adaptiveTextSecondary(brightness),
-      ),
-    );
-  }
-}
-
 class _InfoCard extends StatelessWidget {
   const _InfoCard({
     required this.brightness,
@@ -484,9 +459,9 @@ class _InfoCard extends StatelessWidget {
     required this.children,
   });
 
-  final Brightness    brightness;
-  final Color         borderColor;
-  final List<Widget>  children;
+  final Brightness brightness;
+  final Color borderColor;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
@@ -494,7 +469,7 @@ class _InfoCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -514,17 +489,17 @@ class _SettingRow extends StatelessWidget {
     this.hint,
   });
 
-  final IconData   icon;
-  final String     label;
-  final String     value;
+  final IconData icon;
+  final String label;
+  final String value;
   final Brightness brightness;
-  final String?    hint;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
-    final textPrimary   = AppColors.adaptiveTextPrimary(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final colorScheme   = Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -549,8 +524,7 @@ class _SettingRow extends StatelessWidget {
               if (hint != null) ...[
                 const SizedBox(height: 2),
                 Text(hint!,
-                    style: TextStyle(
-                        fontSize: 11, color: textSecondary)),
+                    style: TextStyle(fontSize: 11, color: textSecondary)),
               ],
             ],
           ),
@@ -565,27 +539,27 @@ class _DialogField extends StatelessWidget {
     required this.ctrl,
     required this.label,
     required this.hint,
-    this.maxLines  = 1,
+    this.maxLines = 1,
     this.inputType = TextInputType.text,
     this.validator,
   });
 
   final TextEditingController ctrl;
-  final String                label;
-  final String                hint;
-  final int                   maxLines;
-  final TextInputType         inputType;
+  final String label;
+  final String hint;
+  final int maxLines;
+  final TextInputType inputType;
   final String? Function(String?)? validator;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
-      controller:  ctrl,
-      maxLines:    maxLines,
+      controller: ctrl,
+      maxLines: maxLines,
       keyboardType: inputType,
       decoration: InputDecoration(
         labelText: label,
-        hintText:  hint,
+        hintText: hint,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),

@@ -22,7 +22,7 @@ class CouncilApprovalsScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text('Council Approvals', style: AppTextStyles.titleMedium),
+        title: const Text('Council Approvals'),
       ),
       body: const CouncilApprovalsBody(),
     );
@@ -41,7 +41,8 @@ class CouncilApprovalsBody extends ConsumerStatefulWidget {
 class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
   PostKind? _filterKind;
 
-  Future<void> _approve(BuildContext context, WidgetRef ref, String postId) async {
+  Future<void> _approve(
+      BuildContext context, WidgetRef ref, String postId) async {
     try {
       final repo = ref.read(campusFeedRepositoryProvider);
       final supabase = ref.read(supabaseClientProvider);
@@ -53,13 +54,17 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Post approved and published to campus feed!'), backgroundColor: AppColors.success),
+          const SnackBar(
+              content: Text('Post approved and published to campus feed!'),
+              backgroundColor: AppColors.success),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to approve post: $e'), backgroundColor: AppColors.danger),
+          SnackBar(
+              content: Text('Failed to approve post: $e'),
+              backgroundColor: AppColors.danger),
         );
       }
     }
@@ -75,7 +80,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
         final dialogTheme = Theme.of(dialogCtx);
         final brightness = dialogTheme.brightness;
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
           title: Text(
             'Reject Post Submission',
             style: TextStyle(color: AppColors.adaptiveTextPrimary(brightness)),
@@ -97,10 +103,13 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
                 AppTextField(
                   controller: reasonCtrl,
                   label: 'Rejection Reason *',
-                  hint: 'e.g. Please specify the faculty advisor name or correct venue...',
+                  hint:
+                      'e.g. Please specify the faculty advisor name or correct venue...',
                   maxLines: 3,
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Reason is required';
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Reason is required';
+                    }
                     return null;
                   },
                 ),
@@ -112,7 +121,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
               onPressed: () => Navigator.pop(dialogCtx),
               child: Text(
                 'Cancel',
-                style: TextStyle(color: AppColors.adaptiveTextSecondary(brightness)),
+                style: TextStyle(
+                    color: AppColors.adaptiveTextSecondary(brightness)),
               ),
             ),
             ElevatedButton(
@@ -128,7 +138,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
                 try {
                   final repo = ref.read(campusFeedRepositoryProvider);
                   final supabase = ref.read(supabaseClientProvider);
-                  final userId = supabase.auth.currentUser?.id ?? 'council-head-001';
+                  final userId =
+                      supabase.auth.currentUser?.id ?? 'council-head-001';
 
                   await repo.rejectPost(postId, reason, userId);
                   ref.invalidate(pendingApprovalsProvider);
@@ -136,13 +147,17 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
 
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Post rejected with feedback.'), backgroundColor: AppColors.warning),
+                      const SnackBar(
+                          content: Text('Post rejected with feedback.'),
+                          backgroundColor: AppColors.warning),
                     );
                   }
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to reject post: $e'), backgroundColor: AppColors.danger),
+                      SnackBar(
+                          content: Text('Failed to reject post: $e'),
+                          backgroundColor: AppColors.danger),
                     );
                   }
                 }
@@ -157,10 +172,10 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
 
   @override
   Widget build(BuildContext context) {
-    final pendingAsync  = ref.watch(pendingApprovalsProvider);
-    final theme        = Theme.of(context);
-    final colorScheme  = theme.colorScheme;
-    final brightness   = theme.brightness;
+    final pendingAsync = ref.watch(pendingApprovalsProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return Column(
@@ -215,8 +230,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
         Expanded(
           child: pendingAsync.when(
             loading: () => const LoadingView(),
-            error:   (e, _) => ErrorView(message: e.toString()),
-            data:    (allPosts) {
+            error: (e, _) => ErrorView(message: e.toString()),
+            data: (allPosts) {
               final posts = _filterKind == null
                   ? allPosts
                   : allPosts.where((p) => p.kind == _filterKind).toList();
@@ -282,8 +297,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
                                   ),
                                   icon: const Icon(Icons.close, size: 16),
                                   label: const Text('Reject'),
-                                  onPressed: () => _showRejectDialog(
-                                      context, ref, post.id),
+                                  onPressed: () =>
+                                      _showRejectDialog(context, ref, post.id),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -332,11 +347,11 @@ class _FilterChip extends StatelessWidget {
     required this.colorScheme,
   });
 
-  final String       label;
-  final bool         selected;
+  final String label;
+  final bool selected;
   final VoidCallback onTap;
-  final Brightness   brightness;
-  final ColorScheme  colorScheme;
+  final Brightness brightness;
+  final ColorScheme colorScheme;
 
   @override
   Widget build(BuildContext context) {
@@ -346,11 +361,17 @@ class _FilterChip extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? colorScheme.primary : colorScheme.surface,
+          color: selected
+              ? (brightness == Brightness.dark
+                  ? AppColors.gold
+                  : colorScheme.primary)
+              : colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected
-                ? colorScheme.primary
+                ? (brightness == Brightness.dark
+                    ? AppColors.gold
+                    : colorScheme.primary)
                 : AppColors.adaptiveBorder(brightness),
           ),
         ),

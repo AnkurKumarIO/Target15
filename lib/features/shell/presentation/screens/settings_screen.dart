@@ -1,3 +1,5 @@
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,12 +10,16 @@ import '../../../auth/presentation/widgets/sign_out_action.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../../notifications/presentation/push_coordinator.dart';
 
+final _installedVersionProvider = FutureProvider<String>(
+    (ref) async => (await PackageInfo.fromPlatform()).version);
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final version = ref.watch(_installedVersionProvider).valueOrNull;
     final rolesAsync = ref.watch(effectiveUserRolesProvider);
 
     return Scaffold(
@@ -25,7 +31,14 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const ReviewPushTile(),
           // Section: Appearance
-          const Text('Appearance', style: AppTextStyles.titleMedium),
+          CampusHeader(
+              icon: Icons.contrast_rounded,
+              title: 'Appearance',
+              subtitle: switch (themeMode) {
+                ThemeMode.light => 'Light theme',
+                ThemeMode.dark => 'Dark theme',
+                ThemeMode.system => 'Following your device settings'
+              }),
           AppSpacing.gapH8,
           Card(
             child: Column(
@@ -35,7 +48,10 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('System Default'),
                   subtitle: const Text('Follow system theme settings'),
                   trailing: themeMode == ThemeMode.system
-                      ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+                      ? Icon(Icons.check_circle_rounded,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.gold
+                              : AppColors.bronze)
                       : null,
                   onTap: () => ref
                       .read(themeModeProvider.notifier)
@@ -46,7 +62,10 @@ class SettingsScreen extends ConsumerWidget {
                   leading: const Icon(Icons.light_mode_outlined),
                   title: const Text('Light Theme'),
                   trailing: themeMode == ThemeMode.light
-                      ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+                      ? Icon(Icons.check_circle_rounded,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.gold
+                              : AppColors.bronze)
                       : null,
                   onTap: () => ref
                       .read(themeModeProvider.notifier)
@@ -57,7 +76,10 @@ class SettingsScreen extends ConsumerWidget {
                   leading: const Icon(Icons.dark_mode_outlined),
                   title: const Text('Dark Theme'),
                   trailing: themeMode == ThemeMode.dark
-                      ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+                      ? Icon(Icons.check_circle_rounded,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.gold
+                              : AppColors.bronze)
                       : null,
                   onTap: () => ref
                       .read(themeModeProvider.notifier)
@@ -69,7 +91,7 @@ class SettingsScreen extends ConsumerWidget {
           AppSpacing.gapH24,
 
           // Section: Account & Permissions
-          const Text('Account & Roles', style: AppTextStyles.titleMedium),
+          const SectionTitle('Account & Roles'),
           AppSpacing.gapH8,
           Card(
             child: Padding(
@@ -81,7 +103,8 @@ class SettingsScreen extends ConsumerWidget {
                     data: (rolesState) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Your Active Roles:', style: AppTextStyles.labelMedium),
+                        const Text('Your Active Roles:',
+                            style: AppTextStyles.labelMedium),
                         AppSpacing.gapH8,
                         Text(
                           rolesState.roleNames.join(' • '),
@@ -129,8 +152,8 @@ class SettingsScreen extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      subtitle: const Text(
-                          'Users, structure, settings, releases'),
+                      subtitle:
+                          const Text('Users, structure, settings, releases'),
                       trailing: const Icon(Icons.chevron_right,
                           color: AppColors.danger),
                       onTap: () => context.go(AppRoutes.adminDashboard),
@@ -159,7 +182,8 @@ class SettingsScreen extends ConsumerWidget {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                       title: const Text('DR Dashboard'),
-                      subtitle: const Text('Appoint CRs, ACRs, TnP, Sports & post dept notices'),
+                      subtitle: const Text(
+                          'Appoint CRs, ACRs, TnP, Sports & post dept notices'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.go(AppRoutes.drDashboard),
                     ),
@@ -173,7 +197,8 @@ class SettingsScreen extends ConsumerWidget {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                       title: const Text('CR Dashboard'),
-                      subtitle: const Text('Class notices, schedules & student roster'),
+                      subtitle: const Text(
+                          'Class notices, schedules & student roster'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.go(AppRoutes.crDashboard),
                     ),
@@ -185,7 +210,7 @@ class SettingsScreen extends ConsumerWidget {
           AppSpacing.gapH24,
 
           // Section: About
-          const Text('About', style: AppTextStyles.titleMedium),
+          const SectionTitle('About'),
           AppSpacing.gapH8,
           Card(
             child: Padding(
@@ -193,15 +218,20 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'College Buddy v1.0.0 (Phase 1)',
+                  Text(
+                    version == null || version.isEmpty
+                        ? 'College Buddy'
+                        : 'College Buddy v$version',
                     style: AppTextStyles.titleSmall,
                   ),
                   AppSpacing.gapH4,
                   Text(
-                    'Built with ❤️ by ACM VNIT in collaboration with Student Council VNIT.',
+                    'Developed by ACM VNIT in collaboration with Student Council VNIT.',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.7),
                     ),
                   ),
                 ],

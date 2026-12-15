@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,9 +135,8 @@ class _DeptStudentStatisticsScreenState
               onRetry: () => ref.invalidate(drDeptStudentsStatsProvider),
             ),
             data: (stats) {
-              final visibleYears = _selectedYear != null
-                  ? [_selectedYear!]
-                  : DrRosterData.years;
+              final visibleYears =
+                  _selectedYear != null ? [_selectedYear!] : DrRosterData.years;
 
               final sectionsWidgets = <Widget>[];
               for (final yr in visibleYears) {
@@ -278,67 +278,13 @@ class _TotalStudentsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final infoColor = AppColors.adaptiveInfo(brightness);
-
-    return Container(
-      padding: AppSpacing.paddingMd,
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveCard(brightness),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: AppSpacing.paddingSm,
-            decoration: BoxDecoration(
-              color: infoColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            ),
-            child: Icon(Icons.groups_rounded, color: infoColor, size: 26),
-          ),
-          AppSpacing.gapW12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total Students in $deptCode',
-                  style: AppTextStyles.titleSmall.copyWith(
-                    color: AppColors.adaptiveTextPrimary(brightness),
-                  ),
-                ),
-                AppSpacing.gapH4,
-                Text(
-                  deptName,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: infoColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-            ),
-            child: Text(
-              '$totalCount',
-              style: AppTextStyles.titleLarge.copyWith(
-                color: infoColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return CampusHeader(
+        icon: Icons.groups_outlined,
+        title: 'Total Students in $deptCode',
+        subtitle: deptName,
+        action: Text('$totalCount',
+            style: AppTextStyles.displayMedium.copyWith(
+                color: AppColors.accentInk(Theme.of(context).brightness))));
   }
 }
 
@@ -517,10 +463,9 @@ class _DeptStudentRowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final infoColor = AppColors.adaptiveInfo(brightness);
-    final rollLabel =
-        (student.rollNo != null && student.rollNo!.isNotEmpty)
-            ? student.rollNo!
-            : 'No Roll No';
+    final rollLabel = (student.rollNo != null && student.rollNo!.isNotEmpty)
+        ? student.rollNo!
+        : 'No Roll No';
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -582,7 +527,8 @@ class _DeptStudentRowTile extends StatelessWidget {
                           child: Text(
                             'Sec ${student.section}',
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.adaptiveTextSecondary(brightness),
+                              color:
+                                  AppColors.adaptiveTextSecondary(brightness),
                             ),
                           ),
                         ),

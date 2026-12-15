@@ -111,10 +111,13 @@ void main() {
               userEmail: onboardedProfile.email,
             ),
           ),
-          effectiveUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
-          rawUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
+          effectiveUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
+          rawUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
           campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
-          pendingApprovalsProvider.overrideWith((ref) => Stream.value(const [])),
+          pendingApprovalsProvider
+              .overrideWith((ref) => Stream.value(const [])),
           unreadNotificationsCountProvider.overrideWith((ref) => 0),
         ],
         child: const MaterialApp(home: ProfileScreen()),
@@ -141,15 +144,19 @@ void main() {
     expect(find.text('Edit Academic Info'), findsNothing);
   });
 
-  testWidgets('SettingsScreen displays View Profile instead of View & Edit Profile',
+  testWidgets(
+      'SettingsScreen displays View Profile instead of View & Edit Profile',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          effectiveUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
-          rawUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
+          effectiveUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
+          rawUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
           campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
-          pendingApprovalsProvider.overrideWith((ref) => Stream.value(const [])),
+          pendingApprovalsProvider
+              .overrideWith((ref) => Stream.value(const [])),
           unreadNotificationsCountProvider.overrideWith((ref) => 0),
         ],
         child: const MaterialApp(home: SettingsScreen()),
@@ -163,7 +170,8 @@ void main() {
 
   testWidgets('OnboardingScreen locks editing and warns user before submission',
       (tester) async {
-    final repo = _FakeProfileRepository(onboardedProfile.copyWith(isOnboarded: false));
+    final repo =
+        _FakeProfileRepository(onboardedProfile.copyWith(isOnboarded: false));
 
     await tester.pumpWidget(
       ProviderScope(
@@ -190,7 +198,8 @@ void main() {
     );
   });
 
-  testWidgets('Onboarded student navigating to /profile/edit is redirected to ProfileScreen',
+  testWidgets(
+      'Onboarded student navigating to /profile/edit is redirected to ProfileScreen',
       (tester) async {
     final mockSupabase = _MockSupabaseClient();
     final mockAuth = _MockGoTrueClient();
@@ -219,8 +228,10 @@ void main() {
             userEmail: onboardedProfile.email,
           ),
         ),
-        effectiveUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
-        rawUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
+        effectiveUserRolesProvider
+            .overrideWith((ref) => const AsyncValue.data(roles)),
+        rawUserRolesProvider
+            .overrideWith((ref) => const AsyncValue.data(roles)),
         campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
         pendingApprovalsProvider.overrideWith((ref) => Stream.value(const [])),
         unreadNotificationsCountProvider.overrideWith((ref) => 0),
@@ -230,7 +241,8 @@ void main() {
 
     // Let CurrentProfileNotifier.loadProfile() settle before initial route check.
     container.read(currentProfileProvider);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     final router = container.read(appRouterProvider);
     router.go(AppRoutes.editProfile);
 
@@ -282,13 +294,16 @@ void main() {
     );
 
     // Select Department
-    await tester.tap(find.text('Select your department'));
+    await tester
+        .ensureVisible(find.byType(DropdownButtonFormField<DepartmentModel>));
+    await tester.tap(find.byType(DropdownButtonFormField<DepartmentModel>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('CSE - Computer Science and Engineering').last);
     await tester.pumpAndSettle();
 
     // Select Year
-    await tester.tap(find.text('Select your year'));
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('2nd Year').last);
     await tester.pumpAndSettle();

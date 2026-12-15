@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +50,8 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
     }
 
     final matchingDeptRoles = rolesState?.deptCouncilRoles
-            .where((r) => !r.isLead && (r.isOtherDeptPost || r.canPostDeptNotices))
+            .where(
+                (r) => !r.isLead && (r.isOtherDeptPost || r.canPostDeptNotices))
             .toList() ??
         const [];
     final primaryRole = matchingDeptRoles.firstOrNull ??
@@ -62,8 +64,7 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
         .map((r) => formatDeptPostLabel(r.post))
         .toSet()
         .join(', ');
-    final roleLabel =
-        postTitles.isNotEmpty ? postTitles : 'Department Council';
+    final roleLabel = postTitles.isNotEmpty ? postTitles : 'Department Council';
 
     final postsAsync = ref.watch(departmentPostsProvider(departmentId));
     ref.watch(hasUnreadAcademicsDeptProvider);
@@ -111,7 +112,7 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
             ],
           ),
           actions: [
-            const StudentViewButton(),
+            StudentViewButton(compact: MediaQuery.sizeOf(context).width < 410),
             IconButton(
               tooltip: 'Notifications',
               icon: Badge(
@@ -187,55 +188,13 @@ class _DeptNoticesBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final accentColor = canPost
-        ? AppColors.adaptivePrimary(brightness)
-        : AppColors.adaptiveTextSecondary(brightness);
-    final deptSuffix = deptCode.isNotEmpty ? ' for $deptCode' : '';
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.xs,
-      ),
-      padding: AppSpacing.paddingMd,
-      decoration: BoxDecoration(
-        color: accentColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: accentColor.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            canPost ? Icons.campaign_outlined : Icons.visibility_outlined,
-            color: accentColor,
-            size: 26,
-          ),
-          AppSpacing.gapW12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  roleLabel,
-                  style: AppTextStyles.titleSmall.copyWith(color: accentColor),
-                ),
-                AppSpacing.gapH4,
-                Text(
-                  canPost
-                      ? 'You can post Department Notices$deptSuffix (visible in Academics -> Department).'
-                      : 'View-only mode · Ask your DR to enable "Dept Notices" posting for your post.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    final deptSuffix = deptCode.isEmpty ? '' : ' for $deptCode';
+    return CampusHeader(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        icon: canPost ? Icons.campaign_outlined : Icons.visibility_outlined,
+        title: roleLabel,
+        subtitle: canPost
+            ? 'You can publish notices$deptSuffix in Academics under Department.'
+            : 'View only · Ask your DR for permission to post department notices.');
   }
 }

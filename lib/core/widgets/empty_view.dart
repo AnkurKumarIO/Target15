@@ -29,21 +29,23 @@ class EmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: AppSpacing.paddingLg,
+              padding: AppSpacing.paddingMd,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                color: AppColors.gold.withValues(alpha: .16),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                size: 48,
-                color: theme.colorScheme.primary,
+                size: 36,
+                color: theme.brightness == Brightness.dark
+                    ? AppColors.gold
+                    : AppColors.bronze,
               ),
             ),
             AppSpacing.gapH16,
             Text(
               title,
-              style: AppTextStyles.titleMedium,
+              style: AppTextStyles.titleLarge,
               textAlign: TextAlign.center,
             ),
             if (subtitle != null) ...[

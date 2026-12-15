@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,7 +47,7 @@ class TnpFeedScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
@@ -60,10 +61,12 @@ class TnpFeedScreen extends ConsumerWidget {
           children: [
             Text(
               'TNP Rep · ${profile?.department?.code ?? ''}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFFE17055),
+                color: brightness == Brightness.dark
+                    ? AppColors.gold
+                    : AppColors.bronze,
                 letterSpacing: 0.5,
               ),
             ),
@@ -74,7 +77,7 @@ class TnpFeedScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          const StudentViewButton(),
+          StudentViewButton(compact: MediaQuery.sizeOf(context).width < 410),
           IconButton(
             tooltip: 'Notifications',
             icon: Badge(
@@ -121,59 +124,14 @@ class TnpFeedScreen extends ConsumerWidget {
         groupType: GroupType.tnp,
         scopeId: departmentId,
         emptyTitle: 'No TNP Notices',
-        emptySubtitle: 'Campus recruitment and placement notices will appear here.',
+        emptySubtitle:
+            'Campus recruitment and placement notices will appear here.',
         emptyIcon: Icons.work_outline,
-        headerWidget: const _TnpBanner(),
-      ),
-    );
-  }
-}
-
-class _TnpBanner extends StatelessWidget {
-  const _TnpBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0x33E17055), Color(0x0DE17055)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: const Color(0x4DE17055)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.work_outline, color: Color(0xFFE17055), size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Training & Placement',
-                  style: TextStyle(
-                    color: Color(0xFFE17055),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                Text(
-                  'Campus drives · PPTs · Placement notices',
-                  style: TextStyle(
-                    color: AppColors.adaptiveTextSecondary(
-                        Theme.of(context).brightness),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        headerWidget: const CampusHeader(
+            margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
+            icon: Icons.work_outline,
+            title: 'Training & Placement',
+            subtitle: 'Campus drives · PPTs · Placement notices'),
       ),
     );
   }

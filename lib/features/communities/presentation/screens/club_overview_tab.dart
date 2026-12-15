@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -38,7 +39,8 @@ class ClubOverviewTab extends ConsumerWidget {
     final selected = club;
     final logo = selected?.logoUrl;
     final primary = colors.primary;
-    final placeholder = Icon(Icons.groups_rounded, color: primary, size: 28);
+    const placeholder =
+        Icon(Icons.groups_rounded, color: AppColors.gold, size: 28);
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(clubsListProvider);
@@ -60,18 +62,12 @@ class ClubOverviewTab extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: AppSpacing.screenPadding,
         children: [
-          Container(
-            decoration: BoxDecoration(
-                color: AppColors.adaptiveCard(theme.brightness),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                border: Border.all(
-                    color: AppColors.adaptiveBorder(theme.brightness))),
-            padding: AppSpacing.paddingMd,
+          CampusBanner(
             child: Row(children: [
               ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    color: primary.withValues(alpha: .1),
+                    color: Colors.white.withValues(alpha: .1),
                     width: 50,
                     height: 50,
                     child: logo == null || logo.isEmpty
@@ -84,16 +80,16 @@ class ClubOverviewTab extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                     Text(selected?.name ?? 'Club overview',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold)),
+                        style: AppTextStyles.titleLarge),
                     Text(isHead ? 'Club Head' : 'Core Member',
                         style: theme.textTheme.labelMedium
-                            ?.copyWith(color: primary)),
+                            ?.copyWith(color: AppColors.gold)),
                   ])),
               if (selected != null)
                 IconButton(
                     tooltip: 'Edit club profile',
-                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    icon: const Icon(Icons.edit_outlined,
+                        color: AppColors.gold, size: 20),
                     onPressed: () => showClubBrandingEditor(context, selected)),
             ]),
           ),
@@ -117,7 +113,7 @@ class ClubOverviewTab extends ConsumerWidget {
             Expanded(
                 child: DashboardMetric(
                     icon: Icons.star_border_rounded,
-                    accentColor: AppColors.adaptiveWarning(theme.brightness),
+                    accentColor: AppColors.accentInk(theme.brightness),
                     value: members
                             ?.where((m) => m.isCoreMember)
                             .length
@@ -131,7 +127,8 @@ class ClubOverviewTab extends ConsumerWidget {
             Expanded(
                 child: DashboardMetric(
                     icon: Icons.person_add_outlined,
-                    accentColor: AppColors.adaptiveSuccess(theme.brightness),
+                    accentColor:
+                        AppColors.adaptiveTextSecondary(theme.brightness),
                     value: stats.valueOrNull?.followers.toString() ?? '—',
                     label: 'Followers',
                     onTap: onAdd)),

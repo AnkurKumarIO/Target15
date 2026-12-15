@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +23,7 @@ class LostFoundFeedScreen extends ConsumerWidget {
     final userId = user?.id ?? 'demo-current-user';
     final email = user?.email;
     final userName = email == null ? 'Campus member' : email.split('@').first;
-    final colors = Theme.of(context).colorScheme;
+
     ref.watch(hasUnreadLostFoundProvider);
     scheduleMarkRoutesRead(
       context,
@@ -75,26 +76,20 @@ class LostFoundFeedScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text('Find what’s missing',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Search posts',
-                                    onPressed: () => showSearch<void>(
-                                      context: context,
-                                      delegate: _PostSearchDelegate(ref),
-                                    ),
-                                    icon: const Icon(Icons.search),
-                                  ),
-                                ],
-                              ),
+                              CampusHeader(
+                                  icon: Icons.manage_search_rounded,
+                                  title: 'Find what’s missing',
+                                  subtitle:
+                                      '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
+                                  action: IconButton(
+                                      tooltip: 'Search posts',
+                                      onPressed: () => showSearch<void>(
+                                          context: context,
+                                          delegate: _PostSearchDelegate(ref)),
+                                      icon: const Icon(Icons.search))),
                               const SizedBox(height: 12),
                               SegmentedButton<PostType?>(
+                                expandedInsets: EdgeInsets.zero,
                                 segments: const [
                                   ButtonSegment(
                                       value: null, label: Text('All')),
@@ -110,14 +105,6 @@ class LostFoundFeedScreen extends ConsumerWidget {
                                     .read(selectedPostTypeProvider.notifier)
                                     .state = selection.first,
                                 showSelectedIcon: false,
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: colors.onSurfaceVariant),
                               ),
                             ],
                           ),

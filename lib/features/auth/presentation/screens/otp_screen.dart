@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -67,58 +68,24 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.mark_email_unread_outlined,
-                      size: 36,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  AppSpacing.gapH20,
-
-                  const Text(
-                    'Magic link sent!',
-                    style: AppTextStyles.displayMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  AppSpacing.gapH12,
-                  Text(
-                    'We sent a sign-in link to:',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  AppSpacing.gapH8,
-                  Text(
-                    widget.email,
-                    style: AppTextStyles.titleSmall.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
+                  CampusHeader(
+                      icon: Icons.mark_email_unread_outlined,
+                      title: 'Magic link sent!',
+                      subtitle: 'We sent a sign-in link to ${widget.email}'),
                   AppSpacing.gapH24,
-
                   Container(
                     padding: AppSpacing.paddingMd,
                     decoration: BoxDecoration(
                       color: colorScheme.surfaceContainerHighest
                           .withValues(alpha: 0.5),
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusMd),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                     ),
                     child: Column(
                       children: [
                         _Step(
                           number: '1',
-                          text: 'Open the newest College Buddy email on this device',
+                          text:
+                              'Open the newest College Buddy email on this device',
                           color: colorScheme.primary,
                         ),
                         AppSpacing.gapH8,
@@ -137,7 +104,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     ),
                   ),
                   AppSpacing.gapH24,
-
                   if (_resent)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -156,7 +122,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         ],
                       ),
                     ),
-
                   AppButton(
                     label: 'Resend Link',
                     isLoading: isLoading,
@@ -164,12 +129,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     onPressed: _handleResend,
                   ),
                   AppSpacing.gapH16,
-
                   TextButton(
                     onPressed: () => Navigator.pop(context),
                     child: const Text('Use a different email address'),
                   ),
-
                   AppSpacing.gapH20,
                   Text(
                     'The link expires in 1 hour. Check your spam folder if you don\'t see the email.',

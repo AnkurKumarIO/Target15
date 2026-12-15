@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -61,10 +62,12 @@ class SportsFeedScreen extends ConsumerWidget {
           children: [
             Text(
               'Sports Sec${deptCode.isNotEmpty ? ' · $deptCode' : ''}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFFF39C12),
+                color: brightness == Brightness.dark
+                    ? AppColors.gold
+                    : AppColors.bronze,
                 letterSpacing: 0.5,
               ),
             ),
@@ -75,7 +78,7 @@ class SportsFeedScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          const StudentViewButton(),
+          StudentViewButton(compact: MediaQuery.sizeOf(context).width < 410),
           IconButton(
             tooltip: 'Notifications',
             icon: Badge(
@@ -122,60 +125,14 @@ class SportsFeedScreen extends ConsumerWidget {
         groupType: GroupType.sports,
         scopeId: departmentId,
         emptyTitle: 'No Sports Notices',
-        emptySubtitle: 'Trials, selections and inter-college events will appear here.',
+        emptySubtitle:
+            'Trials, selections and inter-college events will appear here.',
         emptyIcon: Icons.sports_outlined,
-        headerWidget: const _SportsFeedBanner(),
-      ),
-    );
-  }
-}
-
-class _SportsFeedBanner extends StatelessWidget {
-  const _SportsFeedBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0x33F39C12), Color(0x0DF39C12)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: const Color(0x4DF39C12)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.sports_score_outlined,
-              color: Color(0xFFF39C12), size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Sports Noticeboard',
-                  style: TextStyle(
-                    color: Color(0xFFF39C12),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                Text(
-                  'Selections · Trials · Inter-college · Inter-department',
-                  style: TextStyle(
-                    color: AppColors.adaptiveTextSecondary(
-                        Theme.of(context).brightness),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        headerWidget: const CampusHeader(
+            margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
+            icon: Icons.sports_score_outlined,
+            title: 'Sports Noticeboard',
+            subtitle: 'Selections · Trials · Inter-college · Inter-department'),
       ),
     );
   }

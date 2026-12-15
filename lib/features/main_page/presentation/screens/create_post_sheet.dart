@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +35,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   final List<PendingAttachmentItem> _attachments = [];
   final List<PostLink> _links = [];
   String? _selectedClubId;
-  CampusPostAudience _audience = CampusPostAudience.everyone;
+  late CampusPostAudience _audience;
   DateTime? _startsAt;
   DateTime? _endsAt;
   String? _postingRole;
@@ -360,10 +361,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 ),
               ),
 
-              Text(
-                isEditing ? 'Edit Post' : 'Create Campus Post',
-                style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
-              ),
+              SectionTitle(isEditing ? 'Edit Post' : 'Create Campus Post'),
               const SizedBox(height: 16),
 
               // Kind Selector
@@ -383,12 +381,16 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? colorScheme.primary
+                                ? (theme.brightness == Brightness.dark
+                                    ? AppColors.gold
+                                    : colorScheme.primary)
                                 : surfaceVariant,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isSelected
-                                  ? colorScheme.primary
+                                  ? (theme.brightness == Brightness.dark
+                                      ? AppColors.gold
+                                      : colorScheme.primary)
                                   : borderColor,
                             ),
                           ),
@@ -415,49 +417,11 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               const SizedBox(height: 16),
 
               if (canSelectAudience) ...[
-                Text('Audience',
-                    style: TextStyle(fontSize: 12, color: textSecondary)),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<CampusPostAudience>(
-                  value: _audience,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: surfaceVariant,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      borderSide: BorderSide(color: borderColor),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      borderSide: BorderSide(color: borderColor),
-                    ),
-                  ),
-                  items: CampusPostAudience.values
-                      .map(
-                        (audience) => DropdownMenuItem(
-                          value: audience,
-                          child: Text(
-                            audience.displayName,
-                            style: TextStyle(fontSize: 13, color: textPrimary),
-                          ),
-                        ),
-                      )
-                      .toList(),
+                _AudienceField(
+                  audience: _audience,
                   onChanged: _submitting
                       ? null
-                      : (audience) {
-                          if (audience != null) {
-                            setState(() => _audience = audience);
-                          }
-                        },
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Targeted posts appear in Campus Announcements only for the selected audience.',
-                  style: TextStyle(fontSize: 11, color: textSecondary),
+                      : (value) => setState(() => _audience = value),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -548,8 +512,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 hint: 'Describe schedule, rules, guidelines, eligibility...',
                 maxLines: 4,
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty)
+                  if (v == null || v.trim().isEmpty) {
                     return 'Description is required';
+                  }
                   return null;
                 },
               ),
@@ -705,5 +670,85 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
         ),
       ),
     );
+  }
+}
+
+class _AudienceField extends StatelessWidget {
+  const _AudienceField({required this.audience, required this.onChanged});
+
+  final CampusPostAudience audience;
+  final ValueChanged<CampusPostAudience>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final ink = AppColors.accentInk(brightness);
+    IconData iconFor(CampusPostAudience option) => switch (option) {
+          CampusPostAudience.everyone => Icons.groups_outlined,
+          CampusPostAudience.departmentCouncil => Icons.badge_outlined,
+          _ => Icons.school_outlined,
+        };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Audience',
+          style: theme.textTheme.labelMedium
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<CampusPostAudience>(
+        initialValue: audience,
+        isExpanded: true,
+        isDense: false,
+        itemHeight: null,
+        borderRadius: BorderRadius.circular(14),
+        dropdownColor: theme.colorScheme.surface,
+        icon: Icon(Icons.keyboard_arrow_down_rounded, color: ink),
+        decoration: InputDecoration(
+          contentPadding: const EdgeInsets.only(right: 12),
+          prefixIcon: Icon(iconFor(audience), color: ink, size: 21),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: ink, width: 1.5)),
+          filled: true,
+          fillColor: AppColors.navigationHighlight(brightness),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: ink.withValues(alpha: .25))),
+        ),
+        style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
+        selectedItemBuilder: (context) => [
+          for (final option in CampusPostAudience.values)
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(option.displayName))),
+        ],
+        items: [
+          for (final option in CampusPostAudience.values)
+            DropdownMenuItem(
+                value: option,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(children: [
+                    Icon(iconFor(option), size: 20, color: ink),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(option.displayName)),
+                    if (option == audience)
+                      Icon(Icons.check_rounded, size: 20, color: ink),
+                  ]),
+                ))
+        ],
+        onChanged: onChanged == null
+            ? null
+            : (value) {
+                if (value != null) onChanged!(value);
+              },
+      ),
+      const SizedBox(height: 6),
+      Text('Choose who sees this post in Campus Announcements.',
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+    ]);
   }
 }

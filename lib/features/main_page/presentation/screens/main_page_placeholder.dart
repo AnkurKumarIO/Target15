@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
+import '../../domain/campus_post_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,11 +31,25 @@ class MainPagePlaceholder extends ConsumerWidget {
     final muted = AppColors.adaptiveTextSecondary(brightness);
     final text = AppColors.adaptiveTextPrimary(brightness);
 
-    final userName = profile?.fullName ?? 'VNIT Student';
-    final userSubtitle = profile?.department != null
-        ? '${profile!.department!.code} • Year ${profile.year ?? 1}'
-        : (profile?.rollNo ?? 'Campus Member');
-
+    final now = DateTime.now();
+    final name = profile?.fullName?.trim().split(RegExp(r'\s+')).first;
+    final year = profile?.year ?? profile?.classModel?.year;
+    final details = [
+      if (profile?.department != null) profile!.department!.code,
+      if (year != null) 'Year $year',
+      if (profile?.classModel != null) 'Section ${profile!.classModel!.section}'
+    ];
+    final events = (feedAsync.valueOrNull ?? const <CampusPostModel>[])
+        .where(
+            (p) => p.kind == PostKind.event && p.startsAt?.isAfter(now) == true)
+        .toList()
+      ..sort((a, b) => a.startsAt!.compareTo(b.startsAt!));
+    final greeting = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final date = MaterialLocalizations.of(context).formatFullDate(now);
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
@@ -49,31 +65,70 @@ class MainPagePlaceholder extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ─── Header & Greeting ───
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: CampusBanner(
+                        facade: true,
+                        child: FractionallySizedBox(
+                            widthFactor: 1,
+                            child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                    widthFactor: .56,
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                              date
+                                                  .replaceFirst(
+                                                      ', ${now.year}', '')
+                                                  .toUpperCase(),
+                                              style: const TextStyle(
+                                                  color: AppColors.gold,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: .65)),
+                                          const SizedBox(height: 12),
+                                          FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text('$greeting,',
+                                                  style: AppTextStyles
+                                                      .titleLarge
+                                                      .copyWith(
+                                                          fontSize: 23,
+                                                          fontWeight: FontWeight
+                                                              .w800))),
+                                          Text(
+                                              name?.isNotEmpty == true
+                                                  ? name!
+                                                  : 'Student',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.displayMedium
+                                                  .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w800)),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                              details.isEmpty
+                                                  ? profile?.rollNo ??
+                                                      'Campus Member'
+                                                  : details.join('  ·  '),
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  color:
+                                                      AppColors.bannerSecondary(
+                                                          brightness)))
+                                        ])))))),
+                if (events.isNotEmpty) _UpcomingEvents(events),
+                // ─── Section Header ───
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              userSubtitle,
-                              style: AppTextStyles.labelSmall
-                                  .copyWith(color: muted),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Hello, $userName',
-                              style: AppTextStyles.displayMedium.copyWith(
-                                color: text,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const Expanded(
+                          child: SectionTitle('Campus Announcements')),
                       // New Post Shortcut (roles only — hidden for normal students)
                       if (canCreatePost)
                         IconButton(
@@ -92,26 +147,6 @@ class MainPagePlaceholder extends ConsumerWidget {
                             );
                           },
                         ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                // ─── Section Header ───
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Campus Announcements',
-                          style: AppTextStyles.titleMedium.copyWith(
-                            color: text,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
                       // My Submissions button (roles only)
                       if (canCreatePost)
                         TextButton.icon(
@@ -165,5 +200,108 @@ class MainPagePlaceholder extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _UpcomingEvents extends StatelessWidget {
+  const _UpcomingEvents(this.events);
+  final List<CampusPostModel> events;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent =
+        theme.brightness == Brightness.dark ? AppColors.gold : AppColors.bronze;
+    final local = MaterialLocalizations.of(context);
+    Widget eventCard(CampusPostModel post, {bool inSheet = false}) {
+      final date = post.startsAt!.toLocal();
+      final month = local.formatMonthYear(date).split(' ').first;
+      return Card(
+          margin: const EdgeInsets.only(top: 8),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+              onTap: () {
+                if (inSheet) Navigator.of(context).pop();
+                context.push('/post/${post.id}');
+              },
+              child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(children: [
+                    Container(
+                        width: 58,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                            color: theme.brightness == Brightness.dark
+                                ? AppColors.gold.withValues(alpha: .16)
+                                : AppColors.champagne,
+                            borderRadius: BorderRadius.circular(12)),
+                        child: Column(children: [
+                          Text('${date.day}',
+                              style: AppTextStyles.titleLarge.copyWith(
+                                  fontSize: 24,
+                                  color: accent,
+                                  fontWeight: FontWeight.w800)),
+                          Text(
+                              month.characters.take(3).toString().toUpperCase(),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: accent))
+                        ])),
+                    const SizedBox(width: 14),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(post.title,
+                              style: AppTextStyles.titleMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 4),
+                          for (final item in [
+                            (
+                              Icons.schedule_rounded,
+                              TimeOfDay.fromDateTime(date).format(context)
+                            ),
+                            if (post.venue?.isNotEmpty == true)
+                              (Icons.place_outlined, post.venue!)
+                          ])
+                            Row(children: [
+                              Icon(item.$1,
+                                  size: 14,
+                                  color: theme.colorScheme.onSurfaceVariant),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                  child: Text(item.$2,
+                                      style: theme.textTheme.bodySmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis))
+                            ])
+                        ])),
+                    const Icon(Icons.chevron_right, size: 20)
+                  ]))));
+    }
+
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Column(children: [
+          Row(children: [
+            const Expanded(child: SectionTitle('Upcoming events')),
+            if (events.length > 1)
+              TextButton(
+                  style: TextButton.styleFrom(foregroundColor: accent),
+                  onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      showDragHandle: true,
+                      useSafeArea: true,
+                      builder: (_) => ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                          itemCount: events.length + 1,
+                          itemBuilder: (_, i) => i == 0
+                              ? const SectionTitle('Upcoming events')
+                              : eventCard(events[i - 1], inSheet: true))),
+                  child: const Text('View all'))
+          ]),
+          eventCard(events.first)
+        ]));
   }
 }

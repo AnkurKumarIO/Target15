@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,10 +14,12 @@ class AdoptionDashboardScreen extends ConsumerStatefulWidget {
   const AdoptionDashboardScreen({super.key});
 
   @override
-  ConsumerState<AdoptionDashboardScreen> createState() => _AdoptionDashboardScreenState();
+  ConsumerState<AdoptionDashboardScreen> createState() =>
+      _AdoptionDashboardScreenState();
 }
 
-class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScreen> {
+class _AdoptionDashboardScreenState
+    extends ConsumerState<AdoptionDashboardScreen> {
   String _searchQuery = '';
   int _filterIndex = 0; // 0 = All, 1 = Onboarded, 2 = Pending
 
@@ -24,10 +27,13 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
     final text = StringBuffer()
       ..writeln('📢 *VNIT College Buddy – Class Activation Notice*')
       ..writeln('Class: *${summary.className}*')
-      ..writeln('Adoption Status: *${summary.onboardedCount} of ${summary.totalEnrolled} students joined (${summary.adoptionRate.toStringAsFixed(1)}%)*')
+      ..writeln(
+          'Adoption Status: *${summary.onboardedCount} of ${summary.totalEnrolled} students joined (${summary.adoptionRate.toStringAsFixed(1)}%)*')
       ..writeln()
-      ..writeln('${summary.pendingCount} students still have not activated their official account.')
-      ..writeln('Official CR announcements, lab updates, and timetable changes are published on College Buddy.')
+      ..writeln(
+          '${summary.pendingCount} students still have not activated their official account.')
+      ..writeln(
+          'Official CR announcements, lab updates, and timetable changes are published on College Buddy.')
       ..writeln()
       ..writeln('👉 Download & Login with your college email:')
       ..write('https://vnit.ac.in/college-buddy');
@@ -45,7 +51,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
   @override
   Widget build(BuildContext context) {
     final selectedClassId = ref.watch(selectedClassIdProvider) ?? 'cls-cse-3a';
-    final summaryAsync = ref.watch(classAdoptionSummaryProvider(selectedClassId));
+    final summaryAsync =
+        ref.watch(classAdoptionSummaryProvider(selectedClassId));
     final rosterAsync = ref.watch(classRosterProvider(selectedClassId));
     final allClassesAsync = ref.watch(allClassesSummaryProvider);
     final rolesState = ref.watch(effectiveUserRolesProvider).value;
@@ -56,8 +63,6 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final successColor = AppColors.adaptiveSuccess(brightness);
-    final warningColor = AppColors.adaptiveWarning(brightness);
 
     return Scaffold(
       appBar: AppBar(
@@ -89,7 +94,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                   if (classes.isEmpty) return const SizedBox.shrink();
                   return Container(
                     margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     decoration: BoxDecoration(
                       color: colorScheme.surface,
                       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -107,12 +113,14 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                         items: classes.map((c) {
                           return DropdownMenuItem(
                             value: c.classId,
-                            child: Text('${c.className} (${c.adoptionRate.toStringAsFixed(0)}% joined)'),
+                            child: Text(
+                                '${c.className} (${c.adoptionRate.toStringAsFixed(0)}% joined)'),
                           );
                         }).toList(),
                         onChanged: (newClassId) {
                           if (newClassId != null) {
-                            ref.read(selectedClassIdProvider.notifier).state = newClassId;
+                            ref.read(selectedClassIdProvider.notifier).state =
+                                newClassId;
                           }
                         },
                       ),
@@ -129,123 +137,37 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
               error: (e, _) => ErrorView(message: e.toString()),
               data: (summary) {
                 final rate = summary.adoptionRate.clamp(0.0, 100.0);
-                return Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  summary.className,
-                                  style: AppTextStyles.titleLarge.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Class Rollout & Adoption Progress',
-                                  style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: rate >= 75
-                                  ? successColor.withValues(alpha: 0.15)
-                                  : warningColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${rate.toStringAsFixed(1)}%',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: rate >= 75 ? successColor : warningColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Linear Progress Bar
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: rate / 100,
-                          minHeight: 8,
-                          backgroundColor: borderColor,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            rate >= 75 ? successColor : const Color(0xFF5B8FD4),
+                return Column(
+                  children: [
+                    AdoptionSummary(
+                        title: summary.className,
+                        total: summary.totalEnrolled,
+                        joined: summary.onboardedCount,
+                        pending: summary.pendingCount,
+                        rate: rate),
+                    AppSpacing.gapH12,
+                    // Nudge Button
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: borderColor),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusMd),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // 3 Stat Blocks
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildMetricBlock(
-                              context,
-                              'Joined',
-                              '${summary.onboardedCount}',
-                              successColor,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildMetricBlock(
-                              context,
-                              'Pending',
-                              '${summary.pendingCount}',
-                              warningColor,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildMetricBlock(
-                              context,
-                              'Total',
-                              '${summary.totalEnrolled}',
-                              textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Nudge Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: borderColor),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                            ),
-                          ),
-                          icon: Icon(Icons.copy_rounded, size: 16, color: textPrimary),
-                          label: Text(
-                            'Copy WhatsApp Class Nudge',
-                            style: TextStyle(color: textPrimary, fontSize: 13),
-                          ),
-                          onPressed: () => _copyWhatsAppReminder(summary),
+                        icon: Icon(Icons.copy_rounded,
+                            size: 16, color: textPrimary),
+                        label: Text(
+                          'Copy WhatsApp Class Nudge',
+                          style: TextStyle(color: textPrimary, fontSize: 13),
                         ),
+                        onPressed: () => _copyWhatsAppReminder(summary),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -258,7 +180,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                 Expanded(
                   child: Text(
                     'Student Roster',
-                    style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.bold),
+                    style: AppTextStyles.titleMedium
+                        .copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -274,7 +197,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                 prefixIcon: Icon(Icons.search, size: 18, color: textSecondary),
                 filled: true,
                 fillColor: colorScheme.surface,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                   borderSide: BorderSide(color: borderColor),
@@ -284,7 +208,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                   borderSide: BorderSide(color: borderColor),
                 ),
               ),
-              onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+              onChanged: (val) =>
+                  setState(() => _searchQuery = val.trim().toLowerCase()),
             ),
             const SizedBox(height: 12),
 
@@ -322,7 +247,8 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
                   return const EmptyView(
                     icon: Icons.people_outline,
                     title: 'No Students Found',
-                    subtitle: 'No students in this class section match your filters.',
+                    subtitle:
+                        'No students in this class section match your filters.',
                   );
                 }
 
@@ -357,7 +283,9 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
           color: selected ? colorScheme.primary : colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? colorScheme.primary : AppColors.adaptiveBorder(brightness),
+            color: selected
+                ? colorScheme.primary
+                : AppColors.adaptiveBorder(brightness),
           ),
         ),
         child: Text(
@@ -373,41 +301,6 @@ class _AdoptionDashboardScreenState extends ConsumerState<AdoptionDashboardScree
       ),
     );
   }
-
-  Widget _buildMetricBlock(
-    BuildContext context,
-    String label,
-    String value,
-    Color color,
-  ) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.adaptiveTextSecondary(brightness),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _StudentRosterTile extends StatelessWidget {
@@ -416,7 +309,8 @@ class _StudentRosterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S';
+    final initial =
+        student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S';
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -438,15 +332,15 @@ class _StudentRosterTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: student.isOnboarded
-                ? colorScheme.primary
-                : borderColor,
+            backgroundColor:
+                student.isOnboarded ? colorScheme.primary : borderColor,
             child: Text(
               initial,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: student.isOnboarded ? colorScheme.onPrimary : textSecondary,
+                color:
+                    student.isOnboarded ? colorScheme.onPrimary : textSecondary,
               ),
             ),
           ),
@@ -484,7 +378,9 @@ class _StudentRosterTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  student.isOnboarded ? Icons.check_circle : Icons.hourglass_empty,
+                  student.isOnboarded
+                      ? Icons.check_circle
+                      : Icons.hourglass_empty,
                   size: 12,
                   color: statusColor,
                 ),

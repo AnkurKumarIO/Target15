@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/constants/app_colors.dart';
+import 'package:college_buddy/core/theme/app_theme.dart';
 import 'package:college_buddy/core/router/app_router.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
@@ -38,142 +40,174 @@ class _FakeProfileRepository implements ProfileRepository {
 }
 
 void main() {
-  testWidgets(
-      'AppShell has Clubs, Academics, Home, Sports, Profile bottom tabs and top-right hamburger drawer with Lost & Found, Settings, and Log Out',
-      (tester) async {
-    final mockSupabase = _MockSupabaseClient();
-    final mockAuth = _MockGoTrueClient();
-    const user = User(
-      id: 'student-1',
-      appMetadata: <String, dynamic>{},
-      userMetadata: <String, dynamic>{'has_password': true},
-      aud: 'authenticated',
-      createdAt: '2026-12-01T00:00:00.000Z',
-      email: 'student1@students.vnit.ac.in',
-    );
-    const profile = ProfileModel(
-      id: 'student-1',
-      email: 'student1@students.vnit.ac.in',
-      fullName: 'Ananya Rao',
-      rollNo: 'BT23CSE002',
-      departmentId: 'dept-cse',
-      year: 2,
-      isOnboarded: true,
-      department: DepartmentModel(
-        id: 'dept-cse',
-        name: 'Computer Science and Engineering',
-        code: 'CSE',
-      ),
-    );
-    const roles = UserRolesState(
-      roles: [
-        UserRoleModel(id: 'r-1', userId: 'student-1', role: AppRole.student),
-      ],
-    );
-
-    when(() => mockSupabase.auth).thenReturn(mockAuth);
-    when(() => mockAuth.currentUser).thenReturn(user);
-    when(() => mockAuth.onAuthStateChange)
-        .thenAnswer((_) => const Stream<AuthState>.empty());
-
-    final repo = _FakeProfileRepository(profile);
-    final container = ProviderContainer(
-      overrides: [
-        supabaseClientProvider.overrideWithValue(mockSupabase),
-        currentUserProvider.overrideWith((ref) => user),
-        profileRepositoryProvider.overrideWithValue(repo),
-        currentProfileProvider.overrideWith(
-          (ref) => CurrentProfileNotifier(
-            repo,
-            user.id,
-            userEmail: profile.email,
-          ),
+  for (final dark in [false, true]) {
+    final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+    testWidgets(
+        'dark=$dark AppShell has Clubs, Academics, Home, Sports, Profile bottom tabs and top-right hamburger drawer with Lost & Found, Settings, and Log Out',
+        (tester) async {
+      final mockSupabase = _MockSupabaseClient();
+      final mockAuth = _MockGoTrueClient();
+      const user = User(
+        id: 'student-1',
+        appMetadata: <String, dynamic>{},
+        userMetadata: <String, dynamic>{'has_password': true},
+        aud: 'authenticated',
+        createdAt: '2026-12-01T00:00:00.000Z',
+        email: 'student1@students.vnit.ac.in',
+      );
+      const profile = ProfileModel(
+        id: 'student-1',
+        email: 'student1@students.vnit.ac.in',
+        fullName: 'Ananya Rao',
+        rollNo: 'BT23CSE002',
+        departmentId: 'dept-cse',
+        year: 2,
+        isOnboarded: true,
+        department: DepartmentModel(
+          id: 'dept-cse',
+          name: 'Computer Science and Engineering',
+          code: 'CSE',
         ),
-        effectiveUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
-        rawUserRolesProvider.overrideWith((ref) => const AsyncValue.data(roles)),
-        campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
-        pendingApprovalsProvider.overrideWith((ref) => Stream.value(const [])),
-        canCreateCampusPostProvider.overrideWith((ref) => false),
-        clubsListProvider.overrideWith((ref) async => const []),
-        classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
-        departmentPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
-        tnpPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
-        sportsPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
-        intramuralPostsProvider.overrideWith((ref) => Stream.value(const [])),
-        notificationsControllerProvider.overrideWith((ref) => Stream.value(const [])),
-        unreadNotificationsCountProvider.overrideWith((ref) => 0),
-        pendingUpdateProvider.overrideWith((ref) async => null),
-        postServiceProvider.overrideWith((ref) => PostService()),
-      ],
-    );
-    addTearDown(container.dispose);
+      );
+      const roles = UserRolesState(
+        roles: [
+          UserRoleModel(id: 'r-1', userId: 'student-1', role: AppRole.student),
+        ],
+      );
 
-    container.read(currentProfileProvider);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-    final router = container.read(appRouterProvider);
+      when(() => mockSupabase.auth).thenReturn(mockAuth);
+      when(() => mockAuth.currentUser).thenReturn(user);
+      when(() => mockAuth.onAuthStateChange)
+          .thenAnswer((_) => const Stream<AuthState>.empty());
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await tester.pumpAndSettle();
+      final repo = _FakeProfileRepository(profile);
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(mockSupabase),
+          currentUserProvider.overrideWith((ref) => user),
+          profileRepositoryProvider.overrideWithValue(repo),
+          currentProfileProvider.overrideWith(
+            (ref) => CurrentProfileNotifier(
+              repo,
+              user.id,
+              userEmail: profile.email,
+            ),
+          ),
+          effectiveUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
+          rawUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
+          campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
+          pendingApprovalsProvider
+              .overrideWith((ref) => Stream.value(const [])),
+          canCreateCampusPostProvider.overrideWith((ref) => false),
+          clubsListProvider.overrideWith((ref) async => const []),
+          classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          departmentPostsProvider
+              .overrideWith((ref, id) => Stream.value(const [])),
+          tnpPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          sportsPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          intramuralPostsProvider.overrideWith((ref) => Stream.value(const [])),
+          notificationsControllerProvider
+              .overrideWith((ref) => Stream.value(const [])),
+          unreadNotificationsCountProvider.overrideWith((ref) => 0),
+          pendingUpdateProvider.overrideWith((ref) async => null),
+          postServiceProvider.overrideWith((ref) => PostService()),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    // Top-right has notifications & hamburger menu, no settings or profile icon buttons
-    expect(find.byIcon(Icons.menu), findsOneWidget);
-    expect(find.byTooltip('Settings'), findsNothing);
-    expect(find.byTooltip('My Profile'), findsNothing);
+      container.read(currentProfileProvider);
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      final router = container.read(appRouterProvider);
 
-    // Bottom NavigationBar has Clubs, Academics, Home, Sports, Profile (5 tabs)
-    final navBar = find.byType(NavigationBar);
-    expect(navBar, findsOneWidget);
-    final navLabels = tester
-        .widgetList<NavigationDestination>(
-          find.descendant(of: navBar, matching: find.byType(NavigationDestination)),
-        )
-        .map((d) => d.label)
-        .toList();
-    expect(navLabels, ['Clubs', 'Academics', 'Home', 'Sports', 'Profile']);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(theme: theme, routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Tap Sports (4th tab)
-    await tester.tap(find.descendant(of: navBar, matching: find.text('Sports')));
-    await tester.pumpAndSettle();
-    expect(find.byType(SportsScreen), findsOneWidget);
+      // Top-right has notifications & hamburger menu, no settings or profile icon buttons
+      expect(find.byIcon(Icons.menu), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsNothing);
+      expect(find.byTooltip('My Profile'), findsNothing);
 
-    // Tap Profile (5th tab) — renders ProfileScreen embedded without duplicate AppBar
-    await tester.tap(find.descendant(of: navBar, matching: find.text('Profile')));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProfileScreen), findsOneWidget);
-    expect(find.text('Ananya Rao'), findsOneWidget);
+      // Bottom NavigationBar has Clubs, Academics, Home, Sports, Profile (5 tabs)
+      final navBar = find.byType(NavigationBar);
+      expect(navBar, findsOneWidget);
+      final navTheme = NavigationBarTheme.of(tester.element(navBar));
+      expect(navTheme.indicatorColor,
+          dark ? AppColors.gold.withValues(alpha: .14) : AppColors.champagne);
+      expect(navTheme.iconTheme!.resolve({WidgetState.selected})!.color,
+          dark ? AppColors.gold : AppColors.bronze);
+      final navLabels = tester
+          .widgetList<NavigationDestination>(
+            find.descendant(
+                of: navBar, matching: find.byType(NavigationDestination)),
+          )
+          .map((d) => d.label)
+          .toList();
+      expect(navLabels, ['Clubs', 'Academics', 'Home', 'Sports', 'Profile']);
 
-    // Open top-right hamburger drawer
-    await tester.tap(find.byIcon(Icons.menu));
-    await tester.pumpAndSettle();
+      // Tap Sports (4th tab)
+      await tester
+          .tap(find.descendant(of: navBar, matching: find.text('Sports')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SportsScreen), findsOneWidget);
 
-    final drawer = find.byType(Drawer);
-    expect(drawer, findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Clubs')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Academics')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Home')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Sports')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Lost & Found')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Profile')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Settings')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Log Out')), findsOneWidget);
+      // Tap Profile (5th tab) — renders ProfileScreen embedded without duplicate AppBar
+      await tester
+          .tap(find.descendant(of: navBar, matching: find.text('Profile')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.text('Ananya Rao'), findsOneWidget);
 
-    // Settings appears above Log Out at the bottom
-    final settingsTop = tester
-        .getTopLeft(find.descendant(of: drawer, matching: find.text('Settings')))
-        .dy;
-    final logoutTop = tester
-        .getTopLeft(find.descendant(of: drawer, matching: find.text('Log Out')))
-        .dy;
-    expect(settingsTop, lessThan(logoutTop));
+      // Open top-right hamburger drawer
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
 
-    // Tapping Lost & Found in drawer navigates to LostFoundFeedScreen
-    await tester.tap(find.descendant(of: drawer, matching: find.text('Lost & Found')));
-    await tester.pumpAndSettle();
-    expect(find.byType(LostFoundFeedScreen), findsOneWidget);
-  });
+      final drawer = find.byType(Drawer);
+      expect(drawer, findsOneWidget);
+      final selectedTile = tester.widget<ListTile>(find.descendant(
+          of: drawer, matching: find.widgetWithText(ListTile, 'Profile')));
+      expect(selectedTile.selected, isTrue);
+      expect(selectedTile.selectedTileColor, navTheme.indicatorColor);
+      expect(find.descendant(of: drawer, matching: find.text('Clubs')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Academics')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Home')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Sports')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Lost & Found')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Profile')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Settings')),
+          findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Log Out')),
+          findsOneWidget);
+
+      // Settings appears above Log Out at the bottom
+      final settingsTop = tester
+          .getTopLeft(
+              find.descendant(of: drawer, matching: find.text('Settings')))
+          .dy;
+      final logoutTop = tester
+          .getTopLeft(
+              find.descendant(of: drawer, matching: find.text('Log Out')))
+          .dy;
+      expect(settingsTop, lessThan(logoutTop));
+
+      // Tapping Lost & Found in drawer navigates to LostFoundFeedScreen
+      await tester.tap(
+          find.descendant(of: drawer, matching: find.text('Lost & Found')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LostFoundFeedScreen), findsOneWidget);
+    });
+  }
 }

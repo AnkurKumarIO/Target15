@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
+import '../../domain/campus_post_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -45,7 +47,8 @@ class MyPostsScreen extends ConsumerWidget {
             return const EmptyView(
               icon: Icons.post_add_outlined,
               title: 'No Submissions Yet',
-              subtitle: 'Posts you submit for campus approval will appear here.',
+              subtitle:
+                  'Posts you submit for campus approval will appear here.',
             );
           }
 
@@ -55,11 +58,18 @@ class MyPostsScreen extends ConsumerWidget {
             onRefresh: () async => ref.refresh(myPostsProvider),
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: posts.length,
-              itemBuilder: (context, i) => CampusPostCard(
-                post: posts[i],
-                showStatusBadge: true,
-              ),
+              itemCount: posts.length + 1,
+              itemBuilder: (context, i) => i == 0
+                  ? CampusHeader(
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      icon: Icons.fact_check_outlined,
+                      title: 'Submission status',
+                      subtitle:
+                          '${posts.where((p) => p.status == PostStatus.pending).length} pending · ${posts.where((p) => p.status == PostStatus.approved).length} approved · ${posts.where((p) => p.status == PostStatus.rejected).length} rejected')
+                  : CampusPostCard(
+                      post: posts[i - 1],
+                      showStatusBadge: true,
+                    ),
             ),
           );
         },

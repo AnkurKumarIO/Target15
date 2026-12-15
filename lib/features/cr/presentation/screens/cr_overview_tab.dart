@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
+import 'package:college_buddy/core/widgets/dashboard_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -25,7 +27,7 @@ class CrOverviewTab extends ConsumerWidget {
 
     final brightness = Theme.of(context).brightness;
     final infoColor = AppColors.adaptiveInfo(brightness);
-    final warningColor = AppColors.adaptiveWarning(brightness);
+    final warningColor = AppColors.accentInk(brightness);
 
     final studentCountLabel = studentsAsync.when(
       data: (list) => cohort?.hasDeptAndYear == true ? '${list.length}' : '—',
@@ -49,89 +51,50 @@ class CrOverviewTab extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: AppSpacing.screenPadding,
         children: [
-          // Role & Cohort Header Card
-          Container(
-            padding: AppSpacing.paddingMd,
-            decoration: BoxDecoration(
-              color: AppColors.adaptiveCard(brightness),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: AppSpacing.paddingSm,
-                  decoration: BoxDecoration(
-                    color: infoColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                  ),
-                  child: Icon(
-                    Icons.assignment_ind_rounded,
-                    color: infoColor,
-                    size: 26,
-                  ),
-                ),
-                AppSpacing.gapW12,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Class Representative Workspace',
-                        style: AppTextStyles.titleMedium.copyWith(
-                          color: AppColors.adaptiveTextPrimary(brightness),
-                        ),
-                      ),
-                      AppSpacing.gapH4,
-                      Text(
-                        cohort?.hasDeptAndYear == true
-                            ? '${cohort!.classDisplayLabel} • ${cohort.displayLabel}'
-                            : 'Complete your Academic Info in Profile to link your department & year.',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.adaptiveTextSecondary(brightness),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          SectionTitle(cohort?.hasDeptAndYear == true
+              ? cohort!.classDisplayLabel
+              : 'Class overview'),
+          if (cohort?.hasDeptAndYear != true) ...[
+            AppSpacing.gapH8,
+            const Text(
+                'Complete your academic information in Profile to link your department and year.')
+          ],
           AppSpacing.gapH16,
-
           // Key Metrics Row (clickable)
-          Row(
+          IntrinsicHeight(
+              child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _StatActionCard(
+                child: DashboardMetric(
                   icon: Icons.groups_rounded,
                   accentColor: infoColor,
                   value: studentCountLabel,
-                  title: cohort?.hasDeptAndYear == true
-                      ? '${cohort!.displayLabel} Students'
+                  label: cohort?.hasDeptAndYear == true
+                      ? cohort!.displayLabel
                       : 'Dept & Year Students',
-                  subtitle: 'Tap for roll-sorted list',
+                  subtitle: 'Students by roll number',
                   onTap: () => onSwitchTab(2),
                 ),
               ),
               AppSpacing.gapW12,
               Expanded(
-                child: _StatActionCard(
+                child: DashboardMetric(
                   icon: Icons.campaign_rounded,
                   accentColor: warningColor,
                   value: postCountLabel,
-                  title: 'Class Notices',
-                  subtitle: 'Tap to manage feed',
+                  label: 'Class notices',
+                  subtitle: 'View announcements',
                   onTap: () => onSwitchTab(1),
                 ),
               ),
             ],
-          ),
+          )),
           AppSpacing.gapH16,
 
           // Primary CTA: Post Class Announcement
           AppButton(
-            label: 'Post Class Announcement / Schedule',
+            label: 'Post announcement or schedule',
             icon: const Icon(Icons.post_add_rounded, size: 18),
             onPressed: () {
               showModalBottomSheet<void>(
@@ -147,84 +110,6 @@ class CrOverviewTab extends ConsumerWidget {
           ),
           AppSpacing.gapH16,
         ],
-      ),
-    );
-  }
-}
-
-class _StatActionCard extends StatelessWidget {
-  const _StatActionCard({
-    required this.icon,
-    required this.accentColor,
-    required this.value,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color accentColor;
-  final String value;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Material(
-      color: AppColors.adaptiveCard(brightness),
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: Container(
-          padding: AppSpacing.paddingMd,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: AppColors.adaptiveBorder(brightness)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Icon(icon, color: accentColor, size: 22),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 13,
-                    color: AppColors.adaptiveTextMuted(brightness),
-                  ),
-                ],
-              ),
-              AppSpacing.gapH12,
-              Text(
-                value,
-                style: AppTextStyles.displayMedium.copyWith(
-                  color: AppColors.adaptiveTextPrimary(brightness),
-                ),
-              ),
-              AppSpacing.gapH4,
-              Text(
-                title,
-                style: AppTextStyles.titleSmall.copyWith(
-                  color: AppColors.adaptiveTextPrimary(brightness),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                subtitle,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.adaptiveTextMuted(brightness),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

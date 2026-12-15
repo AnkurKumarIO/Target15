@@ -46,14 +46,16 @@ class AppButton extends StatelessWidget {
                 icon!,
                 AppSpacing.gapW8,
               ],
-              Text(
+              Flexible(
+                  child: Text(
                 label,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.labelLarge.copyWith(
                   color: variant == AppButtonVariant.primary
                       ? theme.colorScheme.onPrimary
                       : theme.colorScheme.primary,
                 ),
-              ),
+              )),
             ],
           );
 
@@ -65,14 +67,16 @@ class AppButton extends StatelessWidget {
         button = FilledButton(
           onPressed: effectiveOnPressed,
           style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.primary,
+            backgroundColor: theme.brightness == Brightness.dark
+                ? AppColors.gold
+                : theme.colorScheme.primary,
             foregroundColor: theme.colorScheme.onPrimary,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             ),
           ),
           child: content,
@@ -90,7 +94,7 @@ class AppButton extends StatelessWidget {
               vertical: AppSpacing.md,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             ),
           ),
           child: content,

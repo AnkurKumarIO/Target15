@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
@@ -56,7 +57,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
       final newRsvp = await repo.toggleRsvp(widget.post.id, userId, _isRsvped);
       setState(() {
         _isRsvped = newRsvp;
-        _rsvpCount = newRsvp ? _rsvpCount + 1 : (_rsvpCount > 0 ? _rsvpCount - 1 : 0);
+        _rsvpCount =
+            newRsvp ? _rsvpCount + 1 : (_rsvpCount > 0 ? _rsvpCount - 1 : 0);
       });
       // Invalidate to refresh details if open
       ref.invalidate(postDetailProvider(widget.post.id));
@@ -72,22 +74,24 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
   }
 
   String _formatDate(DateTime dt) {
-    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final period = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
     return '${dt.day} ${months[dt.month - 1]}, $hour:$minute $period';
-  }
-
-  Color _kindColor(PostKind kind) {
-    switch (kind) {
-      case PostKind.event:
-        return const Color(0xFF6C5CE7);
-      case PostKind.recruitment:
-        return const Color(0xFF00B894);
-      case PostKind.notice:
-        return const Color(0xFFF39C12);
-    }
   }
 
   Color _statusColor(PostStatus status, Brightness brightness) {
@@ -104,10 +108,15 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
   @override
   Widget build(BuildContext context) {
     final post = widget.post;
-    final kindColor = _kindColor(post.kind);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
+    final kindColor = switch (post.kind) {
+      PostKind.event => CampusAccent.announcement,
+      PostKind.recruitment => CampusAccent.placement,
+      PostKind.notice => CampusAccent.gold,
+    }
+        .ink(brightness);
     final cardColor = AppColors.adaptiveCard(brightness);
     final surfaceVariant = AppColors.adaptiveSurfaceVariant(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
@@ -123,7 +132,7 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(color: borderColor),
         ),
         child: Column(
@@ -132,7 +141,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
             // Top banner/poster if present
             if (post.posterUrl != null)
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusMd)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(15)),
                 child: Stack(
                   children: [
                     SmartPostImage(
@@ -156,16 +166,22 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PostAuthor(name: post.authorName, role: post.authorRole,
-                      scope: post.authorContext ?? post.clubName, createdAt: post.createdAt),
+                  PostAuthor(
+                      showAvatar: true,
+                      name: post.authorName,
+                      role: post.authorRole,
+                      scope: post.authorContext ?? post.clubName,
+                      createdAt: post.createdAt),
                   const SizedBox(height: 10),
                   // Tags row
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: kindColor.withValues(alpha: 0.16),
+                          color: kindColor.withValues(
+                              alpha: brightness == Brightness.dark ? .16 : .09),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -181,11 +197,13 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                       const Spacer(),
                       if (widget.showStatusBadge) ...[
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: statusColor.withValues(alpha: 0.4)),
+                            border: Border.all(
+                                color: statusColor.withValues(alpha: 0.4)),
                           ),
                           child: Text(
                             post.status.displayName,
@@ -198,7 +216,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                         ),
                       ] else if (post.version > 1) ...[
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: infoColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(4),
@@ -206,11 +225,15 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.edit_outlined, size: 11, color: infoColor),
+                              Icon(Icons.edit_outlined,
+                                  size: 11, color: infoColor),
                               const SizedBox(width: 3),
                               Text(
                                 'v${post.version}',
-                                style: TextStyle(fontSize: 10, color: infoColor, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    color: infoColor,
+                                    fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -221,7 +244,10 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           tooltip: 'Delete post',
                           icon: Icon(Icons.delete_outline, color: dangerColor),
                           onPressed: () => confirmPostDeletion(
-                            context, PostSource.campus, post.id, post.title,
+                            context,
+                            PostSource.campus,
+                            post.id,
+                            post.title,
                           ),
                         ),
                     ],
@@ -265,7 +291,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           if (post.startsAt != null)
                             Row(
                               children: [
-                                Icon(Icons.calendar_today_outlined, size: 14, color: textSecondary),
+                                Icon(Icons.calendar_today_outlined,
+                                    size: 14, color: textSecondary),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -279,11 +306,13 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                                 ),
                               ],
                             ),
-                          if (post.startsAt != null && post.venue != null) const SizedBox(height: 6),
+                          if (post.startsAt != null && post.venue != null)
+                            const SizedBox(height: 6),
                           if (post.venue != null)
                             Row(
                               children: [
-                                Icon(Icons.location_on_outlined, size: 14, color: textSecondary),
+                                Icon(Icons.location_on_outlined,
+                                    size: 14, color: textSecondary),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -312,7 +341,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                       children: [
                         if (post.attachments.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: surfaceVariant,
                               borderRadius: BorderRadius.circular(6),
@@ -321,22 +351,26 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.attach_file, size: 13, color: infoColor),
+                                Icon(Icons.attach_file,
+                                    size: 13, color: infoColor),
                                 const SizedBox(width: 4),
                                 Text(
                                   '${post.attachments.length} attachment${post.attachments.length == 1 ? '' : 's'}',
-                                  style: TextStyle(fontSize: 11, color: textSecondary),
+                                  style: TextStyle(
+                                      fontSize: 11, color: textSecondary),
                                 ),
                               ],
                             ),
                           ),
                         if (post.links.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: infoColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: infoColor.withValues(alpha: 0.3)),
+                              border: Border.all(
+                                  color: infoColor.withValues(alpha: 0.3)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -345,7 +379,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                                 const SizedBox(width: 4),
                                 Text(
                                   '${post.links.length} link${post.links.length == 1 ? '' : 's'}',
-                                  style: TextStyle(fontSize: 11, color: infoColor),
+                                  style:
+                                      TextStyle(fontSize: 11, color: infoColor),
                                 ),
                               ],
                             ),
@@ -355,24 +390,28 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                   ],
 
                   // Rejection reason if rejected
-                  if (post.status == PostStatus.rejected && post.rejectionReason != null) ...[
+                  if (post.status == PostStatus.rejected &&
+                      post.rejectionReason != null) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: dangerColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: dangerColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                            color: dangerColor.withValues(alpha: 0.3)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline, size: 16, color: dangerColor),
+                          Icon(Icons.info_outline,
+                              size: 16, color: dangerColor),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Reason: ${post.rejectionReason}',
-                              style: TextStyle(fontSize: 12, color: dangerColor),
+                              style:
+                                  TextStyle(fontSize: 12, color: dangerColor),
                             ),
                           ),
                         ],
@@ -388,34 +427,48 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                       const Spacer(),
 
                       // RSVP button for events
-                      if (post.kind == PostKind.event && post.status == PostStatus.approved)
+                      if (post.kind == PostKind.event &&
+                          post.status == PostStatus.approved)
                         GestureDetector(
                           onTap: _rsvpLoading ? null : _toggleRsvp,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 6),
                             decoration: BoxDecoration(
-                              color: _isRsvped ? colorScheme.primary : Colors.transparent,
+                              color: _isRsvped
+                                  ? colorScheme.primary
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: _isRsvped ? colorScheme.primary : borderColor,
+                                color: _isRsvped
+                                    ? colorScheme.primary
+                                    : borderColor,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  _isRsvped ? Icons.bookmark : Icons.bookmark_border,
+                                  _isRsvped
+                                      ? Icons.bookmark
+                                      : Icons.bookmark_border,
                                   size: 14,
-                                  color: _isRsvped ? colorScheme.onPrimary : textPrimary,
+                                  color: _isRsvped
+                                      ? colorScheme.onPrimary
+                                      : textPrimary,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  _isRsvped ? 'Going ($_rsvpCount)' : 'RSVP ($_rsvpCount)',
+                                  _isRsvped
+                                      ? 'Going ($_rsvpCount)'
+                                      : 'RSVP ($_rsvpCount)',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: _isRsvped ? colorScheme.onPrimary : textPrimary,
+                                    color: _isRsvped
+                                        ? colorScheme.onPrimary
+                                        : textPrimary,
                                   ),
                                 ),
                               ],

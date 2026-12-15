@@ -47,14 +47,17 @@ class ClubsScreen extends ConsumerWidget {
             ? clubs.where((club) => allowed.contains(club.id)).toList()
             : clubs;
         if (isClubView && visibleClubs.isEmpty) {
-          return const EmptyView(icon: Icons.groups_outlined,
-            title: 'No managed clubs', subtitle: 'No clubs are assigned to this role.');
+          return const EmptyView(
+              icon: Icons.groups_outlined,
+              title: 'No managed clubs',
+              subtitle: 'No clubs are assigned to this role.');
         }
         if (visibleClubs.isEmpty) {
           return const EmptyView(
             icon: Icons.groups_outlined,
             title: 'No Clubs Yet',
-            subtitle: 'Clubs will appear here once they are added by the admin.',
+            subtitle:
+                'Clubs will appear here once they are added by the admin.',
           );
         }
         if (isClubView) {
@@ -76,8 +79,20 @@ class ClubsScreen extends ConsumerWidget {
         }
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: visibleClubs.length,
-          itemBuilder: (context, i) => _ClubCard(club: visibleClubs[i]),
+          itemCount: visibleClubs.length + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                  child: Text(
+                      '${visibleClubs.length} ${visibleClubs.length == 1 ? 'club' : 'clubs'} on campus',
+                      style: AppTextStyles.labelMedium.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)));
+            }
+            final club = visibleClubs[i - 1];
+            return _ClubCard(key: ValueKey(club.id), club: club);
+          },
         );
       },
     );
@@ -85,7 +100,7 @@ class ClubsScreen extends ConsumerWidget {
 }
 
 class _ClubCard extends ConsumerStatefulWidget {
-  const _ClubCard({required this.club});
+  const _ClubCard({super.key, required this.club});
   final ClubModel club;
 
   @override
@@ -148,7 +163,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           border: Border.all(color: borderColor),
         ),
         clipBehavior: Clip.antiAlias,
@@ -167,11 +182,12 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Logo / Avatar
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       color: surfaceVariant,
@@ -196,7 +212,7 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                             Expanded(
                               child: Text(
                                 club.name,
-                                style: AppTextStyles.titleSmall.copyWith(
+                                style: AppTextStyles.titleMedium.copyWith(
                                   color: textPrimary,
                                 ),
                               ),
@@ -230,16 +246,6 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                             ),
                           ),
                         ],
-                        if (club.memberCount > 0) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            '${club.memberCount} members',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: textMuted,
-                            ),
-                          ),
-                        ],
                         if (showBadge) ...[
                           const SizedBox(height: 8),
                           GestureDetector(
@@ -251,8 +257,8 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: colorScheme.primary
-                                    .withValues(alpha: 0.1),
+                                color:
+                                    colorScheme.primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: colorScheme.primary
@@ -286,43 +292,38 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  // Follow button
-                  _loading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : GestureDetector(
-                          onTap: _toggle,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _isFollowing
-                                  ? surfaceVariant
-                                  : colorScheme.primary,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              _isFollowing ? 'Following' : 'Follow',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _isFollowing
-                                    ? textSecondary
-                                    : colorScheme.onPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
                 ],
               ),
             ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                child: Row(children: [
+                  Expanded(
+                      child: Text(
+                          club.memberCount > 0
+                              ? '${club.memberCount} ${club.memberCount == 1 ? 'member' : 'members'}'
+                              : '',
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: textSecondary))),
+                  if (_loading)
+                    const SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                  else
+                    TextButton.icon(
+                        onPressed: _toggle,
+                        style: TextButton.styleFrom(
+                            foregroundColor: _isFollowing
+                                ? textSecondary
+                                : AppColors.accentInk(brightness)),
+                        icon: Icon(
+                            _isFollowing
+                                ? Icons.check_rounded
+                                : Icons.add_rounded,
+                            size: 17),
+                        label: Text(_isFollowing ? 'Following' : 'Follow')),
+                ])),
           ],
         ),
       ),
@@ -330,10 +331,15 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
   }
 
   Widget _initials(String name, Color textColor) {
-    final words = name.trim().split(' ');
-    final initials = words.length >= 2
-        ? '${words[0][0]}${words[1][0]}'.toUpperCase()
-        : name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
+    final words =
+        name.trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty);
+    final initials = words.length > 1
+        ? words
+            .take(2)
+            .map((word) => word.characters.first)
+            .join()
+            .toUpperCase()
+        : name.characters.take(2).toString().toUpperCase();
     return Center(
       child: Text(
         initials,

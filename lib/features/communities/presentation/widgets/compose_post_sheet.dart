@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,12 +101,18 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
 
   String _groupLabel() {
     switch (widget.groupType) {
-      case GroupType.club: return 'Club Post';
-      case GroupType.classGroup: return 'Class Announcement';
-      case GroupType.department: return 'Department News';
-      case GroupType.tnp: return 'TNP Notice';
-      case GroupType.sports: return 'Sports Notice';
-      case GroupType.intramural: return 'Intramural Notice';
+      case GroupType.club:
+        return 'Club Post';
+      case GroupType.classGroup:
+        return 'Class Announcement';
+      case GroupType.department:
+        return 'Department News';
+      case GroupType.tnp:
+        return 'TNP Notice';
+      case GroupType.sports:
+        return 'Sports Notice';
+      case GroupType.intramural:
+        return 'Intramural Notice';
     }
   }
 
@@ -224,7 +231,8 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         authorId: userId,
         groupType: widget.groupType,
         clubId: widget.groupType == GroupType.club ? widget.scopeId : null,
-        classId: widget.groupType == GroupType.classGroup ? widget.scopeId : null,
+        classId:
+            widget.groupType == GroupType.classGroup ? widget.scopeId : null,
         departmentId: switch (widget.groupType) {
           GroupType.department ||
           GroupType.tnp ||
@@ -244,7 +252,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
       );
 
       if (isDev) {
-        ref.read(devGroupPostsProvider.notifier).update((prev) => [post, ...prev]);
+        ref
+            .read(devGroupPostsProvider.notifier)
+            .update((prev) => [post, ...prev]);
       } else {
         await ref.read(communitiesRepositoryProvider).createPost(post);
       }
@@ -333,15 +343,13 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                   ),
                 ),
               ),
-              Text(
-                _groupLabel(),
-                style: AppTextStyles.titleMedium.copyWith(
-                  color: AppColors.adaptiveTextPrimary(brightness),
-                ),
-              ),
+              SectionTitle(_groupLabel()),
               AppSpacing.gapH12,
               PostAsField(
-                target: (channel: widget.groupType.apiValue, scope: widget.scopeId),
+                target: (
+                  channel: widget.groupType.apiValue,
+                  scope: widget.scopeId
+                ),
                 busy: _submitting,
                 onSaved: (role) => _postingRole = role,
               ),

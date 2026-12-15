@@ -1,24 +1,16 @@
+import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
 
-Color groupTypeColor(GroupType t) {
-  switch (t) {
-    case GroupType.club:
-      return const Color(0xFF6C5CE7);
-    case GroupType.classGroup:
-      return const Color(0xFF0984E3);
-    case GroupType.department:
-      return const Color(0xFF00B894);
-    case GroupType.tnp:
-      return const Color(0xFFE17055);
-    case GroupType.sports:
-      return const Color(0xFFF39C12);
-    case GroupType.intramural:
-      return const Color(0xFFE84393);
-  }
-}
+Color groupTypeColor(GroupType type, Brightness brightness) => switch (type) {
+      GroupType.classGroup => CampusAccent.academic,
+      GroupType.department => CampusAccent.announcement,
+      GroupType.club || GroupType.tnp => CampusAccent.placement,
+      GroupType.sports || GroupType.intramural => CampusAccent.gold,
+    }
+        .ink(brightness);
 
 String groupTypeLabel(GroupType t) {
   switch (t) {
@@ -74,9 +66,8 @@ class ScheduleMetadataCard extends StatelessWidget {
       width: double.infinity,
       padding: AppSpacing.paddingSm,
       decoration: BoxDecoration(
-        color: infoColor.withValues(alpha: 0.08),
+        color: AppColors.adaptiveSurfaceVariant(brightness),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        border: Border.all(color: infoColor.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

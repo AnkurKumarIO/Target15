@@ -132,11 +132,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       case AppNotificationType.postRejected:
         return AppColors.adaptiveDanger(brightness);
       case AppNotificationType.eventUpdated:
-        return const Color(0xFF5B8FD4);
       case AppNotificationType.match:
-        return const Color(0xFF8B6FD4);
       case AppNotificationType.adminAnnouncement:
-        return const Color(0xFF5B8FD4);
+        return AppColors.adaptiveInfo(brightness);
       case AppNotificationType.general:
         return AppColors.adaptiveTextSecondary(brightness);
     }
@@ -326,14 +324,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ref.invalidate(notificationsControllerProvider);
                 },
                 child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
                   itemCount: visibleNotifications.length,
-                  separatorBuilder: (_, __) => Divider(
-                    color: borderColor,
-                    height: 1,
-                    indent: AppSpacing.md,
-                    endIndent: AppSpacing.md,
-                  ),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = visibleNotifications[index];
                     final isSelected = activeSelected.contains(item.id);
@@ -358,16 +351,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         message: 'Notification deleted',
                       ),
                       child: ListTile(
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(
+                                color: isSelected
+                                    ? colorScheme.primary
+                                    : !item.isRead
+                                        ? (brightness == Brightness.dark
+                                                ? AppColors.gold
+                                                : AppColors.bronze)
+                                            .withValues(alpha: .6)
+                                        : borderColor)),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                           vertical: AppSpacing.xs,
                         ),
                         tileColor: isSelected
                             ? colorScheme.primaryContainer
-                                .withValues(alpha: 0.35)
                             : item.isRead
-                                ? Colors.transparent
-                                : colorScheme.primary.withValues(alpha: 0.05),
+                                ? colorScheme.surface
+                                : Color.alphaBlend(
+                                    AppColors.gold.withValues(alpha: .09),
+                                    colorScheme.surface),
                         leading: isSelected
                             ? Container(
                                 width: 42,
@@ -392,8 +397,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                       color: iconColor.withValues(alpha: 0.12),
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                          color:
-                                              iconColor.withValues(alpha: 0.25)),
+                                          color: iconColor.withValues(
+                                              alpha: 0.25)),
                                     ),
                                     child:
                                         Icon(icon, color: iconColor, size: 22),

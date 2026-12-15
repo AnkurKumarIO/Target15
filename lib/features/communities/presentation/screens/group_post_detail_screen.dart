@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
@@ -33,7 +34,7 @@ class GroupPostDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    final accentColor = groupTypeColor(post.groupType);
+    final accentColor = groupTypeColor(post.groupType, brightness);
     final infoColor = AppColors.adaptiveInfo(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
@@ -47,9 +48,10 @@ class GroupPostDetailScreen extends ConsumerWidget {
     final displayTitle = (post.title != null && post.title!.trim().isNotEmpty)
         ? post.title!.trim()
         : groupTypeFullTitle(post.groupType);
-    final author = (post.authorName != null && post.authorName!.trim().isNotEmpty)
-        ? post.authorName!.trim()
-        : 'Name unavailable';
+    final author =
+        (post.authorName != null && post.authorName!.trim().isNotEmpty)
+            ? post.authorName!.trim()
+            : 'Name unavailable';
 
     return Scaffold(
       appBar: AppBar(
@@ -69,8 +71,7 @@ class GroupPostDetailScreen extends ConsumerWidget {
                   ),
                   decoration: BoxDecoration(
                     color: infoColor.withValues(alpha: 0.12),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusXs),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
                   ),
                   child: Text(
                     parsed.category!.toUpperCase(),
@@ -88,7 +89,10 @@ class GroupPostDetailScreen extends ConsumerWidget {
               tooltip: 'Delete announcement',
               onPressed: () async {
                 final deleted = await confirmPostDeletion(
-                  context, PostSource.group, post.id, post.title ?? post.body,
+                  context,
+                  PostSource.group,
+                  post.id,
+                  post.title ?? post.body,
                 );
                 if (deleted && context.mounted) {
                   Navigator.of(context).pop();
@@ -105,35 +109,22 @@ class GroupPostDetailScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Channel badge + Title (Classroom style header)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.xxs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.14),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusXs),
-                  ),
-                  child: Text(
-                    groupTypeLabel(post.groupType),
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: accentColor,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-                AppSpacing.gapH12,
-                Text(
-                  displayTitle,
-                  style: AppTextStyles.displayMedium.copyWith(
-                    color: textPrimary,
-                  ),
-                ),
-                AppSpacing.gapH12,
-
+                CampusBanner(
+                    child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(groupTypeLabel(post.groupType),
+                                  style: AppTextStyles.labelSmall.copyWith(
+                                      color: AppColors.gold,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1)),
+                              AppSpacing.gapH8,
+                              Text(displayTitle,
+                                  style: AppTextStyles.titleLarge)
+                            ]))),
+                AppSpacing.gapH16,
                 // Author + Posted Date/Time
                 Row(
                   children: [
@@ -153,7 +144,9 @@ class GroupPostDetailScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          PostAuthor(name: author, role: post.authorRole,
+                          PostAuthor(
+                              name: author,
+                              role: post.authorRole,
                               scope: post.authorContext),
                           Text(
                             'Posted ${_formatPostedTimestamp(context, post.createdAt)}',
@@ -217,8 +210,7 @@ class GroupPostDetailScreen extends ConsumerWidget {
                     PostAttachmentsList(attachments: post.attachments),
                     AppSpacing.gapH12,
                   ],
-                  if (post.links.isNotEmpty)
-                    PostLinksList(links: post.links),
+                  if (post.links.isNotEmpty) PostLinksList(links: post.links),
                 ],
               ],
             ),

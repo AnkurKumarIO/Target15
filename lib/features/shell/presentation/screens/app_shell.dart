@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,8 +24,8 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  void _openClubDashboard(BuildContext context, WidgetRef ref,
-      String role, List<String> ids) {
+  void _openClubDashboard(
+      BuildContext context, WidgetRef ref, String role, List<String> ids) {
     final location = AppRoutes.clubEntry(ids);
     ref.read(studentViewModeProvider.notifier).state = false;
     ref.read(activeClubRoleTypeProvider.notifier).state = role;
@@ -35,12 +36,18 @@ class AppShell extends ConsumerWidget {
 
   String _getTitleForIndex(int index) {
     switch (index) {
-      case 0: return 'Clubs';
-      case 1: return 'Academics';
-      case 2: return 'Home';
-      case 3: return 'Sports';
-      case 4: return 'My Profile';
-      default: return 'College Buddy';
+      case 0:
+        return 'Clubs';
+      case 1:
+        return 'Academics';
+      case 2:
+        return 'Home';
+      case 3:
+        return 'Sports';
+      case 4:
+        return 'My Profile';
+      default:
+        return 'College Buddy';
     }
   }
 
@@ -65,7 +72,8 @@ class AppShell extends ConsumerWidget {
       ));
     }
 
-    if (!( rolesState?.isAdmin ?? false) && (rolesState?.isCouncilMember ?? false)) {
+    if (!(rolesState?.isAdmin ?? false) &&
+        (rolesState?.isCouncilMember ?? false)) {
       entries.add(_RoleEntry(
         icon: Icons.groups,
         label: 'Council Dashboard',
@@ -77,7 +85,8 @@ class AppShell extends ConsumerWidget {
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) && (rolesState?.isDeptCouncilLead ?? false)) {
+    if (!(rolesState?.isAdmin ?? false) &&
+        (rolesState?.isDeptCouncilLead ?? false)) {
       entries.add(_RoleEntry(
         icon: Icons.business_rounded,
         label: 'DR Dashboard',
@@ -143,7 +152,8 @@ class AppShell extends ConsumerWidget {
         icon: Icons.workspace_premium_outlined,
         label: 'Club Head Dashboard',
         color: colorScheme.primary,
-        onTap: () => _openClubDashboard(context, ref, 'head', rolesState.clubsLedBy),
+        onTap: () =>
+            _openClubDashboard(context, ref, 'head', rolesState.clubsLedBy),
       ));
     }
 
@@ -152,7 +162,8 @@ class AppShell extends ConsumerWidget {
         icon: Icons.group_add_outlined,
         label: 'Core Member Dashboard',
         color: colorScheme.primary,
-        onTap: () => _openClubDashboard(context, ref, 'core', rolesState.coreManagedClubIds),
+        onTap: () => _openClubDashboard(
+            context, ref, 'core', rolesState.coreManagedClubIds),
       ));
     }
 
@@ -253,7 +264,8 @@ class AppShell extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
     final titleColor = colorScheme.onSurface;
-    final mutedColor = AppColors.adaptiveTextSecondary(brightness);
+    final mutedColor = colorScheme.onSurfaceVariant;
+
     final borderColor = AppColors.adaptiveBorder(brightness);
 
     final isStudentView = ref.watch(studentViewModeProvider);
@@ -261,13 +273,13 @@ class AppShell extends ConsumerWidget {
 
     final rolesState = ref.watch(rawUserRolesProvider).value;
     final isAdmin = rolesState?.isAdmin ?? false;
-    final isSpecializedRep =
-        (rolesState?.isTnpRep ?? false) ||
+    final isSpecializedRep = (rolesState?.isTnpRep ?? false) ||
         (rolesState?.isSportsSec ?? false) ||
         (rolesState?.canOpenDeptNoticesDashboard ?? false);
 
     // Count how many role pills there would have been
-    final roleEntries = _buildRoleEntries(context, ref, rolesState, colorScheme);
+    final roleEntries =
+        _buildRoleEntries(context, ref, rolesState, colorScheme);
     final hasRoles = roleEntries.isNotEmpty;
 
     return Scaffold(
@@ -275,27 +287,24 @@ class AppShell extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'College Buddy',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: mutedColor,
-              ),
-            ),
-            Text(
-              (isClubHeadView && currentIndex != 4)
-                  ? (ref.watch(activeClubRoleTypeProvider) == 'core'
-                      ? 'Core Member'
-                      : 'Club Head')
-                  : _getTitleForIndex(currentIndex),
-              style: AppTextStyles.titleMedium.copyWith(color: titleColor),
-            ),
-          ],
-        ),
+        title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (!isClubHeadView && currentIndex == 2) ...[
+                const AppLogo(width: 46),
+                const SizedBox(width: 10)
+              ],
+              Text(
+                  isClubHeadView && currentIndex != 4
+                      ? (ref.watch(activeClubRoleTypeProvider) == 'core'
+                          ? 'Core Member'
+                          : 'Club Head')
+                      : currentIndex == 2
+                          ? 'College Buddy'
+                          : _getTitleForIndex(currentIndex),
+                  style: AppTextStyles.titleLarge.copyWith(
+                      color: titleColor, fontWeight: FontWeight.w800)),
+            ])),
         actions: [
           // ── Club Head view ─────────────────────────────────────────────
           if (isClubHeadView) ...[
@@ -303,7 +312,9 @@ class AppShell extends ConsumerWidget {
             Builder(
               builder: (menuCtx) => IconButton(
                 tooltip: 'Menu',
-                icon: Icon(Icons.menu, color: titleColor),
+                icon: _NavDotBadge(
+                    showDot: hasUnreadLostFound,
+                    child: Icon(Icons.menu, color: titleColor)),
                 onPressed: () => Scaffold.of(menuCtx).openEndDrawer(),
               ),
             ),
@@ -376,7 +387,9 @@ class AppShell extends ConsumerWidget {
             Builder(
               builder: (menuCtx) => IconButton(
                 tooltip: 'Menu',
-                icon: Icon(Icons.menu, color: titleColor),
+                icon: _NavDotBadge(
+                    showDot: hasUnreadLostFound,
+                    child: Icon(Icons.menu, color: titleColor)),
                 onPressed: () => Scaffold.of(menuCtx).openEndDrawer(),
               ),
             ),
@@ -386,6 +399,9 @@ class AppShell extends ConsumerWidget {
       ),
       endDrawer: Drawer(
         backgroundColor: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.horizontal(left: Radius.circular(20))),
         child: SafeArea(
           child: Column(
             children: [
@@ -402,16 +418,24 @@ class AppShell extends ConsumerWidget {
                         ? profile!.fullName!
                         : 'College Buddy';
                     final email = profile?.email ?? '';
-                    final initial = fullName[0].toUpperCase();
+                    final initial = fullName
+                        .trim()
+                        .split(RegExp(r'\s+'))
+                        .where((part) => part.isNotEmpty)
+                        .take(2)
+                        .map((part) => part.characters.first)
+                        .join()
+                        .toUpperCase();
                     return Row(
                       children: [
                         CircleAvatar(
                           radius: 22,
-                          backgroundColor: colorScheme.primary,
+                          backgroundColor:
+                              AppColors.navigationHighlight(brightness),
                           child: Text(
                             initial,
                             style: AppTextStyles.titleMedium.copyWith(
-                              color: colorScheme.onPrimary,
+                              color: AppColors.accentInk(brightness),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -448,10 +472,11 @@ class AppShell extends ConsumerWidget {
                     children: [
                       CircleAvatar(
                         radius: 22,
-                        backgroundColor: colorScheme.primary,
+                        backgroundColor:
+                            AppColors.navigationHighlight(brightness),
                         child: Icon(
                           Icons.person_outline,
-                          color: colorScheme.onPrimary,
+                          color: AppColors.accentInk(brightness),
                         ),
                       ),
                       AppSpacing.gapW12,
@@ -468,7 +493,7 @@ class AppShell extends ConsumerWidget {
               // Main features list
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  padding: const EdgeInsets.all(AppSpacing.xs),
                   children: [
                     _DrawerNavTile(
                       icon: Icons.groups_outlined,
@@ -585,7 +610,6 @@ class AppShell extends ConsumerWidget {
                 backgroundColor: colorScheme.surface,
                 selectedIndex: currentIndex,
                 onDestinationSelected: _onDestinationSelected,
-                indicatorColor: colorScheme.primary.withValues(alpha: 0.12),
                 shadowColor: Colors.transparent,
                 destinations: [
                   NavigationDestination(
@@ -658,10 +682,13 @@ class _DrawerNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final foreground = selected ? colorScheme.primary : colorScheme.onSurface;
+    final foreground = selected
+        ? AppColors.accentInk(colorScheme.brightness)
+        : colorScheme.onSurface;
     return ListTile(
       selected: selected,
-      selectedTileColor: colorScheme.primary.withValues(alpha: 0.08),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      selectedTileColor: AppColors.navigationHighlight(colorScheme.brightness),
       leading: _NavDotBadge(
         showDot: showDot,
         child: Icon(selected ? selectedIcon : icon, color: foreground),

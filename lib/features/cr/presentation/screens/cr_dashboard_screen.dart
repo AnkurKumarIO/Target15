@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,13 +68,6 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
 
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    final primaryColor = AppColors.adaptivePrimary(brightness);
-    final mutedColor = AppColors.adaptiveTextMuted(brightness);
-    final borderColor = AppColors.adaptiveBorder(brightness);
-
-    final subtitle = cohort?.hasDeptAndYear == true
-        ? cohort!.classDisplayLabel
-        : 'Class Representative';
 
     return DevRoleSwitcher(
       child: Scaffold(
@@ -85,24 +79,13 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
           scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,
           titleSpacing: AppSpacing.md,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'CR Dashboard',
-                style: AppTextStyles.titleLarge.copyWith(
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: AppTextStyles.labelSmall.copyWith(color: mutedColor),
-              ),
-            ],
-          ),
+          title: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('CR Dashboard',
+                  style: AppTextStyles.titleLarge
+                      .copyWith(fontWeight: FontWeight.w800))),
           actions: [
-            const StudentViewButton(),
+            StudentViewButton(compact: MediaQuery.sizeOf(context).width < 430),
             IconButton(
               icon: Badge(
                 isLabelVisible: unreadCount > 0,
@@ -121,8 +104,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
                 onTap: () => context.push(AppRoutes.profile),
                 child: CircleAvatar(
                   radius: 15,
-                  backgroundColor:
-                      AppColors.adaptiveSurfaceVariant(brightness),
+                  backgroundColor: AppColors.adaptiveSurfaceVariant(brightness),
                   child: Text(
                     (profile?.fullName?.isNotEmpty == true)
                         ? profile!.fullName![0].toUpperCase()
@@ -136,29 +118,11 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
               ),
             ),
           ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(46),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: borderColor)),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                labelColor: primaryColor,
-                unselectedLabelColor: mutedColor,
-                indicatorColor: primaryColor,
-                indicatorWeight: 2.5,
-                labelStyle: AppTextStyles.labelMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                tabs: const [
-                  Tab(text: 'Overview'),
-                  Tab(text: 'Announcements'),
-                  Tab(text: 'Students'),
-                ],
-              ),
-            ),
-          ),
+          bottom: CampusTabs(controller: _tabController, tabs: const [
+            Text('Overview'),
+            Text('Announcements'),
+            Text('Students')
+          ]),
         ),
         body: TabBarView(
           controller: _tabController,

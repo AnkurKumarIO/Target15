@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/moderation_tab.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
@@ -27,8 +28,7 @@ class CouncilDashboardScreen extends ConsumerStatefulWidget {
       _CouncilDashboardScreenState();
 }
 
-class _CouncilDashboardScreenState
-    extends ConsumerState<CouncilDashboardScreen>
+class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
 
@@ -80,8 +80,7 @@ class _CouncilDashboardScreenState
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final borderColor = AppColors.adaptiveBorder(brightness);
+
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final pendingAsync = ref.watch(pendingApprovalsProvider);
@@ -93,27 +92,14 @@ class _CouncilDashboardScreenState
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         automaticallyImplyLeading: false,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Student Council',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: colorScheme.primary,
-                letterSpacing: 0.5,
-              ),
-            ),
-            Text(
-              'Dashboard',
-              style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
-            ),
-          ],
-        ),
+        title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Student Council',
+                style: AppTextStyles.titleLarge
+                    .copyWith(fontWeight: FontWeight.w800))),
         actions: [
           // Switch to normal student view
-          const StudentViewButton(),
+          StudentViewButton(compact: MediaQuery.sizeOf(context).width < 430),
 
           // Notifications
           IconButton(
@@ -122,8 +108,8 @@ class _CouncilDashboardScreenState
               isLabelVisible: unreadCount > 0,
               label: Text(
                 '$unreadCount',
-                style: const TextStyle(
-                    fontSize: 10, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
               ),
               backgroundColor: colorScheme.error,
               textColor: colorScheme.onError,
@@ -163,71 +149,29 @@ class _CouncilDashboardScreenState
           ),
           const SizedBox(width: 8),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(
-                  bottom: BorderSide(color: borderColor, width: 1)),
-            ),
-            child: TabBar(
-              controller: _tabs,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: colorScheme.primary,
-              unselectedLabelColor: textSecondary,
-              indicatorColor: colorScheme.primary,
-              indicatorSize: TabBarIndicatorSize.tab,
-              labelStyle: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w600),
-              unselectedLabelStyle: const TextStyle(fontSize: 12),
-              tabs: List.generate(_tabLabels.length, (i) {
-                // Show pending badge on Approvals tab
-                final showBadge = i == 1 && pendingCount > 0;
-                return Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(_tabIcons[i], size: 15),
-                      const SizedBox(width: 5),
-                      Text(_tabLabels[i]),
-                      if (showBadge) ...[
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: AppColors.danger,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '$pendingCount',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }),
-            ),
-          ),
-        ),
+        bottom: CampusTabs(controller: _tabs, scrollable: true, tabs: [
+          for (int i = 0; i < _tabLabels.length; i++)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(_tabIcons[i], size: 16),
+              const SizedBox(width: 6),
+              Text(_tabLabels[i]),
+              if (i == 1 && pendingCount > 0) ...[
+                const SizedBox(width: 6),
+                Badge(label: Text('$pendingCount'))
+              ]
+            ])
+        ]),
       ),
       body: DevRoleSwitcher(
         child: TabBarView(
           controller: _tabs,
-          children: const [
-            CouncilOverviewTab(),
-            CouncilApprovalsBody(),
-            CouncilDepartmentsTab(),
-            CouncilClubsTab(),
-            CouncilMembersTab(),
-            ModerationTab(),
+          children: [
+            CouncilOverviewTab(onSwitchTab: _tabs.animateTo),
+            const CouncilApprovalsBody(),
+            const CouncilDepartmentsTab(),
+            const CouncilClubsTab(),
+            const CouncilMembersTab(),
+            const ModerationTab(),
           ],
         ),
       ),
