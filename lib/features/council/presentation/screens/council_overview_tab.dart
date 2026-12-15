@@ -136,14 +136,9 @@ class CouncilOverviewTab extends ConsumerWidget {
               return Column(
                 children: byDept.entries.map((entry) {
                   final deptClasses = entry.value;
-                  final avg = deptClasses.isEmpty
-                      ? 0.0
-                      : deptClasses.fold<double>(0.0,
-                              (sum, c) => sum + (c.adoptionRate as double)) /
-                          deptClasses.length;
+                  final totalReg = deptClasses.fold<int>(
+                      0, (sum, c) => sum + (c.totalRegistered as int));
                   final successColor = AppColors.adaptiveSuccess(brightness);
-                  final warningColor = AppColors.adaptiveWarning(brightness);
-                  final barColor = avg >= 75 ? successColor : warningColor;
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -169,25 +164,16 @@ class CouncilOverviewTab extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              '${avg.toStringAsFixed(0)}% avg',
+                              '$totalReg registered',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: barColor,
+                                color: successColor,
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: avg / 100,
-                            minHeight: 5,
-                            backgroundColor: borderColor,
-                            valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                          ),
-                        ),
                         const SizedBox(height: 6),
                         Text(
                           '${deptClasses.length} class ${deptClasses.length == 1 ? 'section' : 'sections'}',

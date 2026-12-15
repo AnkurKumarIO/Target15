@@ -1,4 +1,3 @@
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -46,9 +45,9 @@ class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
 
     switch (_sortIndex) {
       case 1:
-        list.sort((a, b) => a.adoptionRate.compareTo(b.adoptionRate));
+        list.sort((a, b) => a.totalRegistered.compareTo(b.totalRegistered));
       case 2:
-        list.sort((a, b) => b.adoptionRate.compareTo(a.adoptionRate));
+        list.sort((a, b) => b.totalRegistered.compareTo(a.totalRegistered));
       default:
         list.sort((a, b) {
           final d = a.departmentCode.compareTo(b.departmentCode);
@@ -117,12 +116,8 @@ class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
             );
           }
 
-          // Aggregate for the summary banner
-          final totalStudents = all.fold<int>(0, (s, c) => s + c.totalEnrolled);
-          final totalOnboarded =
-              all.fold<int>(0, (s, c) => s + c.onboardedCount);
-          final instituteRate =
-              totalStudents > 0 ? (totalOnboarded / totalStudents * 100) : 0.0;
+          final totalRegistered =
+              all.fold<int>(0, (s, c) => s + c.totalRegistered);
 
           final sorted = _sorted(all);
 
@@ -133,12 +128,14 @@ class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 // ── Institute summary banner ───────────────────────────
-                AdoptionSummary(
-                    title: 'Institute-wide Adoption',
-                    total: totalStudents,
-                    joined: totalOnboarded,
-                    pending: totalStudents - totalOnboarded,
-                    rate: instituteRate),
+                _InstituteBanner(
+                  totalRegistered: totalRegistered,
+                  classCount: all.length,
+                  brightness: brightness,
+                  borderColor: borderColor,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                ),
                 const SizedBox(height: 12),
                 // ── Search ─────────────────────────────────────────────
                 AppTextField(
@@ -215,7 +212,62 @@ class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
   }
 }
 
-// ── Summary banner ────────────────────────────────────────────────────────────
+// ── Institute summary banner ──────────────────────────────────────────────────
+class _InstituteBanner extends StatelessWidget {
+  const _InstituteBanner({
+    required this.totalRegistered,
+    required this.classCount,
+    required this.brightness,
+    required this.borderColor,
+    required this.textPrimary,
+    required this.textSecondary,
+  });
+
+  final int        totalRegistered;
+  final int        classCount;
+  final Brightness brightness;
+  final Color      borderColor;
+  final Color      textPrimary;
+  final Color      textSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.primary.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: cs.primary.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.people_alt_outlined, color: cs.primary, size: 28),
+          const SizedBox(width: 14),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$totalRegistered students registered',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: cs.primary,
+                ),
+              ),
+              Text(
+                'Across $classCount class sections',
+                style: TextStyle(fontSize: 12, color: textSecondary),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Class row ─────────────────────────────────────────────────────────────────
 class _ClassRow extends StatelessWidget {
   const _ClassRow({
     required this.summary,
@@ -234,8 +286,7 @@ class _ClassRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final successColor = AppColors.adaptiveSuccess(brightness);
-    final warningColor = AppColors.adaptiveWarning(brightness);
-    final barColor = summary.adoptionRate >= 75 ? successColor : warningColor;
+    final barColor = summary.joinedThisWeek > 0 ? successColor : AppColors.adaptiveTextSecondary(brightness);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -274,7 +325,7 @@ class _ClassRow extends StatelessWidget {
                 ),
               ),
               Text(
-                '${summary.adoptionRate.toStringAsFixed(0)}%',
+                '${summary.totalRegistered}',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -283,20 +334,9 @@ class _ClassRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: summary.adoptionRate / 100,
-              minHeight: 5,
-              backgroundColor: borderColor,
-              valueColor: AlwaysStoppedAnimation<Color>(barColor),
-            ),
-          ),
           const SizedBox(height: 6),
           Text(
-            '${summary.onboardedCount} of ${summary.totalEnrolled} joined'
-            ' · ${summary.pendingCount} pending',
+            '${summary.totalRegistered} registered · ${summary.joinedThisWeek} this week',
             style: TextStyle(fontSize: 11, color: textSecondary),
           ),
         ],
