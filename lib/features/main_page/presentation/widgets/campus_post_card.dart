@@ -133,12 +133,21 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
             if (post.posterUrl != null)
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusMd)),
-                child: SmartPostImage(
-                  url: post.posterUrl!,
-                  height: 180,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorWidget: const SizedBox.shrink(),
+                child: Stack(
+                  children: [
+                    SmartPostImage(
+                      url: post.posterUrl!,
+                      height: 180,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorWidget: const SizedBox.shrink(),
+                    ),
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: MediaDownloadButton.overlay(url: post.posterUrl!),
+                    ),
+                  ],
                 ),
               ),
 

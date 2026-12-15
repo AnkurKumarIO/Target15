@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 
 class PostImageCarousel extends StatefulWidget {
   const PostImageCarousel({super.key, required this.imageUrls});
@@ -55,10 +56,28 @@ class _PostImageCarouselState extends State<PostImageCarousel> {
                       SafeArea(
                         child: Align(
                           alignment: Alignment.topRight,
-                          child: IconButton(
-                            tooltip: 'Close image',
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.close, color: Colors.white),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 12, right: 12),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                MediaDownloadButton.overlay(
+                                  url: widget.imageUrls[index],
+                                  iconSize: 20,
+                                  overlayPadding: 8,
+                                  borderRadius: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  tooltip: 'Close image',
+                                  onPressed: () => Navigator.pop(context),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -74,6 +93,13 @@ class _PostImageCarouselState extends State<PostImageCarousel> {
                   child: const Center(child: Icon(Icons.broken_image_outlined)),
                 ),
               ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            bottom: 12,
+            child: MediaDownloadButton.overlay(
+              url: widget.imageUrls[_index],
             ),
           ),
           if (widget.imageUrls.length > 1)

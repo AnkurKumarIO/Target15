@@ -6,10 +6,20 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/services/file_picker_helper.dart';
+import 'package:college_buddy/core/services/media_download_service.dart';
+
+/// Optional test hook to intercept external URL launches in widget tests.
+@visibleForTesting
+Future<void> Function(BuildContext context, String rawUrl)?
+    debugOpenExternalUrlOverride;
 
 /// Launches an external HTTP/HTTPS/data URL safely and surfaces an error snackbar
 /// if the platform cannot open it.
 Future<void> openExternalUrl(BuildContext context, String rawUrl) async {
+  final override = debugOpenExternalUrlOverride;
+  if (override != null) {
+    return override(context, rawUrl);
+  }
   final trimmed = rawUrl.trim();
   if (trimmed.isEmpty) return;
 
@@ -172,13 +182,25 @@ class _ImageLightboxDialogState extends State<_ImageLightboxDialog> {
             top: 16,
             right: 16,
             child: SafeArea(
-              child: IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.black54,
-                  foregroundColor: AppColors.white,
-                ),
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MediaDownloadButton.overlay(
+                    url: widget.imageUrls[_currentIndex],
+                    iconSize: 20,
+                    overlayPadding: 8,
+                    borderRadius: 20,
+                  ),
+                  AppSpacing.gapW8,
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black54,
+                      foregroundColor: AppColors.white,
+                    ),
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
             ),
           ),
@@ -357,17 +379,24 @@ class PostMediaGallery extends StatelessWidget {
               Positioned(
                 right: 8,
                 bottom: 8,
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Icon(
-                    Icons.zoom_out_map,
-                    size: 14,
-                    color: AppColors.white,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MediaDownloadButton.overlay(url: imageUrls.first),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.zoom_out_map,
+                        size: 14,
+                        color: AppColors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -393,6 +422,11 @@ class PostMediaGallery extends StatelessWidget {
                   width: 220,
                   height: 170,
                   fit: BoxFit.cover,
+                ),
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: MediaDownloadButton.overlay(url: imageUrls[i]),
                 ),
                 Positioned(
                   right: 6,
@@ -519,6 +553,12 @@ class PostAttachmentsList extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  MediaDownloadButton(
+                    url: attachment.url,
+                    fileName: attachment.name,
+                    mimeType: attachment.mimeType,
+                  ),
+                  const SizedBox(width: 4),
                   Icon(
                     Icons.open_in_new,
                     size: 16,
@@ -530,6 +570,139 @@ class PostAttachmentsList extends StatelessWidget {
           ),
         );
       }).toList(),
+    );
+  }
+}
+
+/// Icon-only button for downloading an image, PDF, video, or attachment to the
+/// user's device without triggering parent card tap handlers.
+class MediaDownloadButton extends StatefulWidget {
+  const MediaDownloadButton({
+    super.key,
+    required this.url,
+    this.fileName,
+    this.mimeType,
+  })  : _overlay = false,
+        iconSize = 18,
+        overlayPadding = 5,
+        borderRadius = 6;
+
+  const MediaDownloadButton.overlay({
+    super.key,
+    required this.url,
+    this.fileName,
+    this.mimeType,
+    this.iconSize = 16,
+    this.overlayPadding = 5,
+    this.borderRadius = 6,
+  }) : _overlay = true;
+
+  final String url;
+  final String? fileName;
+  final String? mimeType;
+  final bool _overlay;
+  final double iconSize;
+  final double overlayPadding;
+  final double borderRadius;
+
+  @override
+  State<MediaDownloadButton> createState() => _MediaDownloadButtonState();
+}
+
+class _MediaDownloadButtonState extends State<MediaDownloadButton> {
+  bool _downloading = false;
+
+  Future<void> _download() async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final savedLocation = await MediaDownloadService.saveFile(
+        url: widget.url,
+        fileName: widget.fileName,
+        mimeType: widget.mimeType,
+      );
+      if (messenger != null && messenger.mounted) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(content: Text('Saved to $savedLocation')),
+        );
+      }
+    } catch (_) {
+      if (messenger != null && messenger.mounted) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Could not download file. Please try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _downloading = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget._overlay) {
+      return Semantics(
+        button: true,
+        label: 'Download',
+        child: Tooltip(
+          message: 'Download',
+          child: Material(
+            color: Colors.black54,
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _downloading ? null : _download,
+              child: Padding(
+                padding: EdgeInsets.all(widget.overlayPadding),
+                child: _downloading
+                    ? SizedBox(
+                        width: widget.iconSize,
+                        height: widget.iconSize,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.white,
+                        ),
+                      )
+                    : Icon(
+                        Icons.download_rounded,
+                        size: widget.iconSize,
+                        color: AppColors.white,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final brightness = Theme.of(context).brightness;
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    return IconButton(
+      onPressed: _downloading ? null : _download,
+      tooltip: 'Download',
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      padding: EdgeInsets.zero,
+      icon: _downloading
+          ? SizedBox(
+              width: widget.iconSize,
+              height: widget.iconSize,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: infoColor,
+              ),
+            )
+          : Icon(
+              Icons.download_rounded,
+              size: widget.iconSize,
+              color: infoColor,
+            ),
     );
   }
 }

@@ -1,11 +1,15 @@
 package `in`.ac.vnit.collegebuddy.college_buddy
 
 import android.app.PendingIntent
-import androidx.core.app.NotificationCompat
+import android.content.ContentValues
 import android.content.Intent
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,6 +21,7 @@ class MainActivity : FlutterActivity() {
     private var alerts: MethodChannel? = null
     private val alertId = "college_buddy.inbox_id"
     private val CHANNEL = "college_buddy/install_apk"
+    private val MEDIA_DOWNLOAD_CHANNEL = "college_buddy/media_download"
     private val REQUEST_INSTALL_PERMISSION = 1001
 
     private var pendingFilePath: String? = null
@@ -76,6 +81,29 @@ class MainActivity : FlutterActivity() {
                     } else {
                         launchInstaller(path, result)
                     }
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MEDIA_DOWNLOAD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "saveToDevice") {
+                    val tempPath = call.argument<String>("tempPath")
+                    val fileName = call.argument<String>("fileName")
+                    val mimeType = call.argument<String>("mimeType") ?: "application/octet-stream"
+                    if (tempPath.isNullOrEmpty() || fileName.isNullOrEmpty()) {
+                        result.error("INVALID_ARGS", "Missing file path or name.", null)
+                        return@setMethodCallHandler
+                    }
+                    Thread {
+                        try {
+                            val savedLabel = saveFileToDevice(tempPath, fileName, mimeType)
+                            runOnUiThread { result.success(savedLabel) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("SAVE_FAILED", e.message, null) }
+                        }
+                    }.start()
                 } else {
                     result.notImplemented()
                 }
@@ -152,5 +180,97 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             result.error("INSTALL_FAILED", e.message, null)
         }
+    }
+
+    private fun saveFileToDevice(tempPath: String, fileName: String, mimeType: String): String {
+        val sourceFile = File(tempPath)
+        if (!sourceFile.exists()) {
+            throw IllegalStateException("Downloaded temp file does not exist.")
+        }
+
+        val (publicSubDir, relativeFolder, label) = when {
+            mimeType.startsWith("image/") -> Triple(
+                Environment.DIRECTORY_PICTURES,
+                "${Environment.DIRECTORY_PICTURES}/CollegeBuddy",
+                "Pictures/CollegeBuddy"
+            )
+            mimeType.startsWith("video/") -> Triple(
+                Environment.DIRECTORY_MOVIES,
+                "${Environment.DIRECTORY_MOVIES}/CollegeBuddy",
+                "Movies/CollegeBuddy"
+            )
+            else -> Triple(
+                Environment.DIRECTORY_DOWNLOADS,
+                "${Environment.DIRECTORY_DOWNLOADS}/CollegeBuddy",
+                "Downloads/CollegeBuddy"
+            )
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val collection = when {
+                mimeType.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                mimeType.startsWith("video/") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            }
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relativeFolder)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(collection, values)
+                ?: throw IllegalStateException("Could not create MediaStore entry.")
+            try {
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    sourceFile.inputStream().use { input -> input.copyTo(out) }
+                } ?: throw IllegalStateException("Could not open output stream.")
+                val doneValues = ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }
+                contentResolver.update(uri, doneValues, null, null)
+                return "$label/$fileName"
+            } catch (e: Exception) {
+                contentResolver.delete(uri, null, null)
+                throw e
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        val publicRoot = Environment.getExternalStoragePublicDirectory(publicSubDir)
+        val canWritePublic = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val targetDir = if (canWritePublic && publicRoot != null) {
+            File(publicRoot, "CollegeBuddy")
+        } else {
+            File(getExternalFilesDir(publicSubDir) ?: filesDir, "CollegeBuddy")
+        }
+        if (!targetDir.exists()) targetDir.mkdirs()
+
+        val destFile = uniqueTargetFile(targetDir, fileName)
+        sourceFile.inputStream().use { input ->
+            destFile.outputStream().use { out -> input.copyTo(out) }
+        }
+        MediaScannerConnection.scanFile(
+            this,
+            arrayOf(destFile.absolutePath),
+            arrayOf(mimeType),
+            null
+        )
+        return if (canWritePublic) "$label/${destFile.name}" else destFile.absolutePath
+    }
+
+    private fun uniqueTargetFile(dir: File, fileName: String): File {
+        var candidate = File(dir, fileName)
+        if (!candidate.exists()) return candidate
+        val dot = fileName.lastIndexOf('.')
+        val stem = if (dot > 0) fileName.substring(0, dot) else fileName
+        val ext = if (dot > 0) fileName.substring(dot) else ""
+        var index = 1
+        while (candidate.exists()) {
+            candidate = File(dir, "$stem ($index)$ext")
+            index++
+        }
+        return candidate
     }
 }

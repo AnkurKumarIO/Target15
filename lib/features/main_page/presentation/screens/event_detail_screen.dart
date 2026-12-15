@@ -154,17 +154,29 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         Positioned(
                           right: 12,
                           bottom: 12,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.zoom_out_map,
-                              size: 16,
-                              color: AppColors.white,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              MediaDownloadButton.overlay(
+                                url: post.posterUrl!,
+                                iconSize: 16,
+                                overlayPadding: 6,
+                                borderRadius: 8,
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.zoom_out_map,
+                                  size: 16,
+                                  color: AppColors.white,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],

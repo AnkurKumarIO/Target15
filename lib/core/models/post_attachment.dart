@@ -203,3 +203,67 @@ String inferMimeTypeFromName(String filename) {
       return 'application/octet-stream';
   }
 }
+
+/// Extracts the MIME type from a `data:<mime>;base64,...` URI if present.
+String? inferMimeTypeFromDataUri(String url) {
+  if (!url.startsWith('data:')) return null;
+  final headerEnd = url.indexOf(',');
+  if (headerEnd <= 5) return null;
+  final header = url.substring(5, headerEnd);
+  final semi = header.indexOf(';');
+  final mime = (semi >= 0 ? header.substring(0, semi) : header).trim();
+  return mime.isEmpty ? null : mime.toLowerCase();
+}
+
+/// Maps a standard [mimeType] back to a clean lowercase file extension.
+String? inferExtensionFromMimeType(String? mimeType) {
+  if (mimeType == null || mimeType.trim().isEmpty) return null;
+  final normalized = mimeType.split(';').first.trim().toLowerCase();
+  switch (normalized) {
+    case 'image/jpeg':
+    case 'image/jpg':
+      return 'jpg';
+    case 'image/png':
+      return 'png';
+    case 'image/webp':
+      return 'webp';
+    case 'image/gif':
+      return 'gif';
+    case 'image/heic':
+      return 'heic';
+    case 'video/mp4':
+      return 'mp4';
+    case 'video/quicktime':
+      return 'mov';
+    case 'video/webm':
+      return 'webm';
+    case 'video/3gpp':
+      return '3gp';
+    case 'video/x-m4v':
+      return 'm4v';
+    case 'video/x-msvideo':
+      return 'avi';
+    case 'application/pdf':
+      return 'pdf';
+    case 'text/plain':
+      return 'txt';
+    case 'text/csv':
+      return 'csv';
+    case 'application/msword':
+      return 'doc';
+    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+      return 'docx';
+    case 'application/vnd.ms-excel':
+      return 'xls';
+    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+      return 'xlsx';
+    case 'application/vnd.ms-powerpoint':
+      return 'ppt';
+    case 'application/vnd.openxmlformats-officedocument.presentationml.presentation':
+      return 'pptx';
+    case 'application/zip':
+      return 'zip';
+    default:
+      return null;
+  }
+}
