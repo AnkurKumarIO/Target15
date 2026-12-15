@@ -294,8 +294,8 @@ bool isShellTabNotificationRoute(String route) {
     '/clubs',
     '/academics',
     '/main-page',
-    '/lost-found',
     '/sports',
+    '/profile',
   }.contains(path);
 }
 

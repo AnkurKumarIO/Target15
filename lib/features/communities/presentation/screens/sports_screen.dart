@@ -57,7 +57,7 @@ class _SportsScreenState extends ConsumerState<SportsScreen>
     final profile = ref.watch(currentProfileProvider).value;
     final isFirstYear = profile?.year == 1;
     final activeBranch = ref.watch(activeShellBranchProvider);
-    final isSportsVisible = activeBranch == null || activeBranch == 4;
+    final isSportsVisible = activeBranch == null || activeBranch == 3;
     final hasUnreadSports = ref.watch(hasUnreadSportsMainProvider);
     final hasUnreadIntramural = ref.watch(hasUnreadIntramuralProvider);
 

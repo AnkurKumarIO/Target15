@@ -465,7 +465,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      container.read(activeShellBranchProvider.notifier).state = 4;
+      container.read(activeShellBranchProvider.notifier).state = 3;
 
       await tester.pumpWidget(
         UncontrolledProviderScope(

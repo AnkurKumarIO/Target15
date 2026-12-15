@@ -38,8 +38,8 @@ class AppShell extends ConsumerWidget {
       case 0: return 'Clubs';
       case 1: return 'Academics';
       case 2: return 'Home';
-      case 3: return 'Lost & Found';
-      case 4: return 'Sports';
+      case 3: return 'Sports';
+      case 4: return 'My Profile';
       default: return 'College Buddy';
     }
   }
@@ -287,7 +287,7 @@ class AppShell extends ConsumerWidget {
               ),
             ),
             Text(
-              isClubHeadView
+              (isClubHeadView && currentIndex != 4)
                   ? (ref.watch(activeClubRoleTypeProvider) == 'core'
                       ? 'Core Member'
                       : 'Club Head')
@@ -300,29 +300,13 @@ class AppShell extends ConsumerWidget {
           // ── Club Head view ─────────────────────────────────────────────
           if (isClubHeadView) ...[
             const StudentViewButton(),
-            IconButton(
-              tooltip: 'My Profile',
-              icon: profileAsync.maybeWhen(
-                data: (profile) {
-                  final initial = (profile?.fullName?.isNotEmpty ?? false)
-                      ? profile!.fullName![0].toUpperCase()
-                      : 'U';
-                  return CircleAvatar(
-                    radius: 14,
-                    backgroundColor: colorScheme.primary,
-                    child: Text(initial,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onPrimary)),
-                  );
-                },
-                orElse: () =>
-                    Icon(Icons.account_circle_outlined, color: titleColor),
+            Builder(
+              builder: (menuCtx) => IconButton(
+                tooltip: 'Menu',
+                icon: Icon(Icons.menu, color: titleColor),
+                onPressed: () => Scaffold.of(menuCtx).openEndDrawer(),
               ),
-              onPressed: () => context.push('/profile'),
             ),
-            const SignOutIconButton(),
             const SizedBox(width: 8),
           ] else ...[
             // ── Single "Roles" pill — collapses all role buttons ──────────
@@ -389,37 +373,205 @@ class AppShell extends ConsumerWidget {
               ),
               onPressed: () => context.push('/notifications'),
             ),
-            // Profile avatar
-            IconButton(
-              tooltip: 'My Profile',
-              icon: profileAsync.maybeWhen(
-                data: (profile) {
-                  final initial = (profile?.fullName?.isNotEmpty ?? false)
-                      ? profile!.fullName![0].toUpperCase()
-                      : 'U';
-                  return CircleAvatar(
-                    radius: 14,
-                    backgroundColor: colorScheme.primary,
-                    child: Text(initial,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onPrimary)),
-                  );
-                },
-                orElse: () =>
-                    Icon(Icons.account_circle_outlined, color: titleColor),
+            Builder(
+              builder: (menuCtx) => IconButton(
+                tooltip: 'Menu',
+                icon: Icon(Icons.menu, color: titleColor),
+                onPressed: () => Scaffold.of(menuCtx).openEndDrawer(),
               ),
-              onPressed: () => context.push('/profile'),
-            ),
-            IconButton(
-              tooltip: 'Settings',
-              icon: Icon(Icons.settings_outlined, color: titleColor),
-              onPressed: () => context.push('/settings'),
             ),
             const SizedBox(width: 8),
           ],
         ],
+      ),
+      endDrawer: Drawer(
+        backgroundColor: colorScheme.surface,
+        child: SafeArea(
+          child: Column(
+            children: [
+              // User header
+              Container(
+                width: double.infinity,
+                padding: AppSpacing.paddingMd,
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: borderColor)),
+                ),
+                child: profileAsync.maybeWhen(
+                  data: (profile) {
+                    final fullName = (profile?.fullName?.isNotEmpty ?? false)
+                        ? profile!.fullName!
+                        : 'College Buddy';
+                    final email = profile?.email ?? '';
+                    final initial = fullName[0].toUpperCase();
+                    return Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 22,
+                          backgroundColor: colorScheme.primary,
+                          child: Text(
+                            initial,
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: colorScheme.onPrimary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        AppSpacing.gapW12,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.titleMedium.copyWith(
+                                  color: titleColor,
+                                ),
+                              ),
+                              if (email.isNotEmpty)
+                                Text(
+                                  email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodySmall.copyWith(
+                                    color: mutedColor,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                  orElse: () => Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: colorScheme.primary,
+                        child: Icon(
+                          Icons.person_outline,
+                          color: colorScheme.onPrimary,
+                        ),
+                      ),
+                      AppSpacing.gapW12,
+                      Text(
+                        'College Buddy',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: titleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Main features list
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  children: [
+                    _DrawerNavTile(
+                      icon: Icons.groups_outlined,
+                      selectedIcon: Icons.groups,
+                      label: 'Clubs',
+                      selected: currentIndex == 0,
+                      showDot: hasUnreadClubs,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        _onDestinationSelected(0);
+                      },
+                    ),
+                    _DrawerNavTile(
+                      icon: Icons.menu_book_outlined,
+                      selectedIcon: Icons.menu_book,
+                      label: 'Academics',
+                      selected: currentIndex == 1,
+                      showDot: hasUnreadAcademics,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        _onDestinationSelected(1);
+                      },
+                    ),
+                    _DrawerNavTile(
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home,
+                      label: 'Home',
+                      selected: currentIndex == 2,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        _onDestinationSelected(2);
+                      },
+                    ),
+                    _DrawerNavTile(
+                      icon: Icons.sports_basketball_outlined,
+                      selectedIcon: Icons.sports_basketball,
+                      label: 'Sports',
+                      selected: currentIndex == 3,
+                      showDot: hasUnreadSports,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        _onDestinationSelected(3);
+                      },
+                    ),
+                    _DrawerNavTile(
+                      icon: Icons.find_in_page_outlined,
+                      selectedIcon: Icons.find_in_page,
+                      label: 'Lost & Found',
+                      showDot: hasUnreadLostFound,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push(AppRoutes.lostFound);
+                      },
+                    ),
+                    _DrawerNavTile(
+                      icon: Icons.person_outline,
+                      selectedIcon: Icons.person,
+                      label: 'Profile',
+                      selected: currentIndex == 4,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        _onDestinationSelected(4);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.settings_outlined, color: titleColor),
+                title: Text(
+                  'Settings',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: titleColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.push(AppRoutes.settings);
+                },
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.logout_rounded,
+                  color: AppColors.adaptiveDanger(brightness),
+                ),
+                title: Text(
+                  'Log Out',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.adaptiveDanger(brightness),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  confirmAndSignOut(context, ref);
+                },
+              ),
+              AppSpacing.gapH8,
+            ],
+          ),
+        ),
       ),
       body: DevRoleSwitcher(child: UpdateChecker(child: navigationShell)),
       bottomNavigationBar: isClubHeadView
@@ -465,17 +617,6 @@ class AppShell extends ConsumerWidget {
                   ),
                   NavigationDestination(
                     icon: _NavDotBadge(
-                      showDot: hasUnreadLostFound,
-                      child: const Icon(Icons.find_in_page_outlined),
-                    ),
-                    selectedIcon: _NavDotBadge(
-                      showDot: hasUnreadLostFound,
-                      child: const Icon(Icons.find_in_page),
-                    ),
-                    label: 'Lost & Found',
-                  ),
-                  NavigationDestination(
-                    icon: _NavDotBadge(
                       showDot: hasUnreadSports,
                       child: const Icon(Icons.sports_basketball_outlined),
                     ),
@@ -485,9 +626,54 @@ class AppShell extends ConsumerWidget {
                     ),
                     label: 'Sports',
                   ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person),
+                    label: 'Profile',
+                  ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _DrawerNavTile extends StatelessWidget {
+  const _DrawerNavTile({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+    this.showDot = false,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final foreground = selected ? colorScheme.primary : colorScheme.onSurface;
+    return ListTile(
+      selected: selected,
+      selectedTileColor: colorScheme.primary.withValues(alpha: 0.08),
+      leading: _NavDotBadge(
+        showDot: showDot,
+        child: Icon(selected ? selectedIcon : icon, color: foreground),
+      ),
+      title: Text(
+        label,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: foreground,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }

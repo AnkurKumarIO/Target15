@@ -36,14 +36,14 @@ class _TestShell extends ConsumerWidget {
                   label: 'Home',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.find_in_page_outlined),
-                  selectedIcon: Icon(Icons.find_in_page),
-                  label: 'Lost & Found',
-                ),
-                NavigationDestination(
                   icon: Icon(Icons.sports_basketball_outlined),
                   selectedIcon: Icon(Icons.sports_basketball),
                   label: 'Sports',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Profile',
                 ),
               ],
             ),
@@ -80,8 +80,8 @@ void main() {
     // Other tab labels don't appear.
     expect(find.text('Academics'), findsNothing);
     expect(find.text('Home'), findsNothing);
-    expect(find.text('Lost & Found'), findsNothing);
     expect(find.text('Sports'), findsNothing);
+    expect(find.text('Profile'), findsNothing);
   });
 
   testWidgets('Student view shows all 5 tabs', (tester) async {
@@ -91,8 +91,8 @@ void main() {
     expect(find.text('Clubs'), findsOneWidget);
     expect(find.text('Academics'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Lost & Found'), findsOneWidget);
     expect(find.text('Sports'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
   });
 
   testWidgets('Switching from Club Head to Student view restores all tabs',

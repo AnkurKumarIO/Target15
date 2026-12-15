@@ -23,13 +23,11 @@ class LostFoundFeedScreen extends ConsumerWidget {
     final email = user?.email;
     final userName = email == null ? 'Campus member' : email.split('@').first;
     final colors = Theme.of(context).colorScheme;
-    final activeBranch = ref.watch(activeShellBranchProvider);
     ref.watch(hasUnreadLostFoundProvider);
     scheduleMarkRoutesRead(
       context,
       ref,
-      shouldMark: (activeBranch == null || activeBranch == 3) &&
-          !feed.isLoading,
+      shouldMark: !feed.isLoading,
       routes: const ['/lost-found'],
     );
 
@@ -42,6 +40,9 @@ class LostFoundFeedScreen extends ConsumerWidget {
     });
 
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Lost & Found'),
+      ),
       body: feed.isLoading && feed.posts.isEmpty
           ? const LoadingView()
           : feed.error != null && feed.posts.isEmpty

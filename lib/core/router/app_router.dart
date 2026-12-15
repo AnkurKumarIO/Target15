@@ -229,16 +229,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
-        path: AppRoutes.profile,
-        builder: (context, state) => const ProfileScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.editProfile,
         redirect: (context, state) => AppRoutes.profile,
       ),
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.lostFound,
+        builder: (context, state) => const LostFoundFeedScreen(),
       ),
       GoRoute(
         path: AppRoutes.lostFoundCreate,
@@ -371,20 +371,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.lostFound,
-                builder: (context, state) => const LostFoundFeedScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: AppRoutes.sports,
                 builder: (context, state) {
                   final tab = state.uri.queryParameters['tab'];
                   final initialIndex = tab == 'intramural' ? 1 : 0;
                   return SportsScreen(initialTabIndex: initialIndex);
                 },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) =>
+                    const ProfileScreen(embeddedInShell: true),
               ),
             ],
           ),

@@ -8,7 +8,12 @@ import '../../../roles/presentation/role_provider.dart';
 import '../profile_controller.dart';
 
 class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    this.embeddedInShell = false,
+  });
+
+  final bool embeddedInShell;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -16,9 +21,11 @@ class ProfileScreen extends ConsumerWidget {
     final rolesAsync = ref.watch(effectiveUserRolesProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Profile'),
-      ),
+      appBar: embeddedInShell
+          ? null
+          : AppBar(
+              title: const Text('My Profile'),
+            ),
       body: profileAsync.when(
         data: (profile) {
           if (profile == null) {
