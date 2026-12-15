@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.19
+- Fixed the floating navigation outline being painted over by the navigation bar.
+
 ## 1.0.18
 - Fixed the floating navigation bar border so the outline displays cleanly around all corners.
 

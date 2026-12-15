@@ -660,7 +660,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                     color: colorScheme.surface,
                     borderRadius:
                         BorderRadius.circular(AppSpacing.radiusXl),
-                    border: Border.all(color: borderColor, width: 1),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(
@@ -670,6 +669,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                         offset: const Offset(0, 4),
                       ),
                     ],
+                  ),
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius:
+                        BorderRadius.circular(AppSpacing.radiusXl),
+                    border: Border.all(color: borderColor, width: 1),
                   ),
                   child: ClipRRect(
                     borderRadius:

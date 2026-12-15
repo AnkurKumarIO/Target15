@@ -172,9 +172,12 @@ void main() {
         find.ancestor(of: navBar, matching: find.byType(Container)).first,
       );
       final navDecoration = navContainer.decoration! as BoxDecoration;
-      expect(navDecoration.border!.top.width, 1);
+      expect(navDecoration.border, isNull);
+      final navForegroundDecoration =
+          navContainer.foregroundDecoration! as BoxDecoration;
+      expect(navForegroundDecoration.border!.top.width, 1);
       expect(
-        navDecoration.border!.top.color,
+        navForegroundDecoration.border!.top.color,
         AppColors.adaptiveBorder(dark ? Brightness.dark : Brightness.light),
       );
       final screenWidth = tester.view.physicalSize.width /
