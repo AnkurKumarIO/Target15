@@ -151,7 +151,7 @@ class CrRepository {
   static const List<CrStudentEntry> devSampleStudents = [
     CrStudentEntry(
       id: 'dev-stu-1',
-      fullName: 'Aarav Sharma',
+      fullName: 'Student 05',
       email: 'bt25cse001@students.vnit.ac.in',
       rollNo: 'BT25CSE001',
       classId: 'cls-cse-3a',
@@ -160,7 +160,7 @@ class CrRepository {
     ),
     CrStudentEntry(
       id: 'dev-stu-2',
-      fullName: 'Bhavna Deshmukh',
+      fullName: 'Student 06',
       email: 'bt25cse002@students.vnit.ac.in',
       rollNo: 'BT25CSE002',
       classId: 'cls-cse-3a',
@@ -169,7 +169,7 @@ class CrRepository {
     ),
     CrStudentEntry(
       id: 'dev-stu-3',
-      fullName: 'Chetan Kulkarni',
+      fullName: 'Student 07',
       email: 'bt25cse003@students.vnit.ac.in',
       rollNo: 'BT25CSE003',
       classId: 'cls-cse-3b',
@@ -178,7 +178,7 @@ class CrRepository {
     ),
     CrStudentEntry(
       id: 'dev-stu-4',
-      fullName: 'Devika Nair',
+      fullName: 'Student 08',
       email: 'bt25cse010@students.vnit.ac.in',
       rollNo: 'BT25CSE010',
       classId: 'cls-cse-3a',
@@ -187,7 +187,7 @@ class CrRepository {
     ),
     CrStudentEntry(
       id: 'dev-stu-5',
-      fullName: 'Eshan Verma',
+      fullName: 'Student 09',
       email: 'bt25cse012@students.vnit.ac.in',
       rollNo: 'BT25CSE012',
       classId: 'cls-cse-3b',

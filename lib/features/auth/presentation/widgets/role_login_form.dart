@@ -78,8 +78,8 @@ class _RoleLoginFormState extends ConsumerState<RoleLoginForm> {
                 AppSpacing.gapW12,
                 Expanded(
                   child: Text(
-                    'System login for the ACM VNIT admin team (and '
-                    'non-student SC accounts). Everyone else — students, '
+                    'System login for administrators and '
+                    'non-student SC accounts. Everyone else — students, '
                     'CRs, DRs, club heads — uses the Student tab above.',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: theme.colorScheme.onSurface,

@@ -68,7 +68,7 @@ class ClubModel {
         host.endsWith('.instagr.am');
     if (!isInstagramHost) {
       throw const FormatException(
-        'Enter an instagram.com link or @handle (e.g. @acm.vnit).',
+        'Enter an Instagram profile URL or @handle.',
       );
     }
     return uri.scheme == 'http' ? uri.replace(scheme: 'https').toString() : candidate;

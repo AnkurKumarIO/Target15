@@ -140,7 +140,7 @@ final samplePosts = <PostModel>[
   PostModel(
     id: 'sample-lost-airpods',
     userId: 'sample-user-1',
-    userName: 'Riya S.',
+    userName: 'Student 24',
     type: PostType.lost,
     title: 'Black AirPods Pro',
     description:
@@ -153,7 +153,7 @@ final samplePosts = <PostModel>[
   PostModel(
     id: 'sample-found-airpods',
     userId: 'sample-user-2',
-    userName: 'Kunal P.',
+    userName: 'Student 25',
     type: PostType.found,
     title: 'Found black AirPods case',
     description:
@@ -165,7 +165,7 @@ final samplePosts = <PostModel>[
   PostModel(
     id: 'sample-found-card',
     userId: 'sample-user-3',
-    userName: 'Aarav M.',
+    userName: 'Student 26',
     type: PostType.found,
     title: 'Student ID card',
     description: 'Picked up near the mechanical engineering block.',
@@ -176,7 +176,7 @@ final samplePosts = <PostModel>[
   PostModel(
     id: 'sample-lost-notebook',
     userId: 'sample-user-4',
-    userName: 'Dev N.',
+    userName: 'Student 27',
     type: PostType.lost,
     title: 'Blue Data Structures notebook',
     description: 'Has handwritten lecture notes and my name on the first page.',
@@ -187,7 +187,7 @@ final samplePosts = <PostModel>[
   PostModel(
     id: 'sample-found-keys',
     userId: 'sample-user-5',
-    userName: 'Meera T.',
+    userName: 'Student 28',
     type: PostType.found,
     title: 'Set of keys with a red tag',
     description: 'Found outside the sports complex reception.',

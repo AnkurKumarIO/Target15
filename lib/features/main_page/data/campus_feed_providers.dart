@@ -66,12 +66,12 @@ final List<CampusPostModel> _devCampusPosts = [
   CampusPostModel(
     id: 'post-1',
     authorId: 'dev-user-001',
-    authorName: 'Arjun Mehta',
+    authorName: 'Student 01',
     authorRole: 'Club Head',
     clubId: 'club-acm',
-    clubName: 'ACM Student Chapter',
+    clubName: 'Club A',
     kind: PostKind.event,
-    title: 'CodeSprint 2027: 24-Hour Annual Hackathon',
+    title: '24-Hour Hackathon',
     body:
         'Join the biggest annual hackathon on campus! Work in teams of 3–4, build groundbreaking solutions for smart campus problems, and win prizes worth ₹50,000. Food and refreshments provided.',
     venue: 'Computer Science Department, Lab 201 & LT-1',
@@ -79,7 +79,7 @@ final List<CampusPostModel> _devCampusPosts = [
     endsAt: _daysFromNow(4, hours: 9),
     posterUrl: null,
     links: const [
-      PostLink(url: 'https://acm.vnit.ac.in', label: 'Hackathon Portal'),
+      PostLink(url: 'https://example.com/hackathon', label: 'Hackathon Portal'),
     ],
     status: PostStatus.approved,
     createdAt: _daysAgo(2),
@@ -131,10 +131,10 @@ final List<CampusPostModel> _devCampusPosts = [
   CampusPostModel(
     id: 'post-4',
     authorId: 'dev-user-001',
-    authorName: 'Arjun Mehta',
+    authorName: 'Student 01',
     authorRole: 'Club Head',
     clubId: 'club-music',
-    clubName: 'Music Club – Sargam',
+    clubName: 'Club D',
     kind: PostKind.event,
     title: 'Acoustic Jam Night Under the Stars',
     body:
@@ -152,10 +152,10 @@ final List<CampusPostModel> _devCampusPosts = [
   CampusPostModel(
     id: 'post-5',
     authorId: 'dev-user-001',
-    authorName: 'Arjun Mehta',
+    authorName: 'Student 01',
     authorRole: 'Club Head',
     clubId: 'club-lit',
-    clubName: 'Literary Club – Spandan',
+    clubName: 'Club C',
     kind: PostKind.notice,
     title: 'Parliamentary Debate Orientation',
     body: 'Draft notice for debating championship orientation.',
@@ -181,7 +181,7 @@ final List<PostChangeModel> _devPostChanges = [
     oldValue: 'Seminar Hall 3',
     newValue: 'Computer Science Department, Lab 201 & LT-1',
     changedBy: 'dev-user-001',
-    changedByName: 'Arjun Mehta',
+    changedByName: 'Student 01',
     changedAt: _daysAgo(1, hours: 4),
   ),
 ];

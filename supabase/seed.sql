@@ -32,12 +32,12 @@ ON CONFLICT (department_id, year, section) DO NOTHING;
 
 -- 3. Clubs
 INSERT INTO public.clubs (id, name, description, logo_url, status) VALUES
-    ('33333333-3333-3333-3333-333333333301', 'ACM VNIT', 'Association for Computing Machinery Student Chapter', 'https://vnit.ac.in/acm/logo.png', 'active'),
-    ('33333333-3333-3333-3333-333333333302', 'IEEE VNIT', 'Institute of Electrical and Electronics Engineers Student Branch', 'https://vnit.ac.in/ieee/logo.png', 'active'),
-    ('33333333-3333-3333-3333-333333333303', 'E-Cell VNIT', 'Entrepreneurship Cell VNIT', 'https://vnit.ac.in/ecell/logo.png', 'active'),
-    ('33333333-3333-3333-3333-333333333304', 'Octaves', 'The Official Music Club of VNIT', 'https://vnit.ac.in/octaves/logo.png', 'active'),
-    ('33333333-3333-3333-3333-333333333305', 'Halla Bol', 'Dramatics Society of VNIT', 'https://vnit.ac.in/hallabol/logo.png', 'active')
-ON CONFLICT (name) DO NOTHING;
+    ('33333333-3333-3333-3333-333333333301', 'Club A', 'Computing and programming', NULL, 'active'),
+    ('33333333-3333-3333-3333-333333333302', 'Club B', 'Engineering and electronics', NULL, 'active'),
+    ('33333333-3333-3333-3333-333333333303', 'Club C', 'Entrepreneurship', NULL, 'active'),
+    ('33333333-3333-3333-3333-333333333304', 'Club D', 'Music', NULL, 'active'),
+    ('33333333-3333-3333-3333-333333333305', 'Club E', 'Drama', NULL, 'active')
+ON CONFLICT DO NOTHING;
 
 -- 4. Test Seed Users in auth.users (Optional for local Supabase emulator)
 -- Passwords / OTP will be simulated or registered during dev testing.
@@ -53,7 +53,7 @@ DECLARE
     club_head_id UUID := 'ffffffff-ffff-ffff-ffff-ffffffffffff';
     cse_dept UUID := '11111111-1111-1111-1111-111111111101';
     cse_3a_class UUID := '22222222-2222-2222-2222-222222222205';
-    acm_club UUID := '33333333-3333-3333-3333-333333333301';
+    sample_club UUID := '33333333-3333-3333-3333-333333333301';
 BEGIN
     -- Check if auth users exist before inserting profiles (safe for hosted Supabase)
     IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'auth' AND table_name = 'users') THEN
@@ -65,7 +65,7 @@ BEGIN
             (cr_id, 'cr.cse3a@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
             (sports_sec_id, 'sports.sec@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
             (student_id, 'student@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now()),
-            (club_head_id, 'acm.head@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
+            (club_head_id, 'club.head@students.vnit.ac.in', '', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
         ON CONFLICT (id) DO NOTHING;
     END IF;
 
@@ -77,7 +77,7 @@ BEGIN
         (cr_id, 'cr.cse3a@students.vnit.ac.in', 'Class Representative', 'BT22CSE045', cse_dept, 3, cse_3a_class, true),
         (sports_sec_id, 'sports.sec@students.vnit.ac.in', 'Sports Secretary', 'BT21MME012', '11111111-1111-1111-1111-111111111107', 4, NULL, true),
         (student_id, 'student@students.vnit.ac.in', 'Test Student', 'BT22CSE099', cse_dept, 3, cse_3a_class, true),
-        (club_head_id, 'acm.head@students.vnit.ac.in', 'ACM Club Head', 'BT22CSE078', cse_dept, 3, cse_3a_class, true)
+        (club_head_id, 'club.head@students.vnit.ac.in', 'Club A Head', 'BT22CSE078', cse_dept, 3, cse_3a_class, true)
     ON CONFLICT (id) DO UPDATE SET
         full_name = EXCLUDED.full_name,
         roll_no = EXCLUDED.roll_no,
@@ -93,12 +93,12 @@ BEGIN
         (student_id, 'student', NULL)
     ON CONFLICT DO NOTHING;
 
-    -- Club Membership: the ACM head (a regular student — signs in with the
+    -- Club Membership: the Club A head (a regular student — signs in with the
     -- Student tab, powers come from this row), a core member, and a member.
     INSERT INTO public.club_members (club_id, user_id, role, can_post, can_manage_members)
     VALUES
-        (acm_club, club_head_id, 'head', true, true),
-        (acm_club, student_id, 'core_member', true, false)
+        (sample_club, club_head_id, 'head', true, true),
+        (sample_club, student_id, 'core_member', true, false)
     ON CONFLICT (club_id, user_id) DO UPDATE SET
         role = EXCLUDED.role,
         can_post = EXCLUDED.can_post,
@@ -108,8 +108,8 @@ BEGIN
     -- so the roster/ follower flow is testable.
     INSERT INTO public.club_follows (club_id, user_id)
     VALUES
-        (acm_club, club_head_id),
-        (acm_club, student_id)
+        (sample_club, club_head_id),
+        (sample_club, student_id)
     ON CONFLICT (club_id, user_id) DO NOTHING;
 
 EXCEPTION

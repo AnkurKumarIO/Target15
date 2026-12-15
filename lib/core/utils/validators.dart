@@ -77,14 +77,14 @@ abstract final class Validators {
     return null;
   }
 
-  /// Validate Roll Number (e.g., BT22CSE045 or similar alphanumeric)
+  /// Validate the minimum roll number length.
   static String? validateRollNumber(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Roll Number is required';
     }
     final trimmed = value.trim();
     if (trimmed.length < 5) {
-      return 'Enter a valid VNIT Roll Number (e.g. BT22CSE045)';
+      return 'Enter a roll number with at least 5 characters';
     }
     return null;
   }

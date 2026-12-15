@@ -171,7 +171,7 @@ void main() {
         stats.studentsForYear(1).map((s) => s.rollNo).toList(),
         ['BT26CSE001', 'BT26CSE002', 'BT26CSE010'],
       );
-      expect(stats.studentsForYear(1).first.fullName, 'Ananya Patil');
+      expect(stats.studentsForYear(1).first.fullName, 'Student 11');
       expect(
         stats.studentsForYear(1).first.email,
         'bt26cse001@students.vnit.ac.in',

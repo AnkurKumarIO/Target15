@@ -54,7 +54,7 @@ void main() {
 
     await tester.tap(find.text('Instagram'));
     await tester.pumpAndSettle();
-    expect(launchedUrl, 'https://www.instagram.com/acm.vnit/');
+    expect(launchedUrl, 'https://www.instagram.com/example_club_a/');
   });
 
   testWidgets(
@@ -95,7 +95,7 @@ void main() {
 
     final fields = find.byType(TextFormField);
     expect(fields, findsNWidgets(2));
-    await tester.enterText(fields.last, '@acm_vnit_official');
+    await tester.enterText(fields.last, '@example_club_updated');
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Save Changes'));
@@ -104,6 +104,6 @@ void main() {
 
     await tester.tap(find.text('Instagram'));
     await tester.pumpAndSettle();
-    expect(launchedUrl, 'https://www.instagram.com/acm_vnit_official/');
+    expect(launchedUrl, 'https://www.instagram.com/example_club_updated/');
   });
 }

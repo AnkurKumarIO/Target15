@@ -38,7 +38,7 @@ void main() {
       (tester) async {
     await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
 
-    expect(find.text('ACM Student Chapter'), findsOneWidget);
+    expect(find.text('Club A'), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Club Posts'), findsOneWidget);
     expect(find.text('Followers'), findsOneWidget);
@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
     // Seeded dev roster
-    expect(find.text('Arjun Mehta'), findsOneWidget);
+    expect(find.text('Student 01'), findsOneWidget);
     expect(find.text('Core Member'), findsAtLeast(1));
   });
 
@@ -98,7 +98,7 @@ void main() {
     expect(find.text('Add Member'), findsOneWidget);
     await tester.tap(find.text('Members'));
     await tester.pumpAndSettle();
-    expect(find.text('Arjun Mehta'), findsOneWidget);
+    expect(find.text('Student 01'), findsOneWidget);
     // No chevron on member tiles (no action sheet)
     expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
@@ -108,13 +108,13 @@ void main() {
     await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
     await tester.tap(find.text('Core members'));
     await tester.pumpAndSettle();
-    expect(find.text('Arjun Mehta'), findsOneWidget);
-    expect(find.text('Priya Sharma'), findsNothing);
+    expect(find.text('Student 01'), findsOneWidget);
+    expect(find.text('Student 02'), findsNothing);
     await tester.tap(find.text('Core only'));
-    await tester.enterText(find.byType(TextField), 'priya');
+    await tester.enterText(find.byType(TextField), 'student 02');
     await tester.pump();
-    expect(find.text('Priya Sharma'), findsOneWidget);
-    expect(find.text('Arjun Mehta'), findsNothing);
+    expect(find.text('Student 02'), findsOneWidget);
+    expect(find.text('Student 01'), findsNothing);
   });
 
   testWidgets('posts tab opens the composer for this club', (tester) async {
@@ -168,12 +168,12 @@ void main() {
         child: const MaterialApp(home: Scaffold(body: ClubsScreen()))));
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsNWidgets(2));
-    expect(tester.getTopLeft(find.text('ACM Student Chapter')).dy,
-        lessThan(tester.getTopLeft(find.text('Music Club – Sargam')).dy));
+    expect(tester.getTopLeft(find.text('Club A')).dy,
+        lessThan(tester.getTopLeft(find.text('Club D')).dy));
     container.read(activeClubRoleTypeProvider.notifier).state = 'core';
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsOneWidget);
-    expect(find.text('IEEE Student Branch'), findsOneWidget);
+    expect(find.text('Club B'), findsOneWidget);
   });
 
   testWidgets('delegated roster access alone does not grant posting rights',

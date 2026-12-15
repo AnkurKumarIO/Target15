@@ -1,5 +1,5 @@
 -- Template 4: Club Head (club_members.role = 'head')
--- Scale: duplicate and change v_login_id & v_club_name (e.g. 'club-01' for 'ACM VNIT', 'club-02' for 'IEEE VNIT').
+-- Scale: duplicate and change v_login_id & v_club_name (e.g. 'club-01' for 'Club A', 'club-02' for 'Club B').
 -- Prerequisite:
 --   1. Migration 20261208000001_allow_role_account_domain.sql has been applied.
 --   2. Target club exists in public.clubs (see supabase/seed.sql).
@@ -8,8 +8,8 @@
 DO $$
 DECLARE
     v_login_id   TEXT := 'club-01';
-    v_full_name  TEXT := 'Club Head (ACM VNIT)';
-    v_club_name  TEXT := 'ACM VNIT';
+    v_full_name  TEXT := 'Club Head (Club A)';
+    v_club_name  TEXT := 'Club A';
     v_email      TEXT := lower(trim(v_login_id)) || '@roles.collegebuddy.vnit';
     v_user_id    UUID;
     v_club_id    UUID;

@@ -98,7 +98,7 @@ class CouncilClubsTab extends ConsumerWidget {
                 AppTextField(
                   controller: nameCtrl,
                   label: 'Club Name *',
-                  hint: 'e.g. ACM Student Chapter',
+                  hint: 'Enter club name',
                   prefixIcon: const Icon(Icons.groups_outlined),
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) {

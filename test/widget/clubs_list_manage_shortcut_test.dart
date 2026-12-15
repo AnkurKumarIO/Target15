@@ -42,9 +42,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Exactly one club is led by the dev head (ACM Student Chapter).
+    // Exactly one club is led by the dev head (Club A).
     expect(find.text('Your club — Manage'), findsOneWidget);
-    expect(find.text('ACM Student Chapter'), findsOneWidget);
+    expect(find.text('Club A'), findsOneWidget);
   });
 
   testWidgets('Plain student sees no Manage shortcut', (tester) async {

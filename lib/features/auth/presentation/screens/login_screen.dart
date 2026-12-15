@@ -329,7 +329,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'For ACM VNIT system administrators only. '
+                          'For authorized administrators only. '
                           'CRs, DRs, Club Heads, and SC members sign in '
                           'with their regular student email above.',
                           style: TextStyle(

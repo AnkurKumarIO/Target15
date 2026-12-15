@@ -479,7 +479,7 @@ class DrRepository {
     // Year 1 (intentionally out of order to prove natural roll sort)
     {
       'id': 'dev-y1-10',
-      'full_name': 'Karan Joshi',
+      'full_name': 'Student 10',
       'email': 'bt26cse010@students.vnit.ac.in',
       'roll_no': 'BT26CSE010',
       'year': 1,
@@ -489,7 +489,7 @@ class DrRepository {
     },
     {
       'id': 'dev-y1-1',
-      'full_name': 'Ananya Patil',
+      'full_name': 'Student 11',
       'email': 'bt26cse001@students.vnit.ac.in',
       'roll_no': 'BT26CSE001',
       'year': 1,
@@ -499,7 +499,7 @@ class DrRepository {
     },
     {
       'id': 'dev-y1-2',
-      'full_name': 'Rohan Iyer',
+      'full_name': 'Student 12',
       'email': 'bt26cse002@students.vnit.ac.in',
       'roll_no': 'BT26CSE002',
       'year': 1,
@@ -510,7 +510,7 @@ class DrRepository {
     // Year 2
     {
       'id': 'dev-y2-1',
-      'full_name': 'Meera Nair',
+      'full_name': 'Student 13',
       'email': 'bt25cse001@students.vnit.ac.in',
       'roll_no': 'BT25CSE001',
       'year': 2,
@@ -520,7 +520,7 @@ class DrRepository {
     },
     {
       'id': 'dev-y2-2',
-      'full_name': 'Siddharth Rao',
+      'full_name': 'Student 14',
       'email': 'bt25cse004@students.vnit.ac.in',
       'roll_no': 'BT25CSE004',
       'year': 2,
@@ -531,7 +531,7 @@ class DrRepository {
     // Year 3
     {
       'id': 'dev-y3-1',
-      'full_name': 'Aarav Sharma',
+      'full_name': 'Student 05',
       'email': 'bt24cse001@students.vnit.ac.in',
       'roll_no': 'BT24CSE001',
       'year': 3,
@@ -541,7 +541,7 @@ class DrRepository {
     },
     {
       'id': 'dev-y3-2',
-      'full_name': 'Bhavna Deshmukh',
+      'full_name': 'Student 06',
       'email': 'bt24cse002@students.vnit.ac.in',
       'roll_no': 'BT24CSE002',
       'year': 3,
@@ -552,7 +552,7 @@ class DrRepository {
     // Year 4
     {
       'id': 'dev-y4-1',
-      'full_name': 'Vikram Malhotra',
+      'full_name': 'Student 15',
       'email': 'bt23cse001@students.vnit.ac.in',
       'roll_no': 'BT23CSE001',
       'year': 4,

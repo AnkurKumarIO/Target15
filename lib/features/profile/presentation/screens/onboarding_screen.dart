@@ -124,7 +124,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 AppTextField(
                   controller: _nameController,
                   label: 'Full Name',
-                  hint: 'e.g. Ankur Kumar',
+                  hint: 'Enter your full name',
                   prefixIcon: const Icon(Icons.person_outline),
                   textInputAction: TextInputAction.next,
                   validator: (v) => Validators.validateRequired(v, 'Full Name'),
@@ -135,7 +135,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 AppTextField(
                   controller: _rollNoController,
                   label: 'VNIT Roll Number',
-                  hint: 'e.g. BT22CSE045',
+                  hint: 'Enter your roll number',
                   prefixIcon: const Icon(Icons.badge_outlined),
                   textInputAction: TextInputAction.next,
                   validator: Validators.validateRollNumber,

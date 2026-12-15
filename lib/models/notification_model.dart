@@ -161,7 +161,7 @@ final sampleNotifications = <NotificationModel>[
     userId: 'dev-user-001',
     title: 'Post Approved 🎉',
     body:
-        'Your post "CodeSprint 2027: 24-Hour Hackathon" was approved by the Student Council and is now live on the campus feed.',
+        'Your post "24-Hour Hackathon" was approved by the Student Council and is now live on the campus feed.',
     type: AppNotificationType.postApproved,
     createdAt: DateTime.now().subtract(const Duration(minutes: 25)),
     postId: 'post-1',
@@ -185,7 +185,7 @@ final sampleNotifications = <NotificationModel>[
     userId: 'dev-user-001',
     title: 'Event Venue Updated 📍',
     body:
-        'The venue for "Techvyom 2027 Registration" has been updated to N-Block Foyer.',
+        'The venue for "Tech Fest Registration" has been updated to N-Block Foyer.',
     type: AppNotificationType.eventUpdated,
     createdAt: DateTime.now().subtract(const Duration(days: 1)),
     postId: 'post-1',

@@ -853,18 +853,18 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
             'user_id': 'dev-user-004',
             'profile': {
               'id': 'dev-user-004',
-              'full_name': 'Rohan Gupta',
+              'full_name': 'Student 03',
               'roll_no': 'BT23CSE031',
-              'email': 'rohan@students.vnit.ac.in',
+              'email': 'student03@example.com',
             },
           },
           {
             'user_id': 'dev-user-005',
             'profile': {
               'id': 'dev-user-005',
-              'full_name': 'Sneha Rao',
+              'full_name': 'Student 04',
               'roll_no': 'BT23CSE044',
-              'email': 'sneha@students.vnit.ac.in',
+              'email': 'student04@example.com',
             },
           },
         ];

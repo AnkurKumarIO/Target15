@@ -1,4 +1,4 @@
--- Template 1: Admin (ACM VNIT System Administrator)
+-- Template 1: Admin (System Administrator)
 -- Scale: duplicate and change v_login_id (e.g. 'admin-01', 'admin-02') to add more admins.
 -- Prerequisite:
 --   1. Migration 20261208000001_allow_role_account_domain.sql has been applied.

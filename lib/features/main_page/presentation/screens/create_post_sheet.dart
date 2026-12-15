@@ -576,7 +576,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
               AppTextField(
                 controller: _titleCtrl,
                 label: 'Title *',
-                hint: 'e.g. CodeSprint 2027 Annual Hackathon',
+                hint: 'Enter a title for your post',
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Title is required';
                   if (v.trim().length > 120) return 'Title too long';

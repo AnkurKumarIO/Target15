@@ -506,7 +506,7 @@ class CouncilRepository {
   }
 
   /// Returns a human-readable list of existing posts for a user,
-  /// e.g. ['DR – CSE', 'Head – ACM Club'].
+  /// e.g. ['DR – CSE', 'Head – Club A'].
   /// Used by the search delegate to warn before double-assigning.
   Future<List<String>> getUserExistingPosts(String userId) async {
     final posts = <String>[];

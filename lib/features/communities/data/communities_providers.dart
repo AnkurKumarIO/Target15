@@ -39,9 +39,9 @@ final devClubMembersProvider =
             role: 'core_member',
             canPost: true,
             canManageMembers: true,
-            fullName: 'Arjun Mehta',
+            fullName: 'Student 01',
             rollNo: 'BT22CSE010',
-            email: 'arjun@students.vnit.ac.in',
+            email: 'student01@example.com',
           ),
           const ClubMemberModel(
             id: 'dev-cm-3',
@@ -49,47 +49,47 @@ final devClubMembersProvider =
             userId: 'dev-user-003',
             role: 'member',
             canPost: false,
-            fullName: 'Priya Sharma',
+            fullName: 'Student 02',
             rollNo: 'BT23CSE022',
-            email: 'priya@students.vnit.ac.in',
+            email: 'student02@example.com',
           ),
         ]);
 
 const _devClubs = [
   ClubModel(
     id: 'club-acm',
-    name: 'ACM Student Chapter',
+    name: 'Club A',
     description: 'Advancing computing as a science & profession at VNIT.',
-    instagramUrl: 'https://www.instagram.com/acm.vnit/',
+    instagramUrl: 'https://www.instagram.com/example_club_a/',
     status: 'active',
-    headName: 'Arjun Mehta',
+    headName: 'Student 01',
     memberCount: 78,
     isFollowing: true,
   ),
   ClubModel(
     id: 'club-ieee',
-    name: 'IEEE Student Branch',
+    name: 'Club B',
     description: 'Empowering engineers to drive innovation.',
     status: 'active',
-    headName: 'Priya Sharma',
+    headName: 'Student 02',
     memberCount: 55,
     isFollowing: false,
   ),
   ClubModel(
     id: 'club-lit',
-    name: 'Literary Club – Spandan',
+    name: 'Club C',
     description: 'Celebrating literature, debates and creative writing.',
     status: 'active',
-    headName: 'Rohan Gupta',
+    headName: 'Student 03',
     memberCount: 42,
     isFollowing: false,
   ),
   ClubModel(
     id: 'club-music',
-    name: 'Music Club – Sargam',
+    name: 'Club D',
     description: 'The heartbeat of VNIT – classical, western and fusion.',
     status: 'active',
-    headName: 'Sneha Rao',
+    headName: 'Student 04',
     memberCount: 61,
     isFollowing: true,
   ),
@@ -144,7 +144,7 @@ final _devPosts = [
     authorId: 'dev-user-001',
     groupType: GroupType.department,
     departmentId: 'dept-cse',
-    title: 'Techvyom 2027 – Open for Registration',
+    title: 'Tech Fest – Open for Registration',
     body:
         'CSE Department Annual Tech Fest registrations are now open. Visit the council booth in N-Block foyer.',
     isApproved: true,
@@ -222,13 +222,13 @@ final _devPosts = [
     clubId: 'club-acm',
     title: 'Hackathon – Sign Up Now',
     body:
-        'ACM Hack 2027 registrations are open! 24-hour hackathon on 2 Nov. Teams of 3–4. Prizes worth ₹50,000.',
+        'Hackathon registrations are open! 24-hour hackathon on 2 Nov. Teams of 3–4. Prizes worth ₹50,000.',
     links: const [
-      PostLink(url: 'https://acm.vnit.ac.in', label: 'Register Team'),
+      PostLink(url: 'https://example.com/hackathon', label: 'Register Team'),
     ],
     isApproved: true,
     createdAt: _ago(6),
-    authorName: 'Arjun Mehta',
+    authorName: 'Student 01',
     authorRole: 'Club Head',
   ),
 ];
@@ -453,7 +453,7 @@ final clubStatsProvider =
         .watch(devClubMembersProvider)
         .where((m) => m.clubId == clubId)
         .length;
-    // Dev followers: ACM has 2 seeded follows + a few extras for the add sheet.
+    // Dev followers: Club A has 2 seeded follows + a few extras for the add sheet.
     const devFollowers = 5;
     return (members: members, followers: devFollowers);
   }

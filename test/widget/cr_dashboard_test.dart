@@ -59,7 +59,7 @@ void main() {
           (ref) async => [
             const CrStudentEntry(
               id: 's1',
-              fullName: 'Aarav Sharma',
+              fullName: 'Student 05',
               email: 'bt25cse001@students.vnit.ac.in',
               rollNo: 'BT25CSE001',
               classId: 'cls-cse-3a',
@@ -67,7 +67,7 @@ void main() {
             ),
             const CrStudentEntry(
               id: 's2',
-              fullName: 'Bhavna Deshmukh',
+              fullName: 'Student 06',
               email: 'bt25cse002@students.vnit.ac.in',
               rollNo: 'BT25CSE002',
               classId: 'cls-cse-3a',
@@ -75,7 +75,7 @@ void main() {
             ),
             const CrStudentEntry(
               id: 's10',
-              fullName: 'Devika Nair',
+              fullName: 'Student 08',
               email: 'bt25cse010@students.vnit.ac.in',
               rollNo: 'BT25CSE010',
               classId: 'cls-cse-3a',
@@ -117,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('BT25CSE001'), findsOneWidget);
-    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('Student 05'), findsOneWidget);
     expect(find.text('bt25cse001@students.vnit.ac.in'), findsOneWidget);
     expect(find.text('BT25CSE002'), findsOneWidget);
 

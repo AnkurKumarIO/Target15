@@ -48,14 +48,14 @@ void main() {
       expect(find.text('Date'), findsOneWidget);
       await tester.tap(find.text('Club'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('ACM Student Chapter'));
+      await tester.tap(find.text('Club A'));
       await tester.pumpAndSettle();
       await tester.tap(filters);
       await tester.pumpAndSettle();
-      expect(find.text('ACM Student Chapter'), findsOneWidget);
+      expect(find.text('Club A'), findsOneWidget);
       await tester.tap(find.text('Reset Filters'));
       await tester.pumpAndSettle();
-      expect(find.text('ACM Student Chapter'), findsNothing);
+      expect(find.text('Club A'), findsNothing);
     });
     testWidgets('Class schedule groups and orders time slots, dark=$dark',
         (tester) async {
