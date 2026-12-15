@@ -1,8 +1,18 @@
 # College Buddy
 
+## 1.0.17
+- Added ACM VNIT credits to the launch and sign-in screens.
+- Open About College Buddy from Settings or the sign-in screen to see the development team, help and privacy information.
+- Admins can manage development team and contributor profiles from the new Team tab.
+
 ## 1.0.16
 - Added a local **Attendance Tracker** in the hamburger menu with Home and Mark Attendance tabs, read-only subject attendance calendars, 75% low-attendance highlights, reversible Present/Absent marking, and a floating oval Add Subject button (max 10 subjects, stored locally on device).
 - Refined the floating bottom navigation bar height, corner radius, and icon size so tabs look balanced on phone screens.
+
+## 1.0.15
+- Added clearer error messages, connection status and retry controls.
+- Improved dashboard access when club roles are loading.
+- Club pages now show the Instagram button even when a link has yet to be added.
 
 ## 1.0.14
 - Added a Main Feed tab to Student Council and Admin dashboards for creating campus posts and deleting published posts.

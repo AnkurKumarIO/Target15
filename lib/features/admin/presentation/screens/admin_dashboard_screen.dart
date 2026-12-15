@@ -23,6 +23,7 @@ import '../../../main_page/presentation/screens/council_approvals_screen.dart'
 import '../../data/admin_providers.dart';
 import 'admin_announcements_tab.dart';
 import 'admin_users_tab.dart';
+import 'admin_team_tab.dart';
 import 'admin_settings_tab.dart';
 import 'admin_structure_tab.dart';
 
@@ -41,6 +42,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     'Structure',
     'Settings',
     'Moderation',
+    'Team',
   ];
 
   static const _tabIcons = [
@@ -55,6 +57,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     Icons.account_tree_outlined,
     Icons.settings_outlined,
     Icons.article_outlined,
+    Icons.badge_outlined,
   ];
 
   @override
@@ -202,6 +205,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             AdminStructureTab(),
             AdminSettingsTab(),
             ModerationTab(),
+            AdminTeamTab(),
           ],
         ),
       ),

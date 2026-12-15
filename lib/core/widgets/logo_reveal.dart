@@ -2,6 +2,7 @@ import '../constants/app_colors.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'app_logo.dart';
+import 'acm_credit.dart';
 
 /// Show the launch screen until both animation and initialization finish.
 class LogoIntro extends StatefulWidget {
@@ -87,81 +88,97 @@ class LogoLaunchScreen extends StatelessWidget {
                   ],
           ),
         ),
-        child: Center(
-          child: Semantics(
-            label: 'Loading College Buddy',
-            child: ExcludeSemantics(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: 376,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    SizedBox.square(
-                      dimension: 314,
-                      child: Stack(alignment: Alignment.center, children: [
-                        const ArchitecturalLogo(width: 240),
-                        Positioned.fill(
-                          child: AnimatedBuilder(
-                            animation: progress,
-                            builder: (context, child) => Opacity(
-                              opacity: _phase(progress.value, .90, 1),
-                              child: child,
+        child: SafeArea(
+            child: Column(children: [
+          const SizedBox(height: 24),
+          Expanded(
+              child: Center(
+            child: Semantics(
+              label: 'Loading College Buddy',
+              child: ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 376,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox.square(
+                        dimension: 314,
+                        child: Stack(alignment: Alignment.center, children: [
+                          const ArchitecturalLogo(width: 240),
+                          Positioned.fill(
+                            child: AnimatedBuilder(
+                              animation: progress,
+                              builder: (context, child) => Opacity(
+                                opacity: _phase(progress.value, .90, 1),
+                                child: child,
+                              ),
+                              child: MediaQuery.disableAnimationsOf(context)
+                                  ? CircularProgressIndicator(
+                                      value: 1, strokeWidth: 2, color: gold)
+                                  : _Orbit(gold),
                             ),
-                            child: MediaQuery.disableAnimationsOf(context)
-                                ? CircularProgressIndicator(
-                                    value: 1, strokeWidth: 2, color: gold)
-                                : _Orbit(gold),
                           ),
-                        ),
-                      ]),
-                    ),
-                    const SizedBox(height: 30),
-                    AnimatedBuilder(
-                      animation: progress,
-                      builder: (context, child) {
-                        final t = _phase(progress.value, .70, .93);
-                        return Opacity(
-                            opacity: t,
-                            child: Transform.translate(
-                                offset: Offset(0, 12 * (1 - t)), child: child));
-                      },
-                      child: Text('College Buddy',
-                          style: TextStyle(
-                            fontSize: 35,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1.1,
-                            color: dark ? Colors.white : AppColors.primary,
-                          )),
-                    ),
-                    const SizedBox(height: 10),
-                    AnimatedBuilder(
-                      animation: progress,
-                      builder: (context, child) => Opacity(
-                          opacity: _phase(progress.value, .80, 1),
-                          child: child),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        for (final side in [-1, 1]) ...[
-                          if (side == 1)
-                            Text('  VNIT NAGPUR  ',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    letterSpacing: 3.2,
-                                    fontWeight: FontWeight.w600,
-                                    color: logoGold(dark))),
-                          Container(
-                              width: 28,
-                              height: 1,
-                              color: gold.withValues(alpha: .64)),
-                        ],
-                      ]),
-                    ),
-                    const SizedBox(height: 28),
-                  ]),
+                        ]),
+                      ),
+                      const SizedBox(height: 30),
+                      AnimatedBuilder(
+                        animation: progress,
+                        builder: (context, child) {
+                          final t = _phase(progress.value, .70, .93);
+                          return Opacity(
+                              opacity: t,
+                              child: Transform.translate(
+                                  offset: Offset(0, 12 * (1 - t)),
+                                  child: child));
+                        },
+                        child: Text('College Buddy',
+                            style: TextStyle(
+                              fontSize: 35,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.1,
+                              color: dark ? Colors.white : AppColors.primary,
+                            )),
+                      ),
+                      const SizedBox(height: 10),
+                      AnimatedBuilder(
+                        animation: progress,
+                        builder: (context, child) => Opacity(
+                            opacity: _phase(progress.value, .80, 1),
+                            child: child),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          for (final side in [-1, 1]) ...[
+                            if (side == 1)
+                              Text('  VNIT NAGPUR  ',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      letterSpacing: 3.2,
+                                      fontWeight: FontWeight.w600,
+                                      color: logoGold(dark))),
+                            Container(
+                                width: 28,
+                                height: 1,
+                                color: gold.withValues(alpha: .64)),
+                          ],
+                        ]),
+                      ),
+                      const SizedBox(height: 28),
+                    ]),
+                  ),
                 ),
               ),
             ),
+          )),
+          AnimatedBuilder(
+            animation: progress,
+            builder: (context, child) => Opacity(
+              opacity: _phase(progress.value, .74, .91),
+              child: child,
+            ),
+            child: const FittedBox(
+                fit: BoxFit.scaleDown, child: AcmCredit(stacked: true)),
           ),
-        ),
+          const SizedBox(height: 28),
+        ])),
       ),
     );
   }

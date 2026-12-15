@@ -1,6 +1,7 @@
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:college_buddy/features/about/about_screen.dart';
+import 'package:college_buddy/core/widgets/acm_credit.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,16 +13,13 @@ import '../../../auth/presentation/widgets/sign_out_action.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../../notifications/presentation/push_coordinator.dart';
 
-final _installedVersionProvider = FutureProvider<String>(
-    (ref) async => (await PackageInfo.fromPlatform()).version);
-
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
-    final version = ref.watch(_installedVersionProvider).valueOrNull;
+    final version = ref.watch(installedVersionProvider).valueOrNull;
     final rolesAsync = ref.watch(effectiveUserRolesProvider);
 
     return Scaffold(
@@ -219,29 +217,14 @@ class SettingsScreen extends ConsumerWidget {
           const SectionTitle('About'),
           AppSpacing.gapH8,
           Card(
-            child: Padding(
-              padding: AppSpacing.paddingMd,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    version == null || version.isEmpty
-                        ? 'College Buddy'
-                        : 'College Buddy v$version',
-                    style: AppTextStyles.titleSmall,
-                  ),
-                  AppSpacing.gapH4,
-                  Text(
-                    'Developed by ACM VNIT in collaboration with Student Council VNIT.',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
+            child: ListTile(
+              leading: const AcmMark(size: 36),
+              title: const Text('About College Buddy'),
+              subtitle: Text(version == null || version.isEmpty
+                  ? 'Developed by ACM VNIT'
+                  : 'ACM VNIT · Version $version'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => AboutScreen.open(context),
             ),
           ),
           AppSpacing.gapH32,

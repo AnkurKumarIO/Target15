@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/acm_credit.dart';
+import 'package:college_buddy/features/about/about_screen.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
@@ -201,13 +203,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const AppLogo(width: 210),
+                  const AppLogo(width: 142),
                   AppSpacing.gapH12,
                   const Text('College Buddy',
                       style: AppTextStyles.displayMedium),
@@ -217,10 +219,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       style: AppTextStyles.labelMedium
                           .copyWith(color: AppColors.accentInk(brightness))),
                   AppSpacing.gapH24,
-                  // ── Domain notice ────────────────────────────────────────
-                  _buildDomainNotice(theme),
-                  const SizedBox(height: 24),
-
                   CampusTabs(
                       controller: _tabController,
                       inset: 0,
@@ -237,8 +235,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   ),
 
                   // ── Admin / System login (hidden by default) ─────────────
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   _buildAdminLoginSection(theme, borderColor, textSecondary),
+                  AppSpacing.gapH16,
+                  TextButton(
+                    onPressed: () {
+                      FocusScope.of(context).unfocus();
+                      AboutScreen.open(context);
+                    },
+                    child: const AcmCredit(),
+                  ),
                 ],
               ),
             ),
@@ -426,6 +432,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         key: const ValueKey('signUp'),
         mainAxisSize: MainAxisSize.min,
         children: [
+          _buildDomainNotice(theme),
+          AppSpacing.gapH16,
           AppTextField(
             controller: _signUpEmailController,
             label: 'College Email',
