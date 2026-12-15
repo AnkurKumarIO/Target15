@@ -16,10 +16,12 @@ class CampusPostCard extends ConsumerStatefulWidget {
     super.key,
     required this.post,
     this.showStatusBadge = false,
+    this.highlightLabel,
   });
 
   final CampusPostModel post;
   final bool showStatusBadge;
+  final String? highlightLabel;
 
   @override
   ConsumerState<CampusPostCard> createState() => _CampusPostCardState();
@@ -166,6 +168,44 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (widget.highlightLabel != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: CampusAccent.council
+                            .ink(brightness)
+                            .withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: CampusAccent.council
+                              .ink(brightness)
+                              .withValues(alpha: .3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.campaign_outlined,
+                            size: 14,
+                            color: CampusAccent.council.ink(brightness),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            widget.highlightLabel!,
+                            style: TextStyle(
+                              color: CampusAccent.council.ink(brightness),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: .5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   PostAuthor(
                       showAvatar: true,
                       name: post.authorName,

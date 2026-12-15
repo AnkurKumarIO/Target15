@@ -317,6 +317,26 @@ final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
   });
 });
 
+final drCouncilMessagesProvider = StreamProvider<List<CampusPostModel>>((ref) {
+  bool isCouncilMessage(CampusPostModel post) =>
+      post.audience == CampusPostAudience.specificDr ||
+      post.audience == CampusPostAudience.departmentCouncil;
+
+  if (ref.watch(devModeProvider)) {
+    return Stream.value(
+      _mergedDevPosts(ref)
+          .where((post) =>
+              post.status == PostStatus.approved && isCouncilMessage(post))
+          .toList(),
+    );
+  }
+
+  return ref
+      .watch(campusFeedRepositoryProvider)
+      .watchApprovedPosts()
+      .map((posts) => posts.where(isCouncilMessage).toList());
+});
+
 final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {
   final isDev = ref.watch(devModeProvider);
   if (isDev) {

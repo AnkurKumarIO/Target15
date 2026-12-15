@@ -17,6 +17,7 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/dr_providers.dart';
+import 'dr_council_messages_tab.dart';
 import 'dr_department_council_tab.dart';
 import 'dr_overview_tab.dart';
 
@@ -37,6 +38,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
     'Overview',
     'Dept Council',
     'Notices',
+    'Council Messages',
   ];
 
   @override
@@ -136,6 +138,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                 preferredSize: const Size.fromHeight(60),
                 child: CampusTabs(
                     controller: _tabs,
+                    scrollable: true,
                     tabs: [for (final label in _tabLabels) Text(label)]))),
         body: scopeAsync.when(
           loading: () =>
@@ -175,6 +178,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                   emptySubtitle:
                       'Tap Post to publish a notice visible to all ${scope.departmentCode} students under Academics -> Department.',
                 ),
+                const DrCouncilMessagesTab(),
               ],
             );
           },
