@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.12
+- Added a **Student Council** option inside the student hamburger menu displaying all council members in hierarchy order (General Secretaries at top, followed by Secretaries & Office Bearers) with profile photos.
+
 ## 1.0.11
 - Student Council appointments now require selecting a Post (e.g. General Secretary Male/Female, Secretaries, or custom Others).
 - Added exclusive Student Council profile picture uploads (in the SC dashboard and SC profile view), appointment inbox notifications, and a login reminder banner/alert until uploaded.

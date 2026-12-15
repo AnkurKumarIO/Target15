@@ -94,6 +94,7 @@ class ScMemberAssignment {
     required this.rollNo,
     required this.email,
     this.year,
+    this.departmentCode,
     this.portfolio,
     this.photoUrl,
   });
@@ -104,12 +105,50 @@ class ScMemberAssignment {
   final String rollNo;
   final String email;
   final int? year;
+  final String? departmentCode;
   /// Compulsory Student Council post — e.g. "General Secretary (Male)".
   final String? portfolio;
   /// Public URL (or dev data URI) of the SC member's profile picture.
   final String? photoUrl;
 
   bool get hasPhoto => photoUrl != null && photoUrl!.trim().isNotEmpty;
+}
+
+/// Canonical hierarchy rank for Student Council posts (lower = higher rank).
+int scPostHierarchyRank(String? post) {
+  final key = post?.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase() ?? '';
+  if (key.isEmpty) return 100;
+  if (key == 'general secretary (male)' || key == 'president') return 0;
+  if (key == 'general secretary (female)') return 1;
+  if (key.startsWith('general secretary')) return 2;
+  if (key == 'joint secretary') return 3;
+  if (key == 'treasurer') return 4;
+  if (key == 'academic affairs secretary') return 5;
+  if (key == 'cultural secretary') return 6;
+  if (key == 'sports secretary') return 7;
+  if (key == 'technical secretary') return 8;
+  return 50; // Custom "Others" posts
+}
+
+/// True for top-level Student Council leadership posts (General Secretaries).
+bool isHeadTierScPost(String? post) => scPostHierarchyRank(post) <= 2;
+
+/// Orders Student Council members from top leadership down through executive
+/// secretaries, custom posts (alphabetical), and unassigned fallback rows.
+int compareScMembersByHierarchy(
+  ScMemberAssignment a,
+  ScMemberAssignment b,
+) {
+  final rankA = scPostHierarchyRank(a.portfolio);
+  final rankB = scPostHierarchyRank(b.portfolio);
+  if (rankA != rankB) return rankA.compareTo(rankB);
+
+  final postA = (a.portfolio ?? '').trim().toLowerCase();
+  final postB = (b.portfolio ?? '').trim().toLowerCase();
+  final postCmp = postA.compareTo(postB);
+  if (postCmp != 0) return postCmp;
+
+  return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
 }
 
 class ClubHeadAssignment {
@@ -339,22 +378,26 @@ class CouncilRepository {
         .from('user_roles')
         .select(
           'id, user_id, portfolio, photo_url, created_at, '
-          'profiles!user_roles_user_id_fkey(full_name, roll_no, email, department_id, year)',
+          'profiles!user_roles_user_id_fkey('
+          'full_name, roll_no, email, department_id, year, departments(code)'
+          ')',
         )
         .eq('role', 'council_member')
         .order('created_at', ascending: true) as List;
 
     return res.map((r) {
       final profile = r['profiles'] as Map<String, dynamic>? ?? {};
+      final dept = profile['departments'] as Map<String, dynamic>?;
       return ScMemberAssignment(
-        rowId:     r['id'] as String,
-        userId:    r['user_id'] as String,
-        fullName:  (profile['full_name'] as String?) ?? 'Unknown',
-        rollNo:    (profile['roll_no']   as String?) ?? '—',
-        email:     (profile['email']     as String?) ?? '',
-        year:      profile['year'] as int?,
-        portfolio: r['portfolio'] as String?,
-        photoUrl:  r['photo_url'] as String?,
+        rowId:          r['id'] as String,
+        userId:         r['user_id'] as String,
+        fullName:       (profile['full_name'] as String?) ?? 'Unknown',
+        rollNo:         (profile['roll_no']   as String?) ?? '—',
+        email:          (profile['email']     as String?) ?? '',
+        year:           profile['year'] as int?,
+        departmentCode: dept?['code'] as String?,
+        portfolio:      r['portfolio'] as String?,
+        photoUrl:       r['photo_url'] as String?,
       );
     }).toList();
   }

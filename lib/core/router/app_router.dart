@@ -31,6 +31,7 @@ import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/shell/presentation/screens/settings_screen.dart';
 import '../../features/council/presentation/screens/council_dashboard_screen.dart';
 import '../../features/council/presentation/screens/council_adoption_screen.dart';
+import '../../features/council/presentation/screens/student_council_directory_screen.dart';
 import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
 import '../../features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
@@ -306,6 +307,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.councilAdoption,
         builder: (context, state) => const CouncilAdoptionScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.studentCouncilDirectory,
+        builder: (context, state) => const StudentCouncilDirectoryScreen(),
       ),
       GoRoute(
         path: AppRoutes.sportsFeed,

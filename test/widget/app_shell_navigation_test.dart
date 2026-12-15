@@ -6,6 +6,9 @@ import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_screen.dart';
+import 'package:college_buddy/features/council/data/council_providers.dart';
+import 'package:college_buddy/features/council/data/council_repository.dart';
+import 'package:college_buddy/features/council/presentation/screens/student_council_directory_screen.dart';
 import 'package:college_buddy/features/cr/data/cr_providers.dart';
 import 'package:college_buddy/features/cr/data/cr_repository.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
@@ -107,6 +110,16 @@ void main() {
               .overrideWith((ref) => Stream.value(const [])),
           canCreateCampusPostProvider.overrideWith((ref) => false),
           crCohortProvider.overrideWith((ref) async => const CrCohortInfo()),
+          scMembersProvider.overrideWith((ref) async => const [
+                ScMemberAssignment(
+                  rowId: 'sc-1',
+                  userId: 'u-sc-1',
+                  fullName: 'Aarav Sharma',
+                  rollNo: 'BT22CSE001',
+                  email: 'aarav@students.vnit.ac.in',
+                  portfolio: 'General Secretary (Male)',
+                ),
+              ]),
           clubsListProvider.overrideWith((ref) async => const []),
           classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
           departmentPostsProvider
@@ -204,6 +217,9 @@ void main() {
           findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Lost & Found')),
           findsOneWidget);
+      expect(
+          find.descendant(of: drawer, matching: find.text('Student Council')),
+          findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Profile')),
           findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Settings')),
@@ -227,6 +243,17 @@ void main() {
           find.descendant(of: drawer, matching: find.text('Lost & Found')));
       await tester.pumpAndSettle();
       expect(find.byType(LostFoundFeedScreen), findsOneWidget);
+
+      // Navigate back, open drawer -> Student Council opens hierarchical directory
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Student Council')));
+      await tester.pumpAndSettle();
+      expect(find.byType(StudentCouncilDirectoryScreen), findsOneWidget);
+      expect(find.text('Aarav Sharma'), findsOneWidget);
 
       // Navigate back, open drawer -> Settings -> View Profile (must not throw GoRouter error)
       await tester.pageBack();

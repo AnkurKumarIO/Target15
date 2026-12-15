@@ -154,5 +154,66 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('compareScMembersByHierarchy orders heads, secretaries, and custom posts',
+        () {
+      const customPost = ScMemberAssignment(
+        rowId: 'r-custom',
+        userId: 'u-5',
+        fullName: 'Zoya Khan',
+        rollNo: 'BT23ARC005',
+        email: 'zoya@students.vnit.ac.in',
+        portfolio: 'Hostel Secretary',
+      );
+      const culturalSec = ScMemberAssignment(
+        rowId: 'r-cult',
+        userId: 'u-4',
+        fullName: 'Kabir Verma',
+        rollNo: 'BT23MEC021',
+        email: 'kabir@students.vnit.ac.in',
+        portfolio: 'Cultural Secretary',
+      );
+      const jointSec = ScMemberAssignment(
+        rowId: 'r-joint',
+        userId: 'u-3',
+        fullName: 'Meera Joshi',
+        rollNo: 'BT23CIV012',
+        email: 'meera@students.vnit.ac.in',
+        portfolio: 'Joint Secretary',
+      );
+      const gsFemale = ScMemberAssignment(
+        rowId: 'r-gsf',
+        userId: 'u-2',
+        fullName: 'Ananya Rao',
+        rollNo: 'BT22ECE014',
+        email: 'ananya@students.vnit.ac.in',
+        portfolio: 'General Secretary (Female)',
+      );
+      const gsMale = ScMemberAssignment(
+        rowId: 'r-gsm',
+        userId: 'u-1',
+        fullName: 'Aarav Sharma',
+        rollNo: 'BT22CSE001',
+        email: 'aarav@students.vnit.ac.in',
+        portfolio: 'General Secretary (Male)',
+      );
+
+      final list = [customPost, culturalSec, gsFemale, jointSec, gsMale]
+        ..sort(compareScMembersByHierarchy);
+
+      expect(
+        list.map((m) => m.portfolio).toList(),
+        [
+          'General Secretary (Male)',
+          'General Secretary (Female)',
+          'Joint Secretary',
+          'Cultural Secretary',
+          'Hostel Secretary',
+        ],
+      );
+      expect(isHeadTierScPost(gsMale.portfolio), isTrue);
+      expect(isHeadTierScPost(gsFemale.portfolio), isTrue);
+      expect(isHeadTierScPost(culturalSec.portfolio), isFalse);
+    });
   });
 }

@@ -574,6 +574,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                       },
                     ),
                     _DrawerNavTile(
+                      icon: Icons.account_balance_outlined,
+                      selectedIcon: Icons.account_balance,
+                      label: 'Student Council',
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push(AppRoutes.studentCouncilDirectory);
+                      },
+                    ),
+                    _DrawerNavTile(
                       icon: Icons.person_outline,
                       selectedIcon: Icons.person,
                       label: 'Profile',

@@ -10,6 +10,7 @@ import 'package:college_buddy/features/council/data/council_providers.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
 import 'package:college_buddy/features/council/presentation/screens/council_dashboard_screen.dart';
 import 'package:college_buddy/features/council/presentation/screens/council_members_tab.dart';
+import 'package:college_buddy/features/council/presentation/screens/student_council_directory_screen.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
@@ -305,5 +306,85 @@ void main() {
     expect(find.text('General Secretary (Male)'), findsOneWidget);
     expect(find.byTooltip('Change SC photo'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets(
+      'StudentCouncilDirectoryScreen renders all council members in hierarchy with photos',
+      (tester) async {
+    const photoDataUri =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+    final repo = _FakeScCouncilRepository(const [
+      ScMemberAssignment(
+        rowId: 'r-custom',
+        userId: 'u-4',
+        fullName: 'Zoya Khan',
+        rollNo: 'BT23ARC005',
+        email: 'zoya@students.vnit.ac.in',
+        year: 3,
+        departmentCode: 'ARC',
+        portfolio: 'Hostel Secretary',
+      ),
+      ScMemberAssignment(
+        rowId: 'r-cult',
+        userId: 'u-3',
+        fullName: 'Kabir Verma',
+        rollNo: 'BT23MEC021',
+        email: 'kabir@students.vnit.ac.in',
+        year: 3,
+        departmentCode: 'MEC',
+        portfolio: 'Cultural Secretary',
+        photoUrl: photoDataUri,
+      ),
+      ScMemberAssignment(
+        rowId: 'r-gsf',
+        userId: 'u-2',
+        fullName: 'Ananya Rao',
+        rollNo: 'BT22ECE014',
+        email: 'ananya@students.vnit.ac.in',
+        year: 4,
+        departmentCode: 'ECE',
+        portfolio: 'General Secretary (Female)',
+        photoUrl: photoDataUri,
+      ),
+      ScMemberAssignment(
+        rowId: 'r-gsm',
+        userId: 'u-1',
+        fullName: 'Aarav Sharma',
+        rollNo: 'BT22CSE001',
+        email: 'aarav@students.vnit.ac.in',
+        year: 4,
+        departmentCode: 'CSE',
+        portfolio: 'General Secretary (Male)',
+        photoUrl: photoDataUri,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          councilRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(
+          home: StudentCouncilDirectoryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('General Secretaries'), findsOneWidget);
+    expect(find.text('Secretaries & Office Bearers'), findsOneWidget);
+    expect(find.byType(Image), findsNWidgets(3));
+
+    final gsMaleY = tester.getTopLeft(find.text('Aarav Sharma')).dy;
+    final gsFemaleY = tester.getTopLeft(find.text('Ananya Rao')).dy;
+    final cultY = tester.getTopLeft(find.text('Kabir Verma')).dy;
+    expect(gsMaleY, lessThan(gsFemaleY));
+    expect(gsFemaleY, lessThan(cultY));
+
+    await tester.scrollUntilVisible(find.text('Zoya Khan'), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Hostel Secretary'), findsOneWidget);
+    expect(find.text('Zoya Khan'), findsOneWidget);
   });
 }
