@@ -564,33 +564,49 @@ class UserRolesState {
 /// Used by the polling fallback inside [currentUserRolesProvider].
 Future<UserRolesState> _fetchRolesOnce(
     SupabaseClient supabase, String userId) async {
+  Object? failure;
+  Future<List<T>> safeQuery<T>(
+    Future<List<dynamic>> query,
+    T Function(Map<String, dynamic>) mapper,
+  ) async {
+    try {
+      final rows = await query;
+      return rows.map((e) => mapper(e as Map<String, dynamic>)).toList();
+    } catch (error) {
+      failure ??= error;
+      return <T>[];
+    }
+  }
+
   final results = await Future.wait([
-    supabase
-        .from('user_roles')
-        .select()
-        .eq('user_id', userId) as Future<List<dynamic>>,
-    supabase
-        .from('department_council_members')
-        .select()
-        .eq('user_id', userId) as Future<List<dynamic>>,
-    supabase
-        .from('club_members')
-        .select()
-        .eq('user_id', userId) as Future<List<dynamic>>,
+    safeQuery<UserRoleModel>(
+      supabase.from('user_roles').select().eq('user_id', userId),
+      UserRoleModel.fromJson,
+    ),
+    safeQuery<DeptCouncilMemberModel>(
+      supabase
+          .from('department_council_members')
+          .select()
+          .eq('user_id', userId),
+      DeptCouncilMemberModel.fromJson,
+    ),
+    safeQuery<ClubMemberModel>(
+      supabase.from('club_members').select().eq('user_id', userId),
+      ClubMemberModel.fromJson,
+    ),
   ]);
-  final roles = (results[0] as List<dynamic>? ?? [])
-      .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
-      .toList();
-  final deptRoles = (results[1] as List<dynamic>? ?? [])
-      .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
-      .toList();
-  final clubRoles = (results[2] as List<dynamic>? ?? [])
-      .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
-      .toList();
+
+  // Keep confirmed appointments available when another role source fails.
+  // Never treat an incomplete, empty response as confirmed student access.
+  final error = failure;
+  if (error != null && results.every((rows) => rows.isEmpty)) {
+    throw error;
+  }
+
   return UserRolesState(
-    roles: roles,
-    deptCouncilRoles: deptRoles,
-    clubRoles: clubRoles,
+    roles: results[0] as List<UserRoleModel>,
+    deptCouncilRoles: results[1] as List<DeptCouncilMemberModel>,
+    clubRoles: results[2] as List<ClubMemberModel>,
   );
 }
 
@@ -617,18 +633,23 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
     return Stream.value(const UserRolesState.empty());
   }
 
+  // ── Immediate REST snapshot so roles load instantly before Realtime emits ──
+  final initialStream = Stream.fromFuture(_fetchRolesOnce(supabase, user.id));
+
   // ── Realtime streams (fire instantly when Realtime is enabled) ────────────
   final rolesStream = supabase
       .from('user_roles')
       .stream(primaryKey: ['id'])
       .eq('user_id', user.id)
-      .map((data) => data.map(UserRoleModel.fromJson).toList());
+      .map((data) => data.map(UserRoleModel.fromJson).toList())
+      .handleError((_) {});
 
   final deptStream = supabase
       .from('department_council_members')
       .stream(primaryKey: ['id'])
       .eq('user_id', user.id)
-      .map((data) => data.map(DeptCouncilMemberModel.fromJson).toList());
+      .map((data) => data.map(DeptCouncilMemberModel.fromJson).toList())
+      .handleError((_) {});
 
   final clubStream = supabase
       .from('club_members')
@@ -636,7 +657,8 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
       .eq('user_id', user.id)
       .map((data) => data
           .map((e) => ClubMemberModel.fromJson(e))
-          .toList());
+          .toList())
+      .handleError((_) {});
 
   final realtimeStream = _combineLatest3(
     rolesStream,
@@ -656,7 +678,7 @@ final currentUserRolesProvider = StreamProvider<UserRolesState>((ref) {
   ).asyncMap((_) => _fetchRolesOnce(supabase, user.id));
 
   // ── Merge: whichever fires first wins each emission ───────────────────────
-  return _mergeStreams([realtimeStream, pollStream]);
+  return _mergeStreams([initialStream, realtimeStream, pollStream]);
 });
 
 /// Unmasked underlying roles of the signed-in user (never hidden by

@@ -189,7 +189,95 @@ class ClubOverviewTab extends ConsumerWidget {
                       ? latest.title!
                       : 'View the latest update'),
               onTap: onPosts),
+          if (selected != null && (selected.hasInstagram || isHead)) ...[
+            AppSpacing.gapH8,
+            _ClubInstagramCard(
+              club: selected,
+              isHead: isHead,
+              onEdit: () => showClubBrandingEditor(context, selected),
+              onOpen: () => openExternalUrl(context, selected.instagramUrl!),
+            ),
+          ],
           AppSpacing.gapH16,
+        ],
+      ),
+    );
+  }
+}
+
+class _ClubInstagramCard extends StatelessWidget {
+  const _ClubInstagramCard({
+    required this.club,
+    required this.isHead,
+    required this.onEdit,
+    required this.onOpen,
+  });
+
+  final ClubModel club;
+  final bool isHead;
+  final VoidCallback onEdit;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveCard(brightness),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          const InstagramLogoIcon(size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  club.hasInstagram ? 'Instagram' : 'Add Club Instagram',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+                Text(
+                  club.hasInstagram
+                      ? club.instagramUrl!
+                      : 'Add your club Instagram link so students can visit it',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: textSecondary),
+                ),
+              ],
+            ),
+          ),
+          if (club.hasInstagram)
+            TextButton(
+              onPressed: onOpen,
+              child: const Text('Open'),
+            ),
+          if (isHead)
+            IconButton(
+              tooltip: club.hasInstagram
+                  ? 'Edit Instagram link'
+                  : 'Add Instagram link',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                club.hasInstagram ? Icons.edit_outlined : Icons.add_link,
+                size: 18,
+                color: theme.colorScheme.primary,
+              ),
+              onPressed: onEdit,
+            ),
         ],
       ),
     );

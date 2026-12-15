@@ -15,6 +15,7 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
+import 'club_detail_screen.dart';
 
 class ClubsScreen extends ConsumerWidget {
   const ClubsScreen({super.key});
@@ -311,6 +312,17 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
                               : '',
                           style: AppTextStyles.bodySmall
                               .copyWith(color: textSecondary))),
+                  if (club.hasInstagram)
+                    TextButton.icon(
+                      onPressed: () =>
+                          openExternalUrl(context, club.instagramUrl!),
+                      icon: const InstagramLogoIcon(size: 16),
+                      label: const Text('Instagram'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                    ),
                   if (_loading)
                     const SizedBox.square(
                         dimension: 24,
