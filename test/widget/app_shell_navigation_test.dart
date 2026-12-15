@@ -166,7 +166,16 @@ void main() {
       );
       expect(
         pillClip.borderRadius,
-        BorderRadius.circular(AppSpacing.radiusXl),
+        BorderRadius.circular(AppSpacing.radiusXl - 1),
+      );
+      final navContainer = tester.widget<Container>(
+        find.ancestor(of: navBar, matching: find.byType(Container)).first,
+      );
+      final navDecoration = navContainer.decoration! as BoxDecoration;
+      expect(navDecoration.border!.top.width, 1);
+      expect(
+        navDecoration.border!.top.color,
+        AppColors.adaptiveBorder(dark ? Brightness.dark : Brightness.light),
       );
       final screenWidth = tester.view.physicalSize.width /
           tester.view.devicePixelRatio;

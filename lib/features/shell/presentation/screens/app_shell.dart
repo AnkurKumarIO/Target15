@@ -673,7 +673,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                   child: ClipRRect(
                     borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusXl),
+                        BorderRadius.circular(AppSpacing.radiusXl - 1),
                     child: MediaQuery.removePadding(
                       context: context,
                       removeBottom: true,
