@@ -65,8 +65,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.reviews, hasLength(2));
-    expect(repo.reviews[1].rating, 5);
-    expect(repo.reviews[1].message, 'Smooth experience so far');
+    expect(repo.reviews.first.rating, 5);
+    expect(repo.reviews.first.message, 'Smooth experience so far');
 
     // Open Report a Problem from Settings
     final reportTile = find.text('Report a Problem');
