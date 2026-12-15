@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -47,7 +48,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
   bool _busy = false;
 
   ClubModel? _club() {
-    final clubs = ref.watch(clubsListProvider).value;
+    final clubs = ref.watch(clubsListProvider).valueOrNull;
     if (clubs == null) return null;
     for (final c in clubs) {
       if (c.id == widget.clubId) return c;
@@ -66,8 +67,10 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t confirm this change. Refresh the member list.',
+                duplicate: 'This student is already a member.'))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -885,8 +888,9 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t search club followers. Please try again.'))));
       }
     } finally {
       if (mounted) setState(() => _loading = false);

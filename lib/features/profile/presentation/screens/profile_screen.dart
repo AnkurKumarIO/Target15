@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
@@ -42,7 +43,7 @@ class ProfileScreen extends ConsumerWidget {
               .join()
               .toUpperCase();
 
-          final rolesState = rolesAsync.value;
+          final rolesState = rolesAsync.asData?.value;
           final isScProfile = rolesState != null &&
               rolesState.isCouncilMember &&
               !rolesState.isAdmin;
@@ -235,7 +236,7 @@ class ProfileScreen extends ConsumerWidget {
         },
         loading: () => const LoadingView(message: 'Loading profile...'),
         error: (e, _) => ErrorView(
-          message: e.toString(),
+          message: AppErrorHandler.message(e, 'We couldn’t load your profile.'),
           onRetry: () =>
               ref.read(currentProfileProvider.notifier).loadProfile(),
         ),

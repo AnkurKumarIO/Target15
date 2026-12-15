@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -30,6 +31,13 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
 
   if (shouldSignOut == true) {
     await ref.read(authControllerProvider.notifier).signOut();
+    if (!context.mounted) return;
+    final error = ref.read(authControllerProvider).error;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppErrorHandler.message(
+              error, 'We couldn’t sign you out. Please try again.'))));
+    }
   }
 }
 

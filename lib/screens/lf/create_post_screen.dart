@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'dart:typed_data';
 
@@ -69,7 +70,9 @@ class _CreateLostFoundPostScreenState
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not select photos: $error')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(error,
+                  'We couldn’t select these photos. Please try again.'))),
         );
       }
     } finally {
@@ -114,17 +117,26 @@ class _CreateLostFoundPostScreenState
     );
     setState(() => _isSubmitting = true);
     try {
-      await ref.read(feedProvider.notifier).createPost(post, images: _images);
+      final alerted = await ref
+          .read(feedProvider.notifier)
+          .createPost(post, images: _images);
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       context.pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Your post is now in the Lost & Found feed.')),
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(alerted
+              ? 'Your post is now in the Lost & Found feed.'
+              : 'Posted successfully. We couldn’t send the match alert.'),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not publish post: $error')),
+        SnackBar(
+            content: Text(AppErrorHandler.message(error,
+                'We couldn’t confirm publication. Check Lost & Found before posting again.',
+                submission: true))),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

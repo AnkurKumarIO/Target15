@@ -61,9 +61,9 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(currentProfileProvider).value;
-    final cohort = ref.watch(crCohortProvider).value;
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final cohort = ref.watch(crCohortProvider).valueOrNull;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final activeBranch = ref.watch(activeShellBranchProvider);
     final isAcademicsVisible = activeBranch == null || activeBranch == 1;
     final hasUnreadClass = ref.watch(hasUnreadAcademicsClassProvider);

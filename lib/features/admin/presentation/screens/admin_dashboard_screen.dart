@@ -67,7 +67,7 @@ class AdminDashboardScreen extends ConsumerWidget {
 
   Widget _dashboard(BuildContext context, WidgetRef ref) {
     final isStudentView = ref.watch(studentViewModeProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     if (rolesState != null && (isStudentView || !rolesState.isAdmin)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(AppRoutes.mainPage);
@@ -85,7 +85,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final pendingAsync = ref.watch(pendingApprovalsProvider);
-    final pendingCount = pendingAsync.value?.length ?? 0;
+    final pendingCount = pendingAsync.valueOrNull?.length ?? 0;
     final statsAsync = ref.watch(adminStatsProvider);
 
     return Scaffold(

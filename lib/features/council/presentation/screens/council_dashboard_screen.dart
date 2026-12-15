@@ -71,7 +71,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final isStudentView = ref.watch(studentViewModeProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     if (rolesState != null &&
         (isStudentView || !rolesState.isCouncilMember || rolesState.isAdmin)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -90,7 +90,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final pendingAsync = ref.watch(pendingApprovalsProvider);
-    final pendingCount = pendingAsync.value?.length ?? 0;
+    final pendingCount = pendingAsync.valueOrNull?.length ?? 0;
 
     final photoOverride = ref.watch(scPhotoUrlOverrideProvider);
     final effectivePhotoUrl = (photoOverride?.trim().isNotEmpty ?? false)

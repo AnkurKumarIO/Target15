@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
@@ -37,7 +38,8 @@ class StudentCouncilDirectoryScreen extends ConsumerWidget {
         loading: () =>
             const LoadingView(message: 'Loading Student Council...'),
         error: (e, _) => ErrorView(
-          message: 'Could not load Student Council: $e',
+          message: AppErrorHandler.message(
+              e, 'The Student Council directory is unavailable.'),
           onRetry: () => ref.invalidate(scMembersProvider),
         ),
         data: (rawMembers) {

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,7 +83,8 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
         loading: () =>
             const LoadingView(message: 'Loading department council...'),
         error: (e, _) => ErrorView(
-          message: 'Could not load department council: $e',
+          message: AppErrorHandler.message(
+              e, 'We couldn’t load the department council.'),
           onRetry: () =>
               ref.invalidate(deptCouncilDirectoryProvider(departmentId)),
         ),

@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/error_view.dart';
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +32,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    final profile = ref.read(currentProfileProvider).value;
+    final profile = ref.read(currentProfileProvider).valueOrNull;
     if (profile != null) {
       _nameController.text = profile.fullName ?? '';
       _rollNoController.text = profile.rollNo ?? '';
@@ -82,6 +84,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = ref.watch(currentProfileProvider);
+    if (profile.hasError) {
+      return Scaffold(
+        body: SafeArea(
+          child: ErrorView(
+            message: AppErrorHandler.message(
+              profile.error,
+              'We couldn’t load your profile.',
+            ),
+            onRetry: () =>
+                ref.read(currentProfileProvider.notifier).loadProfile(),
+          ),
+        ),
+      );
+    }
     final departmentsAsync = ref.watch(departmentsListProvider);
 
     return Scaffold(
@@ -163,8 +180,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   },
                   loading: () =>
                       const LoadingView(message: 'Loading departments...'),
-                  error: (e, _) => Text('Failed to load departments: $e',
-                      style: const TextStyle(color: AppColors.error)),
+                  error: (e, _) => InlineFailure(
+                      message: AppErrorHandler.message(
+                          e, 'We couldn’t load departments.'),
+                      onRetry: () => ref.invalidate(departmentsListProvider)),
                 ),
                 AppSpacing.gapH16,
 
@@ -253,8 +272,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         },
                         loading: () =>
                             const LoadingView(message: 'Loading classes...'),
-                        error: (e, _) => Text('Error loading classes: $e',
-                            style: const TextStyle(color: AppColors.error)),
+                        error: (e, _) => InlineFailure(
+                            message: AppErrorHandler.message(
+                                e, 'We couldn’t load classes.'),
+                            onRetry: () => ref.invalidate(classesListProvider(
+                                ClassesQueryParam(
+                                    departmentId: _selectedDepartment!.id,
+                                    year: _selectedYear!)))),
                       );
                     },
                   ),

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,7 +41,10 @@ class ClubsScreen extends ConsumerWidget {
     }
     return clubsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
+      error: (e, _) => ErrorView(
+          message: AppErrorHandler.message(
+              e, 'We couldn’t load the club directory.'),
+          onRetry: () => ref.invalidate(clubsListProvider)),
       data: (List<ClubModel> clubs) {
         // Filtering preserves the provider's alphabetical order.
         final visibleClubs = isClubView
@@ -131,8 +135,9 @@ class _ClubCardState extends ConsumerState<_ClubCard> {
       setState(() => _isFollowing = !_isFollowing);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t update your followed clubs. Try again.'))));
       }
     } finally {
       if (mounted) setState(() => _loading = false);

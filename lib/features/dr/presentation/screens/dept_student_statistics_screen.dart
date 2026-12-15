@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,7 +67,7 @@ class _DeptStudentStatisticsScreenState
   @override
   Widget build(BuildContext context) {
     final isStudentView = ref.watch(studentViewModeProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final hasDrAccess =
         !isStudentView && (rolesState?.isDeptCouncilLead ?? false);
     if (rolesState != null && !hasDrAccess) {
@@ -83,7 +84,7 @@ class _DeptStudentStatisticsScreenState
     final theme = Theme.of(context);
     final brightness = theme.brightness;
 
-    final deptCode = scopeAsync.value?.departmentCode ?? 'Department';
+    final deptCode = scopeAsync.valueOrNull?.departmentCode ?? 'Department';
 
     return Scaffold(
       appBar: AppBar(
@@ -114,7 +115,8 @@ class _DeptStudentStatisticsScreenState
       body: scopeAsync.when(
         loading: () => const LoadingView(message: 'Loading department info...'),
         error: (e, _) => ErrorView(
-          message: 'Could not load department: $e',
+          message:
+              AppErrorHandler.message(e, 'We couldn’t load the department.'),
           onRetry: () => ref.invalidate(drScopeProvider),
         ),
         data: (scope) {
@@ -131,7 +133,8 @@ class _DeptStudentStatisticsScreenState
             loading: () =>
                 const LoadingView(message: 'Loading student statistics...'),
             error: (e, _) => ErrorView(
-              message: 'Could not load student statistics: $e',
+              message: AppErrorHandler.message(
+                  e, 'Student statistics are unavailable.'),
               onRetry: () => ref.invalidate(drDeptStudentsStatsProvider),
             ),
             data: (stats) {

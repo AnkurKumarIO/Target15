@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/widgets/logo_reveal.dart';
+import 'core/widgets/recovery_layer.dart';
 import 'core/env/app_env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_client.dart';
@@ -22,10 +23,10 @@ void main() {
     }
   });
 
-  runApp(FutureBuilder<SharedPreferences>(
+  runApp(FutureBuilder<_Startup>(
     future: _initialize(),
     builder: (context, snapshot) {
-      final prefs = snapshot.data;
+      final prefs = snapshot.data?.prefs;
       return LogoIntro(
         destination: prefs == null
             ? null
@@ -36,7 +37,8 @@ void main() {
                         ThemeModeNotifier(ThemeModeNotifier.load(prefs), prefs),
                   ),
                 ],
-                child: const CollegeBuddyApp(),
+                child:
+                    CollegeBuddyApp(disconnected: snapshot.data!.disconnected),
               ),
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -56,17 +58,25 @@ void main() {
   ));
 }
 
-Future<SharedPreferences> _initialize() async {
+typedef _Startup = ({
+  SharedPreferences prefs,
+  ValueListenable<bool> disconnected
+});
+
+Future<_Startup> _initialize() async {
   await AppEnv.init();
 
   // Initialize Supabase Flutter Client
-  await initSupabase();
-
-  return SharedPreferences.getInstance();
+  final disconnected = await initSupabase();
+  return (
+    prefs: await SharedPreferences.getInstance(),
+    disconnected: disconnected
+  );
 }
 
 class CollegeBuddyApp extends ConsumerWidget {
-  const CollegeBuddyApp({super.key});
+  const CollegeBuddyApp({super.key, required this.disconnected});
+  final ValueListenable<bool> disconnected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,9 +92,11 @@ class CollegeBuddyApp extends ConsumerWidget {
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
           routerConfig: router,
-          builder: (context, child) => handlesAndroidAuthLinks
-              ? AndroidAuthLinks(router: router, child: child!)
-              : child!,
+          builder: (context, child) => RecoveryLayer(
+              disconnected: disconnected,
+              child: handlesAndroidAuthLinks
+                  ? AndroidAuthLinks(router: router, child: child!)
+                  : child!),
         ));
   }
 }

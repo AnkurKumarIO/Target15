@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,7 +57,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final isStudentView = ref.watch(studentViewModeProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final hasDrAccess =
         !isStudentView && (rolesState?.isDeptCouncilLead ?? false);
 
@@ -121,8 +122,8 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                     backgroundColor:
                         colorScheme.primary.withValues(alpha: 0.15),
                     child: Text(
-                      profileAsync.value?.fullName?.isNotEmpty == true
-                          ? profileAsync.value!.fullName![0].toUpperCase()
+                      profileAsync.valueOrNull?.fullName?.isNotEmpty == true
+                          ? profileAsync.valueOrNull!.fullName![0].toUpperCase()
                           : 'D',
                       style: TextStyle(
                         color: colorScheme.primary,
@@ -144,7 +145,8 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
           loading: () =>
               const LoadingView(message: 'Loading department scope...'),
           error: (e, _) => ErrorView(
-            message: 'Could not load DR dashboard: $e',
+            message:
+                AppErrorHandler.message(e, 'We couldn’t load your dashboard.'),
             onRetry: () => ref.invalidate(drScopeProvider),
           ),
           data: (scope) {

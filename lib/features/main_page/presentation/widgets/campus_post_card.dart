@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
@@ -67,7 +68,9 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update RSVP: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t update your RSVP. Refresh the event to check its status.'))),
         );
       }
     } finally {

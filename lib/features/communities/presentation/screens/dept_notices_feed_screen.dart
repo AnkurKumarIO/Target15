@@ -28,8 +28,8 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isStudentView = ref.watch(studentViewModeProvider);
-    final profile = ref.watch(currentProfileProvider).value;
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     final hasAccess = !isStudentView &&

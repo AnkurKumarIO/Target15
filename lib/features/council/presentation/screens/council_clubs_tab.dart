@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +20,10 @@ class CouncilClubsTab extends ConsumerWidget {
 
     return clubsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
+      error: (e, _) => ErrorView(
+          message:
+              AppErrorHandler.message(e, 'We couldn’t load the club list.'),
+          onRetry: () => ref.invalidate(clubsWithHeadsProvider)),
       data: (clubs) {
         final unassigned = clubs.where((c) => !c.hasHead).toList();
         final assigned = clubs.where((c) => c.hasHead).toList();
@@ -153,7 +157,10 @@ class CouncilClubsTab extends ConsumerWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Failed to create club: $e'),
+                        content: Text(AppErrorHandler.message(e,
+                            'We couldn’t create this club. Please try again.',
+                            duplicate:
+                                'A club with these details already exists.')),
                         backgroundColor: AppColors.danger,
                       ),
                     );
@@ -270,7 +277,9 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Failed to assign head: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t assign the club head. Refresh the club list.',
+                duplicate: 'This appointment already exists.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -300,7 +309,8 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to remove head: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t remove the club head. Refresh the club list.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -524,7 +534,8 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Failed to deactivate: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t deactivate the club. Refresh the club list.')),
             backgroundColor: AppColors.danger,
           ),
         );

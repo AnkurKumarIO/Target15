@@ -4,6 +4,14 @@ import 'package:college_buddy/services/matching_service.dart';
 import 'package:college_buddy/services/post_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _UnavailableAlerts extends PostService {
+  @override
+  Future<void> createMatchNotifications(
+      PostModel newPost, PostModel matchedPost) async {
+    throw Exception('private alert details');
+  }
+}
+
 void main() {
   group('MatchingService', () {
     final service = MatchingService();
@@ -64,6 +72,29 @@ void main() {
   });
 
   group('FeedController', () {
+    test('a failed match alert keeps the saved post without a feed error',
+        () async {
+      final controller =
+          FeedController(_UnavailableAlerts(), MatchingService());
+      addTearDown(controller.dispose);
+      final found = PostModel(
+        id: 'alert-failure',
+        userId: 'new-user',
+        userName: 'New User',
+        type: PostType.found,
+        title: 'Black AirPods Pro',
+        description: 'Black airpods found near the library reading room.',
+        category: 'Electronics',
+        location: 'Central Library',
+        createdAt: DateTime.now(),
+      );
+
+      expect(await controller.createPost(found), isFalse);
+      expect(
+          controller.state.posts.where((p) => p.id == found.id), hasLength(1));
+      expect(controller.state.error, isNull);
+    });
+
     test('creating a likely matching post creates match notifications',
         () async {
       final postService = PostService();

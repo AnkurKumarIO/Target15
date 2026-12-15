@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +50,8 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not update permission: $e'),
+            content: Text(AppErrorHandler.message(e,
+                'We couldn’t confirm this permission change. Refresh the roster.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -72,7 +74,8 @@ class DrDepartmentCouncilTab extends ConsumerWidget {
       loading: () =>
           const LoadingView(message: 'Loading department council...'),
       error: (e, _) => ErrorView(
-        message: 'Could not load department council: $e',
+        message: AppErrorHandler.message(
+            e, 'We couldn’t load the department council.'),
         onRetry: () => ref.invalidate(drRosterProvider),
       ),
       data: (roster) {
@@ -497,7 +500,8 @@ class _YearRepsCard extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Could not update permission: $e'),
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t update the default permissions. Please try again.')),
               backgroundColor: AppColors.danger,
             ),
           );

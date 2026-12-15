@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
@@ -130,7 +131,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not select images: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t select these images. Please try again.'))),
         );
       }
     }
@@ -150,7 +153,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not attach file: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t attach the file. Choose another file.'))),
         );
       }
     }
@@ -166,7 +171,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not attach video: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t attach the video. Choose another video.'))),
         );
       }
     }
@@ -292,7 +299,10 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t confirm your post. Check the feed before posting again.',
+                  submission: true))),
         );
       }
     } finally {

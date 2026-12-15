@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +21,9 @@ class CouncilDepartmentsTab extends ConsumerWidget {
 
     return deptsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
+      error: (e, _) => ErrorView(
+          message: AppErrorHandler.message(e, 'We couldn’t load departments.'),
+          onRetry: () => ref.invalidate(councilDepartmentsProvider)),
       data: (depts) {
         if (depts.isEmpty) {
           return Center(
@@ -145,9 +148,11 @@ class _DeptCard extends ConsumerWidget {
             ),
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),
-              child: Text('Error: $e',
-                  style:
-                      const TextStyle(color: AppColors.danger, fontSize: 12)),
+              child: InlineFailure(
+                  message: AppErrorHandler.message(
+                      e, 'We couldn’t load department representatives.'),
+                  onRetry: () =>
+                      ref.invalidate(deptLeadsProvider(departmentId))),
             ),
             data: (leads) {
               final drs = leads.where((l) => l.post == 'dr').toList();
@@ -339,7 +344,9 @@ class _DeptCard extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to assign $label: $e'),
+            content: Text(AppErrorHandler.message(e,
+                'We couldn’t confirm the appointment. Refresh the department list.',
+                duplicate: 'This appointment already exists.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -362,7 +369,8 @@ class _DeptCard extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to remove $label: $e'),
+            content: Text(AppErrorHandler.message(e,
+                'We couldn’t confirm the removal. Refresh the department list.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -482,7 +490,11 @@ class _DeptMembersSheet extends ConsumerWidget {
         Expanded(
           child: membersAsync.when(
             loading: () => const LoadingView(),
-            error: (e, _) => ErrorView(message: e.toString()),
+            error: (e, _) => ErrorView(
+                message: AppErrorHandler.message(
+                    e, 'We couldn’t load department members.'),
+                onRetry: () =>
+                    ref.invalidate(allDeptMembersProvider(departmentId))),
             data: (members) {
               if (members.isEmpty) {
                 return Center(

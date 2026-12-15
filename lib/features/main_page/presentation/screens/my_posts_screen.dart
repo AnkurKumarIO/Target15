@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import '../../domain/campus_post_model.dart';
 import 'package:flutter/material.dart';
@@ -41,7 +42,10 @@ class MyPostsScreen extends ConsumerWidget {
       ),
       body: postsAsync.when(
         loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString()),
+        error: (e, _) => ErrorView(
+            message: AppErrorHandler.message(
+                e, 'We couldn’t load your submissions.'),
+            onRetry: () => ref.invalidate(myPostsProvider)),
         data: (posts) {
           if (posts.isEmpty) {
             return const EmptyView(

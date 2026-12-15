@@ -6,19 +6,21 @@ class ErrorView extends StatelessWidget {
   const ErrorView({
     super.key,
     required this.message,
-    this.title = 'Something went wrong',
+    this.title = 'Unable to load',
     this.onRetry,
+    this.retryLabel = 'Try Again',
   });
 
   final String message;
   final String title;
+  final String retryLabel;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final errorColor = Theme.of(context).colorScheme.error;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: AppSpacing.screenPadding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -30,7 +32,7 @@ class ErrorView extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.error_outline_rounded,
+                Icons.info_outline_rounded,
                 size: 48,
                 color: errorColor,
               ),
@@ -45,14 +47,17 @@ class ErrorView extends StatelessWidget {
             Text(
               message,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.7),
               ),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[
               AppSpacing.gapH24,
               AppButton(
-                label: 'Try Again',
+                label: retryLabel,
                 variant: AppButtonVariant.secondary,
                 isFullWidth: false,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -63,5 +68,28 @@ class ErrorView extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Compact recovery for part of a screen, such as a form's class selector.
+class InlineFailure extends StatelessWidget {
+  const InlineFailure(
+      {super.key, required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+        liveRegion: true,
+        child: Row(children: [
+          Icon(Icons.info_outline, color: colors.error, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+              child:
+                  Text(message, style: Theme.of(context).textTheme.bodyMedium)),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ]));
   }
 }

@@ -117,7 +117,8 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     DepartmentModel? department,
     ClassModel? classModel,
   }) async {
-    final current = state.value;
+    if (state.hasError) return false;
+    final current = state.valueOrNull;
     if (current != null && current.isOnboarded) {
       return false;
     }

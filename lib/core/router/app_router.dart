@@ -40,6 +40,7 @@ import '../../features/roles/presentation/screens/role_picker_screen.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/update/presentation/update_checker.dart';
 import '../supabase/supabase_client.dart';
+import '../widgets/error_view.dart';
 import 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -53,6 +54,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.mainPage,
     debugLogDiagnostics: false,
+    errorBuilder: (context, state) => Scaffold(
+      body: SafeArea(
+        child: ErrorView(
+          title: 'Page unavailable',
+          message: 'This link is invalid or no longer available.',
+          retryLabel: 'Go to home',
+          onRetry: () => context.go(AppRoutes.mainPage),
+        ),
+      ),
+    ),
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
       final authRepo = ref.read(authRepositoryProvider);
@@ -83,11 +94,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // A new account can verify email before its profile and roles are ready.
       final profileAsync = ref.read(currentProfileProvider);
       final rolesAsync = ref.read(effectiveUserRolesProvider);
-      final rolesState = rolesAsync.value;
+      final rolesState = rolesAsync.asData?.value;
 
       // 3. Logged in with password, on auth routes -> redirect to app
       if (isAuthRoute || isCreatePasswordRoute) {
-        if (rolesState == null && rolesAsync.isLoading) {
+        if (rolesState == null &&
+            (rolesAsync.isLoading || rolesAsync.hasError)) {
           return null;
         }
         if (rolesState != null) {
@@ -119,7 +131,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       // 4. Check onboarding completion
-      final profile = profileAsync.value;
+      final profile = profileAsync.valueOrNull;
       if (profile != null && !profile.isOnboarded) {
         if (currentLoc != AppRoutes.onboarding) {
           return AppRoutes.onboarding;
@@ -218,7 +230,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.otp,
         builder: (context, state) {
           final email = state.uri.queryParameters['email'] ?? '';
-          return OtpScreen(email: email);
+          return OtpScreen(email: email, recovery: state.uri.queryParameters['recovery'] == 'true');
         },
       ),
       GoRoute(

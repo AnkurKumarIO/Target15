@@ -46,7 +46,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final isStudentView = ref.watch(studentViewModeProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final hasCrAccess = !isStudentView && (rolesState?.isCr ?? false);
 
     if (rolesState != null && !hasCrAccess) {
@@ -60,8 +60,8 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
       );
     }
 
-    final profile = ref.watch(currentProfileProvider).value;
-    final cohort = ref.watch(crCohortProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final cohort = ref.watch(crCohortProvider).valueOrNull;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final classId = cohort?.classId ?? 'cls-cse-3a';
     final classPostsAsync = ref.watch(classPostsProvider(classId));

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
@@ -41,7 +42,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update RSVP: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t update your RSVP. Refresh the event to check its status.'))),
         );
       }
     } finally {
@@ -146,7 +149,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       ),
       body: postAsync.when(
         loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString()),
+        error: (e, _) => ErrorView(
+            message: AppErrorHandler.message(
+                e, 'This event is unavailable. Refresh the feed or try again.'),
+            onRetry: () => ref.invalidate(postDetailProvider(widget.postId))),
         data: (post) {
           final isEvent = post.kind == PostKind.event;
 

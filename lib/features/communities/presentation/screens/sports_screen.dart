@@ -55,7 +55,7 @@ class _SportsScreenState extends ConsumerState<SportsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(currentProfileProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
     final isFirstYear = profile?.year == 1;
     final activeBranch = ref.watch(activeShellBranchProvider);
     final isSportsVisible = activeBranch == null || activeBranch == 3;
@@ -96,8 +96,8 @@ class _SportsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(currentProfileProvider).value;
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
 
     // Prefer the profile's own department. Fall back to the department the
     // user is assigned to as Sports Secretary — covers the edge case where

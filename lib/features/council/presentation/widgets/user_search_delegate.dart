@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +85,9 @@ class UserSearchDelegate extends SearchDelegate<ProfileModel?> {
           return const LoadingView();
         }
         if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
+          return Center(
+              child: Text(AppErrorHandler.message(snapshot.error,
+                  'We couldn’t search for students. Try again.')));
         }
         _results = snapshot.data ?? [];
         if (_results.isEmpty) {

@@ -564,39 +564,34 @@ class UserRolesState {
 /// Used by the polling fallback inside [currentUserRolesProvider].
 Future<UserRolesState> _fetchRolesOnce(
     SupabaseClient supabase, String userId) async {
-  try {
-    final results = await Future.wait([
-      supabase
-          .from('user_roles')
-          .select()
-          .eq('user_id', userId) as Future<List<dynamic>>,
-      supabase
-          .from('department_council_members')
-          .select()
-          .eq('user_id', userId) as Future<List<dynamic>>,
-      supabase
-          .from('club_members')
-          .select()
-          .eq('user_id', userId) as Future<List<dynamic>>,
-    ]);
-    final roles = (results[0] as List<dynamic>? ?? [])
-        .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final deptRoles = (results[1] as List<dynamic>? ?? [])
-        .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final clubRoles = (results[2] as List<dynamic>? ?? [])
-        .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-    return UserRolesState(
-      roles: roles,
-      deptCouncilRoles: deptRoles,
-      clubRoles: clubRoles,
-    );
-  } catch (_) {
-    // Fallback to empty state — Realtime stream will correct it on first emission
-    return const UserRolesState.empty();
-  }
+  final results = await Future.wait([
+    supabase
+        .from('user_roles')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+    supabase
+        .from('department_council_members')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+    supabase
+        .from('club_members')
+        .select()
+        .eq('user_id', userId) as Future<List<dynamic>>,
+  ]);
+  final roles = (results[0] as List<dynamic>? ?? [])
+      .map((e) => UserRoleModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  final deptRoles = (results[1] as List<dynamic>? ?? [])
+      .map((e) => DeptCouncilMemberModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  final clubRoles = (results[2] as List<dynamic>? ?? [])
+      .map((e) => ClubMemberModel.fromJson(e as Map<String, dynamic>))
+      .toList();
+  return UserRolesState(
+    roles: roles,
+    deptCouncilRoles: deptRoles,
+    clubRoles: clubRoles,
+  );
 }
 
 /// Streams the current user's complete role state.
@@ -701,7 +696,7 @@ final activeDashboardProvider = StateProvider<String?>((ref) => null);
 /// to a distinct dashboard — meaning the router should show the role picker
 /// rather than auto-redirecting.
 final hasMultipleDashboardsProvider = Provider<bool>((ref) {
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final rolesState = ref.watch(currentUserRolesProvider).asData?.value;
   if (rolesState == null) return false;
 
   int count = 0;
@@ -781,18 +776,21 @@ Stream<R> _combineLatest3<A, B, C, R>(
   C? latestC;
 
   await for (final _ in Stream<void>.multi((controller) {
-    streamA.listen(
+    final subA = streamA.listen(
       (a) { latestA = a; controller.add(null); },
       onError: controller.addError,
     );
-    streamB.listen(
+    final subB = streamB.listen(
       (b) { latestB = b; controller.add(null); },
       onError: controller.addError,
     );
-    streamC.listen(
+    final subC = streamC.listen(
       (c) { latestC = c; controller.add(null); },
       onError: controller.addError,
     );
+    controller.onCancel = () async {
+      await Future.wait([subA.cancel(), subB.cancel(), subC.cancel()]);
+    };
   })) {
     if (latestA != null && latestB != null && latestC != null) {
       yield combiner(latestA as A, latestB as B, latestC as C);

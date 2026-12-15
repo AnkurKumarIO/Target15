@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_as_field.dart';
 import 'package:flutter/material.dart';
@@ -155,7 +156,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not select poster: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t select the poster. Choose another image.'))),
         );
       }
     }
@@ -175,7 +178,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not attach file: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t attach the file. Choose another file.'))),
         );
       }
     }
@@ -190,7 +195,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     _formKey.currentState!.save();
     final selectedPostingRole = widget.existingPost?.authorRole ?? _postingRole;
     final isCouncilMember =
-        ref.read(effectiveUserRolesProvider).value?.isCouncilMember ?? false;
+        ref.read(effectiveUserRolesProvider).asData?.value.isCouncilMember ??
+            false;
     if (_audience != CampusPostAudience.everyone &&
         (!isCouncilMember || selectedPostingRole != 'Council Member')) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -345,7 +351,9 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Failed to save post: $e'),
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t confirm your submission. Check My Posts before trying again.',
+                  submission: true)),
               backgroundColor: AppColors.danger),
         );
       }
@@ -371,7 +379,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 ? null
                 : postingRoles.first;
     final isCouncilMember =
-        ref.watch(effectiveUserRolesProvider).value?.isCouncilMember ?? false;
+        ref.watch(effectiveUserRolesProvider).asData?.value.isCouncilMember ??
+            false;
     final canSelectAudience =
         isCouncilMember && selectedPostingRole == 'Council Member';
     final theme = Theme.of(context);

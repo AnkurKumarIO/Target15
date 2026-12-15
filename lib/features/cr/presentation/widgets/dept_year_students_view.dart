@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +42,7 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
     return cohortAsync.when(
       loading: () => const LoadingView(message: 'Loading department info...'),
       error: (err, _) => ErrorView(
-        message: 'Could not load cohort details: $err',
+        message: AppErrorHandler.message(err, 'We couldn’t load this class.'),
         onRetry: () {
           ref.invalidate(crCohortProvider);
           ref.invalidate(crYearStudentsProvider);
@@ -60,7 +61,8 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
         return studentsAsync.when(
           loading: () => const LoadingView(message: 'Loading student list...'),
           error: (err, _) => ErrorView(
-            message: 'Could not load students: $err',
+            message: AppErrorHandler.message(
+                err, 'We couldn’t load the student list.'),
             onRetry: () => ref.invalidate(crYearStudentsProvider),
           ),
           data: (students) {
@@ -640,7 +642,7 @@ class DeptYearStudentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cohort = ref.watch(crCohortProvider).value;
+    final cohort = ref.watch(crCohortProvider).valueOrNull;
     final subtitle = cohort?.hasDeptAndYear == true
         ? '${cohort!.displayLabel} • Sorted by Roll No'
         : 'Department & Year Roster';

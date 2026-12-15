@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import '../errors/connection_monitor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/auth/data/dev_auth_provider.dart';
@@ -31,7 +33,7 @@ bool get handlesAndroidAuthLinks =>
 const androidAuthCallback = 'collegebuddy://login-callback/';
 
 /// Initialize Supabase Flutter SDK
-Future<void> initSupabase() async {
+Future<ValueListenable<bool>> initSupabase() async {
   final url = AppEnv.supabaseUrl.trim();
   final anonKey = AppEnv.supabaseAnonKey.trim();
   if (url.isEmpty || anonKey.isEmpty) {
@@ -58,13 +60,16 @@ Future<void> initSupabase() async {
     );
   }
 
+  final connectionMonitor = ConnectionMonitor(http.Client(), uri);
   await Supabase.initialize(
     url: url,
     publishableKey: anonKey,
+    httpClient: connectionMonitor,
     authOptions: FlutterAuthClientOptions(
       // AndroidAuthLinks owns the one-time exchange and shows failures.
       detectSessionInUri: !handlesAndroidAuthLinks,
       authFlowType: AuthFlowType.pkce,
     ),
   );
+  return connectionMonitor.disconnected;
 }

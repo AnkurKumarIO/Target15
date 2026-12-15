@@ -482,9 +482,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           }
                           if (!context.mounted) return;
                           refreshNotificationTarget(ref, item);
-                          final rawRoles = ref.read(rawUserRolesProvider).value;
-                          final rolesState =
-                              ref.read(effectiveUserRolesProvider).value;
+                          final rawRoles =
+                              ref.read(rawUserRolesProvider).asData?.value;
+                          final rolesState = ref
+                              .read(effectiveUserRolesProvider)
+                              .asData
+                              ?.value;
                           final isStudentView =
                               ref.read(studentViewModeProvider);
                           final route =

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +12,11 @@ class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({
     super.key,
     required this.email,
+    this.recovery = false,
   });
 
   final String email;
+  final bool recovery;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -25,10 +28,19 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _handleResend() async {
     final success = await ref
         .read(authControllerProvider.notifier)
-        .sendMagicLink(widget.email);
+        .sendMagicLink(widget.email, createUser: !widget.recovery);
 
     if (mounted) {
-      if (success) {
+      final feedback = AppErrorHandler.message(
+          ref.read(authControllerProvider).error,
+          widget.recovery
+              ? AppErrorHandler.recovery
+              : 'We couldn’t resend the link. Try again.');
+      if (widget.recovery &&
+          (success || feedback == AppErrorHandler.recovery)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text(AppErrorHandler.recovery)));
+      } else if (success) {
         setState(() => _resent = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -39,7 +51,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Failed to resend. Please try again.'),
+            content: Text(feedback),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -70,8 +82,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 children: [
                   CampusHeader(
                       icon: Icons.mark_email_unread_outlined,
-                      title: 'Magic link sent!',
-                      subtitle: 'We sent a sign-in link to ${widget.email}'),
+                      title: widget.recovery
+                          ? 'Check your email'
+                          : 'Magic link sent!',
+                      subtitle: widget.recovery
+                          ? AppErrorHandler.recovery
+                          : 'We sent a sign-in link to ${widget.email}'),
                   AppSpacing.gapH24,
                   Container(
                     padding: AppSpacing.paddingMd,

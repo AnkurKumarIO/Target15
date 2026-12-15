@@ -278,7 +278,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final isStudentView = ref.watch(studentViewModeProvider);
     final isClubHeadView = ref.watch(clubHeadViewModeProvider);
 
-    final rolesState = ref.watch(rawUserRolesProvider).value;
+    final rolesState = ref.watch(rawUserRolesProvider).asData?.value;
     final isAdmin = rolesState?.isAdmin ?? false;
     final isSpecializedRep = (rolesState?.isTnpRep ?? false) ||
         (rolesState?.isSportsSec ?? false) ||

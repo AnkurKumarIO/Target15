@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -16,7 +17,8 @@ class DrCouncilMessagesTab extends ConsumerWidget {
     return messagesAsync.when(
       loading: () => const LoadingView(message: 'Loading Council messages...'),
       error: (error, stackTrace) => ErrorView(
-        message: 'Could not load Council messages: $error',
+        message: AppErrorHandler.message(
+            error, 'We couldn’t load Council messages.'),
         onRetry: () => ref.invalidate(drCouncilMessagesProvider),
       ),
       data: (messages) => RefreshIndicator(

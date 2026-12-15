@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,9 +48,8 @@ class _CreatePasswordScreenState extends ConsumerState<CreatePasswordScreen> {
         // on the router will re-evaluate. But just in case, trigger it:
       } else {
         final errorState = ref.read(authControllerProvider);
-        final msg = errorState.hasError
-            ? errorState.error.toString().replaceAll('Exception: ', '')
-            : 'Failed to set password. Please try again.';
+        final msg = AppErrorHandler.message(
+            errorState.error, 'We couldn’t finish password setup. Try again.');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(msg),

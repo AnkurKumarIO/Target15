@@ -23,8 +23,8 @@ class TnpFeedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(currentProfileProvider).value;
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     // Resolve the department: prefer profile, fall back to the role assignment.

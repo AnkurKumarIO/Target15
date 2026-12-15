@@ -12,8 +12,8 @@ final crRepositoryProvider = Provider<CrRepository>((ref) {
 
 /// Resolves the current CR's department + year + class scope.
 final crCohortProvider = FutureProvider<CrCohortInfo>((ref) async {
-  final profile = ref.watch(currentProfileProvider).value;
-  final rolesState = ref.watch(currentUserRolesProvider).value;
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final rolesState = ref.watch(currentUserRolesProvider).asData?.value;
   final isDev = ref.watch(devModeProvider);
   final repo = ref.watch(crRepositoryProvider);
   return repo.resolveCrCohort(

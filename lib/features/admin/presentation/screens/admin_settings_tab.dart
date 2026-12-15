@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,7 +68,10 @@ class AdminSettingsTab extends ConsumerWidget {
 
         releasesAsync.when(
           loading: () => const SizedBox(height: 80, child: LoadingView()),
-          error: (e, _) => ErrorView(message: e.toString()),
+          error: (e, _) => ErrorView(
+              message: AppErrorHandler.message(
+                  e, 'We couldn’t load the release history.'),
+              onRetry: () => ref.invalidate(adminReleasesProvider)),
           data: (releases) {
             if (releases.isEmpty) {
               return Container(
@@ -347,7 +351,10 @@ class AdminSettingsTab extends ConsumerWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Failed: $e'),
+                        content: Text(AppErrorHandler.message(e,
+                            'We couldn’t confirm publication. Check the release list before trying again.',
+                            submission: true,
+                            duplicate: 'This release already exists.')),
                         backgroundColor: AppColors.danger,
                       ),
                     );
@@ -411,7 +418,9 @@ class AdminSettingsTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Failed: $e'), backgroundColor: AppColors.danger),
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t confirm the removal. Refresh the release list.')),
+              backgroundColor: AppColors.danger),
         );
       }
     }

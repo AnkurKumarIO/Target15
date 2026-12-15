@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/error_view.dart';
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +41,11 @@ class RolePickerScreen extends ConsumerWidget {
                   AppSpacing.gapH20,
                   rolesAsync.when(
                     loading: () => const LoadingView(),
-                    error: (e, _) => Text('Error: $e'),
+                    error: (e, _) => InlineFailure(
+                        message: AppErrorHandler.message(
+                            e, 'We couldn’t load your roles.'),
+                        onRetry: () =>
+                            ref.invalidate(currentUserRolesProvider)),
                     data: (rolesState) {
                       final options = _buildOptions(rolesState);
                       return Column(

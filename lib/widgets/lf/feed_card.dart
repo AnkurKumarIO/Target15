@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import '../../core/constants/design_tokens.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:flutter/material.dart';
@@ -192,7 +193,9 @@ class FeedCard extends ConsumerWidget {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open contact: $error')),
+        SnackBar(
+            content: Text(AppErrorHandler.message(
+                error, 'We couldn’t open the contact app on this device.'))),
       );
     }
   }

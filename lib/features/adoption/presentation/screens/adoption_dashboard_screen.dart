@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,13 +50,27 @@ class _AdoptionDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
-    final selectedClassId = ref.watch(selectedClassIdProvider) ?? 'cls-cse-3a';
-    final summaryAsync =
-        ref.watch(classAdoptionSummaryProvider(selectedClassId));
+    final roles = ref.watch(effectiveUserRolesProvider).valueOrNull;
+    final isCouncilOrAdmin = roles?.isAdmin == true || roles?.isCouncilMember == true;
+    final allClassesAsync = isCouncilOrAdmin ? ref.watch(allClassesSummaryProvider) : const AsyncData<List<ClassAdoptionSummary>>([]);
+    final selected = ref.watch(selectedClassIdProvider);
+    final classes = allClassesAsync.valueOrNull ?? [];
+    final selectedClassId = isCouncilOrAdmin && !classes.any((c)=>c.classId==selected)
+        ? classes.firstOrNull?.classId : selected;
+    if (selectedClassId == null || allClassesAsync.hasError) {
+      return Scaffold(
+          appBar: AppBar(title: const Text('Class registration')),
+          body: allClassesAsync.isLoading
+              ? const LoadingView()
+              : allClassesAsync.hasError
+                  ? ErrorView(
+                      message: AppErrorHandler.message(allClassesAsync.error,
+                          'We couldn’t load the class list.'),
+                      onRetry: () => ref.invalidate(allClassesSummaryProvider))
+                  : const Center(child: Text('No class is available.')));
+    }
+    final summaryAsync = ref.watch(classAdoptionSummaryProvider(selectedClassId));
     final rosterAsync = ref.watch(classRosterProvider(selectedClassId));
-    final allClassesAsync = ref.watch(allClassesSummaryProvider);
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
-    final isCouncilOrAdmin = rolesState?.isAdmin ?? false;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -70,7 +85,7 @@ class _AdoptionDashboardScreenState
         title: Text('Class Adoption Roster',
             style: AppTextStyles.titleMedium.copyWith(color: textPrimary)),
         actions: [
-          summaryAsync.maybeWhen(
+          if (summaryAsync.asData != null && rosterAsync.asData != null) summaryAsync.maybeWhen(
             data: (summary) => IconButton(
               tooltip: 'Copy WhatsApp Reminder',
               icon: Icon(Icons.share_outlined, color: textPrimary),
@@ -133,7 +148,11 @@ class _AdoptionDashboardScreenState
             // ─── Honest Registration Stats Card ───
             summaryAsync.when(
               loading: () => const LoadingView(),
-              error: (e, _) => ErrorView(message: e.toString()),
+              error: (e, _) => ErrorView(
+                  message: AppErrorHandler.message(
+                      e, 'Registration statistics are unavailable.'),
+                  onRetry: () => ref.invalidate(
+                      classAdoptionSummaryProvider(selectedClassId))),
               data: (summary) {
                 return Column(
                   children: [
@@ -220,7 +239,11 @@ class _AdoptionDashboardScreenState
             // ─── Student Roster List ───
             rosterAsync.when(
               loading: () => const LoadingView(),
-              error: (e, _) => ErrorView(message: e.toString()),
+              error: (e, _) => ErrorView(
+                  message: AppErrorHandler.message(
+                      e, 'We couldn’t load this class roster.'),
+                  onRetry: () =>
+                      ref.invalidate(classRosterProvider(selectedClassId))),
               data: (students) {
                 final filtered = students.where((s) {
                   // Search filter

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -72,7 +73,7 @@ class MediaUploadService {
 
     final sizeBytes = await video.length();
     if (sizeBytes > maxAttachmentBytes) {
-      throw Exception('Videos must be 15 MB or smaller.');
+      throw UploadIssue.tooLarge;
     }
 
     final bytes = await video.readAsBytes();
@@ -82,7 +83,7 @@ class MediaUploadService {
         ? video.mimeType!
         : inferredMimeType;
     if (!mimeType.startsWith('video/')) {
-      throw Exception('The selected file is not a supported video.');
+      throw UploadIssue.unsupportedVideo;
     }
 
     return PickedBinaryFile(
@@ -97,9 +98,7 @@ class MediaUploadService {
     final files = await pickAttachmentFiles(allowMultiple: allowMultiple);
     for (final file in files) {
       if (file.sizeBytes > maxAttachmentBytes) {
-        throw Exception(
-          '"${file.name}" exceeds the 15 MB upload limit.',
-        );
+        throw UploadIssue.tooLarge;
       }
     }
     return files;

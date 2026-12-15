@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -165,25 +166,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     if (!mounted) return;
 
-    if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Sign-in link sent to $emailToReset'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-      context.push('/otp?email=${Uri.encodeComponent(emailToReset)}');
-    } else {
-      _showErrorSnackBar(
-          'Failed to send link. Please ensure your email is registered.');
+    final error = ref.read(authControllerProvider).error;
+    final feedback = AppErrorHandler.message(error, AppErrorHandler.recovery);
+    if (!success && feedback != AppErrorHandler.recovery) {
+      _showErrorSnackBar(feedback);
+      return;
     }
+    context.push('/otp?email=${Uri.encodeComponent(emailToReset)}&recovery=true');
   }
 
   void _showErrorSnackBar(String message) {
-    final errorState = ref.read(authControllerProvider);
-    final msg = errorState.hasError
-        ? errorState.error.toString().replaceAll('Exception: ', '')
-        : message;
+    final msg = AppErrorHandler.message(
+        ref.read(authControllerProvider).error, message);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),

@@ -21,7 +21,7 @@ class CrOverviewTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cohortAsync = ref.watch(crCohortProvider);
     final studentsAsync = ref.watch(crYearStudentsProvider);
-    final cohort = cohortAsync.value;
+    final cohort = cohortAsync.valueOrNull;
     final classId = cohort?.classId ?? 'cls-cse-3a';
     final postsAsync = ref.watch(classPostsProvider(classId));
 

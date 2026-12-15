@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -45,7 +46,8 @@ Future<void> confirmAndRemoveDeptMember({
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to remove member: $e'),
+          content: Text(AppErrorHandler.message(
+              e, 'We couldn’t confirm the removal. Refresh the roster.')),
           backgroundColor: AppColors.danger,
         ),
       );

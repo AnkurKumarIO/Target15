@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import '../domain/class_adoption_model.dart';
+import '../../auth/data/dev_auth_provider.dart';
 
 final adoptionRepositoryProvider = Provider<AdoptionRepository>((ref) {
   final supabase = ref.watch(supabaseClientProvider);
-  return AdoptionRepository(supabase);
+  return AdoptionRepository(supabase, preview: ref.watch(devModeProvider));
 });
 
 const _sampleClassSummaries = [
@@ -119,77 +120,39 @@ final _sampleStudents = [
 ];
 
 class AdoptionRepository {
-  AdoptionRepository(this._supabase);
+  AdoptionRepository(this._supabase, {this.preview = false});
   final SupabaseClient _supabase;
+  final bool preview;
 
   Future<ClassAdoptionSummary> getClassSummary(String classId) async {
-    try {
-      final res = await _supabase.rpc<dynamic>(
-        'get_class_adoption_summary',
-        params: {'p_class_id': classId},
-      );
-      if (res is Map<String, dynamic>) {
-        return ClassAdoptionSummary.fromJson(res);
-      }
-    } catch (_) {}
-
-    return _sampleClassSummaries.firstWhere(
-      (c) => c.classId == classId,
-      orElse: () => _sampleClassSummaries.first,
-    );
+    if (preview)
+      return _sampleClassSummaries.firstWhere((c) => c.classId == classId,
+          orElse: () => _sampleClassSummaries.first);
+    final result = await _supabase.rpc<dynamic>('get_class_adoption_summary',
+        params: {'p_class_id': classId});
+    if (result is! Map<String, dynamic> ||
+        result['class_id'] != classId ||
+        result['total_registered'] is! num ||
+        result['joined_this_week'] is! num ||
+        result['joined_this_month'] is! num) {
+      throw const FormatException('Invalid registration summary');
+    }
+    return ClassAdoptionSummary.fromJson(result);
   }
 
   Future<List<ClassAdoptionSummary>> getAllClassSummaries() async {
-    try {
-      final res = await _supabase.from('classes').select('id, year, section, departments(code)');
-      if (res.isNotEmpty) {
-        final list = <ClassAdoptionSummary>[];
-        for (final row in res) {
-          final cid = row['id'] as String;
-          final dept = (row['departments'] as Map<String, dynamic>?)?['code']?.toString() ?? '';
-          final yr = row['year'] as int? ?? 1;
-          final sec = row['section'] as String? ?? 'A';
-
-          final summaryRes = await _supabase.rpc<dynamic>(
-            'get_class_adoption_summary',
-            params: {'p_class_id': cid},
-          );
-
-          if (summaryRes is Map<String, dynamic>) {
-            list.add(ClassAdoptionSummary.fromJson(summaryRes));
-          } else {
-            list.add(ClassAdoptionSummary(
-              classId: cid,
-              className: '$dept $yr-$sec',
-              departmentCode: dept,
-              year: yr,
-              section: sec,
-              totalRegistered: 0,
-              joinedThisWeek: 0,
-              joinedThisMonth: 0,
-            ));
-          }
-        }
-        return list;
-      }
-    } catch (_) {}
-
-    return _sampleClassSummaries;
+    if (preview) return _sampleClassSummaries;
+    final rows = await _supabase.from('classes').select('id');
+    return [for (final row in rows) await getClassSummary(row['id'] as String)];
   }
 
   Future<List<StudentRosterItem>> getClassStudents(String classId) async {
-    try {
-      final res = await _supabase
-          .from('profiles')
-          .select('id, full_name, roll_no, email, is_onboarded, created_at')
-          .eq('class_id', classId)
-          .order('roll_no', ascending: true);
-
-      return (res as List<dynamic>)
-          .map((item) => StudentRosterItem.fromJson(item as Map<String, dynamic>))
-          .toList();
-    } catch (_) {
-      return _sampleStudents;
-    }
+    if (preview) return _sampleStudents;
+    final rows = await _supabase
+        .from('profiles')
+        .select('id, full_name, roll_no, email, is_onboarded, created_at')
+        .eq('class_id', classId)
+        .order('roll_no', ascending: true);
+    return rows.map(StudentRosterItem.fromJson).toList();
   }
 }

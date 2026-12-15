@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/dashboard_cards.dart';
 import 'package:flutter/material.dart';
@@ -36,7 +37,10 @@ class CouncilOverviewTab extends ConsumerWidget {
         children: [
           statsAsync.when(
               loading: () => const SizedBox(height: 90, child: LoadingView()),
-              error: (e, _) => ErrorView(message: e.toString()),
+              error: (e, _) => ErrorView(
+                  message: AppErrorHandler.message(
+                      e, 'Institute statistics are unavailable.'),
+                  onRetry: () => ref.invalidate(overviewStatsProvider)),
               data: (stats) {
                 final pending = stats['pendingApprovals'] ?? 0;
                 final depts = stats['deptsMissingDr'] ?? 0;
@@ -116,7 +120,10 @@ class CouncilOverviewTab extends ConsumerWidget {
 
           allClassesAsync.when(
             loading: () => const SizedBox(height: 120, child: LoadingView()),
-            error: (e, _) => ErrorView(message: e.toString()),
+            error: (e, _) => ErrorView(
+                message: AppErrorHandler.message(
+                    e, 'Registration statistics are unavailable.'),
+                onRetry: () => ref.invalidate(allClassesSummaryProvider)),
             data: (classes) {
               if (classes.isEmpty) {
                 return Padding(

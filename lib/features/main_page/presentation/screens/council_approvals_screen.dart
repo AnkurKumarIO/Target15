@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -63,7 +64,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Failed to approve post: $e'),
+              content: Text(AppErrorHandler.message(e,
+                  'We couldn’t confirm approval. Refresh the review queue.')),
               backgroundColor: AppColors.danger),
         );
       }
@@ -156,7 +158,8 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                          content: Text('Failed to reject post: $e'),
+                          content: Text(AppErrorHandler.message(e,
+                              'We couldn’t confirm the rejection. Refresh the review queue.')),
                           backgroundColor: AppColors.danger),
                     );
                   }
@@ -230,7 +233,10 @@ class _CouncilApprovalsBodyState extends ConsumerState<CouncilApprovalsBody> {
         Expanded(
           child: pendingAsync.when(
             loading: () => const LoadingView(),
-            error: (e, _) => ErrorView(message: e.toString()),
+            error: (e, _) => ErrorView(
+                message:
+                    AppErrorHandler.message(e, 'We couldn’t load submissions.'),
+                onRetry: () => ref.invalidate(pendingApprovalsProvider)),
             data: (allPosts) {
               final posts = _filterKind == null
                   ? allPosts

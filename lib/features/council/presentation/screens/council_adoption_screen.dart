@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -104,7 +105,8 @@ class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
       body: allAsync.when(
         loading: () => const LoadingView(message: 'Loading adoption data...'),
         error: (e, _) => ErrorView(
-          message: 'Could not load adoption data: $e',
+          message: AppErrorHandler.message(
+              e, 'Registration statistics are unavailable.'),
           onRetry: () => ref.invalidate(allClassesSummaryProvider),
         ),
         data: (all) {

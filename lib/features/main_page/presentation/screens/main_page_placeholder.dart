@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import '../../domain/campus_post_model.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ class MainPagePlaceholder extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(currentProfileProvider).value;
+    final profile = ref.watch(currentProfileProvider).valueOrNull;
     final canCreatePost = ref.watch(canCreateCampusPostProvider);
     final feedAsync = ref.watch(campusFeedProvider);
 
@@ -169,7 +170,10 @@ class MainPagePlaceholder extends ConsumerWidget {
                 // ─── Feed List ───
                 feedAsync.when(
                   loading: () => const LoadingView(),
-                  error: (e, _) => ErrorView(message: e.toString()),
+                  error: (e, _) => ErrorView(
+                      message: AppErrorHandler.message(
+                          e, 'We couldn’t load campus announcements.'),
+                      onRetry: () => ref.invalidate(campusFeedProvider)),
                   data: (posts) {
                     if (posts.isEmpty) {
                       return const EmptyView(

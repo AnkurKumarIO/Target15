@@ -32,14 +32,6 @@ class LostFoundFeedScreen extends ConsumerWidget {
       routes: const ['/lost-found'],
     );
 
-    ref.listen<String?>(feedProvider.select((state) => state.error),
-        (previous, error) {
-      if (error != null && error != previous) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-      }
-    });
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lost & Found'),
@@ -51,7 +43,7 @@ class LostFoundFeedScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('Could not load Lost & Found posts.'),
+                      Text(feed.error!),
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         onPressed: () => ref
@@ -117,8 +109,7 @@ class LostFoundFeedScreen extends ConsumerWidget {
                       if (feed.error != null && feed.posts.isNotEmpty)
                         SliverToBoxAdapter(
                           child: MaterialBanner(
-                            content: const Text(
-                                'Could not refresh Lost & Found data.'),
+                            content: Text(feed.error!),
                             actions: [
                               TextButton(
                                 onPressed: () => ref

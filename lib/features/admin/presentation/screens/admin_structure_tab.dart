@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,9 @@ class AdminStructureTab extends ConsumerWidget {
 
     return deptsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
+      error: (e, _) => ErrorView(
+          message: AppErrorHandler.message(e, 'We couldn’t load departments.'),
+          onRetry: () => ref.invalidate(adminDepartmentsProvider)),
       data: (depts) => RefreshIndicator(
         color: colorScheme.primary,
         onRefresh: () async => ref.invalidate(adminDepartmentsProvider),
@@ -172,7 +175,10 @@ class AdminStructureTab extends ConsumerWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Failed: $e'),
+                        content: Text(AppErrorHandler.message(e,
+                            'We couldn’t save this department. Please try again.',
+                            duplicate:
+                                'A department with these details already exists.')),
                         backgroundColor: AppColors.danger,
                       ),
                     );
@@ -267,9 +273,10 @@ class _DeptStructureCard extends ConsumerWidget {
             ),
             error: (e, _) => Padding(
               padding: const EdgeInsets.all(12),
-              child: Text('Error: $e',
-                  style:
-                      const TextStyle(color: AppColors.danger, fontSize: 12)),
+              child: InlineFailure(
+                  message: AppErrorHandler.message(
+                      e, 'We couldn’t load the class list. Try refreshing.'),
+                  onRetry: () => ref.invalidate(adminClassesProvider(dept.id))),
             ),
             data: (classes) {
               if (classes.isEmpty) {
@@ -428,7 +435,9 @@ class _DeptStructureCard extends ConsumerWidget {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Failed: $e'),
+                          content: Text(AppErrorHandler.message(e,
+                              'We couldn’t create this class. Please try again.',
+                              duplicate: 'This class already exists.')),
                           backgroundColor: AppColors.danger,
                         ),
                       );
@@ -543,7 +552,8 @@ class _ClassChip extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t remove this class. Refresh the class list.')),
             backgroundColor: AppColors.danger,
           ),
         );

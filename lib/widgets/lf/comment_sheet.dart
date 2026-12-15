@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,7 +46,10 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not send comment: $error')),
+        SnackBar(
+            content: Text(AppErrorHandler.message(error,
+                'We couldn’t confirm your comment. Refresh before sending again.',
+                submission: true))),
       );
     }
   }

@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/error_view.dart';
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
@@ -116,7 +118,11 @@ class SettingsScreen extends ConsumerWidget {
                       ],
                     ),
                     loading: () => const Text('Loading roles...'),
-                    error: (e, _) => Text('Error loading roles: $e'),
+                    error: (e, _) => InlineFailure(
+                        message: AppErrorHandler.message(
+                            e, 'We couldn’t load your roles.'),
+                        onRetry: () =>
+                            ref.invalidate(currentUserRolesProvider)),
                   ),
                   const Divider(height: 24),
                   ListTile(
@@ -126,7 +132,7 @@ class SettingsScreen extends ConsumerWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(AppRoutes.profileView),
                   ),
-                  if (rolesAsync.value?.canTrackAdoption ?? false) ...[
+                  if (rolesAsync.asData?.value.canTrackAdoption ?? false) ...[
                     const Divider(height: 24),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -137,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.push('/adoption'),
                     ),
                   ],
-                  if (rolesAsync.value?.isAdmin ?? false) ...[
+                  if (rolesAsync.asData?.value.isAdmin ?? false) ...[
                     const Divider(height: 24),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -159,7 +165,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go(AppRoutes.adminDashboard),
                     ),
                   ],
-                  if (rolesAsync.value?.isCouncilMember ?? false) ...[
+                  if (rolesAsync.asData?.value.isCouncilMember ?? false) ...[
                     const Divider(height: 24),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -173,7 +179,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go(AppRoutes.councilDashboard),
                     ),
                   ],
-                  if (rolesAsync.value?.isDeptCouncilLead ?? false) ...[
+                  if (rolesAsync.asData?.value.isDeptCouncilLead ?? false) ...[
                     const Divider(height: 24),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -188,7 +194,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go(AppRoutes.drDashboard),
                     ),
                   ],
-                  if (rolesAsync.value?.isCr ?? false) ...[
+                  if (rolesAsync.asData?.value.isCr ?? false) ...[
                     const Divider(height: 24),
                     ListTile(
                       contentPadding: EdgeInsets.zero,

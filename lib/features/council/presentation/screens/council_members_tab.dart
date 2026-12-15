@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +36,7 @@ class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(scMembersProvider);
     final currentUserId = ref.watch(currentUserProvider)?.id;
-    final rolesState = ref.watch(effectiveUserRolesProvider).value;
+    final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final photoOverride = ref.watch(scPhotoUrlOverrideProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -44,7 +45,10 @@ class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
 
     return membersAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
+      error: (e, _) => ErrorView(
+          message:
+              AppErrorHandler.message(e, 'We couldn’t load Council members.'),
+          onRetry: () => ref.invalidate(scMembersProvider)),
       data: (members) {
         final selfMember = currentUserId == null
             ? null
@@ -255,7 +259,8 @@ class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to remove member: $e'),
+            content: Text(AppErrorHandler.message(e,
+                'We couldn’t confirm the removal. Refresh the Council roster.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -301,7 +306,8 @@ class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update post: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t update the designation. Please try again.')),
             backgroundColor: AppColors.danger,
           ),
         );

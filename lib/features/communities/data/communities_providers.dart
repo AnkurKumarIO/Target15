@@ -351,8 +351,8 @@ final clubPostsProvider = StreamProvider.family<List<GroupPostModel>, String>((r
 /// True for: CR of that class (year 2–5 via dept council, year 1 via user_roles).
 final canPostClassProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
-  final profile = ref.watch(currentProfileProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
   if (rolesState == null || profile == null) return false;
   return rolesState.isCrOf(profile.classId);
 });
@@ -361,8 +361,8 @@ final canPostClassProvider = Provider<bool>((ref) {
 /// True for: DR/ADR leads, or any dept council member with can_post_dept_notices = true.
 final canPostDeptProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
-  final profile = ref.watch(currentProfileProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
   if (rolesState == null) return false;
   final deptId = profile?.departmentId ??
       rolesState.deptCouncilRoles
@@ -376,7 +376,7 @@ final canPostDeptProvider = Provider<bool>((ref) {
 /// Can the current user post to this department's TNP channel?
 final canPostTnpProvider = Provider.family<bool, String?>((ref, departmentId) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null || departmentId == null) return false;
   return rolesState.isAdmin || rolesState.isTnpRepOf(departmentId);
 });
@@ -384,7 +384,7 @@ final canPostTnpProvider = Provider.family<bool, String?>((ref, departmentId) {
 /// Can the current user post to this department's sports channel?
 final canPostSportsProvider = Provider.family<bool, String?>((ref, departmentId) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null || departmentId == null) return false;
   return rolesState.isAdmin || rolesState.isSportsSecOf(departmentId);
 });
@@ -393,7 +393,7 @@ final canPostSportsProvider = Provider.family<bool, String?>((ref, departmentId)
 /// Restricted from department Sports Secretaries for now.
 final canPostIntramuralProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null) return false;
   return rolesState.isAdmin;
 });
@@ -404,7 +404,7 @@ final canPostIntramuralProvider = Provider<bool>((ref) {
 /// row with can_post = true.
 final canPostClubProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   return rolesState?.canPostToClub(clubId) ?? false;
 });
 
@@ -412,7 +412,7 @@ final canPostClubProvider = Provider.family<bool, String>((ref, clubId) {
 /// The club head can manage the roster. Delegated core members can add followers.
 final canManageClubProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null) return false;
   return rolesState.managedClubIds.contains(clubId);
 });
@@ -422,13 +422,13 @@ final canManageClubProvider = Provider.family<bool, String>((ref, clubId) {
 /// (promote/demote, remove, change flags).
 final isClubHeadProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   return rolesState?.isClubHeadOf(clubId) ?? false;
 });
 
 final isClubCoreMemberManagerProvider = Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   return rolesState?.coreManagedClubIds.contains(clubId) ?? false;
 });
 

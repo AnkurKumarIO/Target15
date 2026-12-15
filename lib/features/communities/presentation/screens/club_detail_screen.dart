@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'dart:typed_data';
 
@@ -56,8 +57,9 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       setState(() => _isFollowing = !following);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t update your followed clubs. Try again.'))));
       }
     } finally {
       if (mounted) setState(() => _followLoading = false);
@@ -112,7 +114,10 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       ),
       body: followedAsync.when(
         loading: () => const LoadingView(),
-        error: (e, _) => ErrorView(message: e.toString()),
+        error: (e, _) => ErrorView(
+            message: AppErrorHandler.message(
+                e, 'We couldn’t load your club preferences.'),
+            onRetry: () => ref.invalidate(clubFollowedIdsProvider)),
         data: (followedIds) {
           final isFollowing =
               _isFollowing ?? followedIds.contains(widget.clubId);
@@ -537,7 +542,9 @@ class _EditClubBrandingSheetState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not pick image: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t select that image. Choose another image.'))),
         );
       }
     }
@@ -614,7 +621,9 @@ class _EditClubBrandingSheetState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update club: $e')),
+          SnackBar(
+              content: Text(AppErrorHandler.message(
+                  e, 'We couldn’t save the club profile. Please try again.'))),
         );
       }
     } finally {

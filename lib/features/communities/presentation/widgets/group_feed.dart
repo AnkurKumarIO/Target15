@@ -1,9 +1,11 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../domain/group_post_model.dart';
+import '../../data/communities_providers.dart';
 import 'group_post_card.dart';
 import 'compose_post_sheet.dart';
 
@@ -45,7 +47,26 @@ class GroupFeed extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return postsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(message: e.toString()),
+      error: (e, _) => ErrorView(
+          message:
+              AppErrorHandler.message(e, 'We couldn’t load announcements.'),
+          onRetry: () {
+            switch (groupType) {
+              case GroupType.club:
+                if (scopeId != null)
+                  ref.invalidate(clubPostsProvider(scopeId!));
+              case GroupType.classGroup:
+                ref.invalidate(classPostsProvider(scopeId));
+              case GroupType.department:
+                ref.invalidate(departmentPostsProvider(scopeId));
+              case GroupType.tnp:
+                ref.invalidate(tnpPostsProvider(scopeId));
+              case GroupType.sports:
+                ref.invalidate(sportsPostsProvider(scopeId));
+              case GroupType.intramural:
+                ref.invalidate(intramuralPostsProvider);
+            }
+          }),
       data: (posts) {
         final showPost = !readOnly && canPost;
         return Stack(

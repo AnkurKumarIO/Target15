@@ -51,8 +51,8 @@ final devDrMembersProvider = StateProvider<List<DrMemberAssignment>>((ref) {
 });
 
 final drScopeProvider = FutureProvider<DrScopeInfo?>((ref) async {
-  final profile = ref.watch(currentProfileProvider).value;
-  final rolesState = ref.watch(effectiveUserRolesProvider).value;
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   final isDev = ref.watch(devModeProvider);
   return ref.watch(drRepositoryProvider).resolveDrScope(
         profile: profile,

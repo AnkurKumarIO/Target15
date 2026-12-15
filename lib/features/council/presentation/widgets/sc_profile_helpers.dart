@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/services/media_upload_service.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -141,7 +142,8 @@ Future<bool> uploadMyScPhoto(BuildContext context, WidgetRef ref) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not upload photo: $e'),
+          content: Text(AppErrorHandler.message(
+              e, 'We couldn’t upload your photo. Please try again.')),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -275,7 +277,9 @@ class _AddScMemberSheetState extends ConsumerState<_AddScMemberSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to appoint member: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t confirm the appointment. Refresh the roster.',
+                duplicate: 'This appointment already exists.')),
             backgroundColor: AppColors.danger,
           ),
         );

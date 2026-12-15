@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -69,30 +70,32 @@ class FeedController extends StateNotifier<FeedState> {
       state = FeedState(
         posts: state.posts,
         notifications: state.notifications,
-        error: error.toString(),
+        error:
+            AppErrorHandler.message(error, 'We couldn’t refresh Lost & Found.'),
       );
     }
   }
 
-  Future<void> createPost(PostModel post,
+  // The composer owns write errors. A failed match alert must never prompt
+  // someone to publish a second copy of an already saved post.
+  Future<bool> createPost(PostModel post,
       {List<XFile> images = const []}) async {
-    try {
-      final matches = _matchingService.findMatches(
-          post, state.posts.where((p) => p.userId != post.userId));
-      final created = await _service.createPost(
+    final matches = _matchingService.findMatches(
+        post, state.posts.where((p) => p.userId != post.userId));
+    final created = await _service.createPost(
         post.copyWith(
-          matchedPostId: matches.isEmpty ? null : matches.first.post.id,
-        ),
-        images: images,
-      );
-      if (matches.isNotEmpty) {
+            matchedPostId: matches.isEmpty ? null : matches.first.post.id),
+        images: images);
+    var notified = true;
+    if (matches.isNotEmpty) {
+      try {
         await _service.createMatchNotifications(created, matches.first.post);
+      } catch (_) {
+        notified = false;
       }
-      await refresh();
-    } catch (error) {
-      _setError(error);
-      rethrow;
     }
+    await refresh();
+    return notified;
   }
 
   Future<void> toggleLike(String postId, String userId) async {
@@ -102,7 +105,7 @@ class FeedController extends StateNotifier<FeedState> {
       await _service.toggleLike(postId, userId);
       await refresh();
     } catch (error) {
-      _setError(error);
+      _setError(error, 'We couldn’t update your reaction.');
     }
   }
 
@@ -110,22 +113,17 @@ class FeedController extends StateNotifier<FeedState> {
       String postId, String userId, String userName, String text) async {
     final post = _findPost(postId);
     if (post == null) return;
-    try {
-      await _service.addComment(
-          postId,
-          CommentModel(
-            id: 'comment-${DateTime.now().microsecondsSinceEpoch}',
-            postId: postId,
-            userId: userId,
-            userName: userName,
-            text: text.trim(),
-            createdAt: DateTime.now(),
-          ));
-      await refresh();
-    } catch (error) {
-      _setError(error);
-      rethrow;
-    }
+    await _service.addComment(
+        postId,
+        CommentModel(
+          id: 'comment-${DateTime.now().microsecondsSinceEpoch}',
+          postId: postId,
+          userId: userId,
+          userName: userName,
+          text: text.trim(),
+          createdAt: DateTime.now(),
+        ));
+    await refresh();
   }
 
   Future<void> deletePost(String postId) async {
@@ -144,7 +142,7 @@ class FeedController extends StateNotifier<FeedState> {
       await _service.updatePost(post.copyWith(status: PostStatus.resolved));
       await refresh();
     } catch (error) {
-      _setError(error);
+      _setError(error, 'We couldn’t mark this item as resolved.');
     }
   }
 
@@ -153,7 +151,7 @@ class FeedController extends StateNotifier<FeedState> {
       await _service.markNotificationRead(id);
       await refresh();
     } catch (error) {
-      _setError(error);
+      _setError(error, 'We couldn’t update the notification.');
     }
   }
 
@@ -164,10 +162,10 @@ class FeedController extends StateNotifier<FeedState> {
     return null;
   }
 
-  void _setError(Object error) => state = FeedState(
+  void _setError(Object error, String fallback) => state = FeedState(
         posts: state.posts,
         notifications: state.notifications,
-        error: error.toString(),
+        error: AppErrorHandler.message(error, fallback),
       );
 }
 

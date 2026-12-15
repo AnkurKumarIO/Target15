@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -117,7 +118,11 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
                     )
                   : elevatedAsync.when(
                       loading: () => const LoadingView(),
-                      error: (e, _) => ErrorView(message: e.toString()),
+                      error: (e, _) => ErrorView(
+                          message: AppErrorHandler.message(
+                              e, 'We couldn’t load the user list.'),
+                          onRetry: () =>
+                              ref.invalidate(adminElevatedUsersProvider)),
                       data: (users) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

@@ -7,6 +7,8 @@ import '../../roles/presentation/role_provider.dart';
 import '../data/auth_repository.dart';
 import '../data/role_id_mapper.dart';
 
+final signOutRequestedProvider = StateProvider<bool>((_) => false);
+
 final authControllerProvider =
     StateNotifierProvider<AuthController, AsyncValue<void>>((ref) {
   final repo = ref.watch(authRepositoryProvider);
@@ -114,11 +116,13 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
             .sync(optIn: false)
             .timeout(const Duration(seconds: 6), onTimeout: () {});
       }
+      _ref.read(signOutRequestedProvider.notifier).state = true;
       await _repository.signOut();
       _ref.read(studentViewModeProvider.notifier).state = false;
       _ref.read(clubHeadViewModeProvider.notifier).state = false;
       state = const AsyncValue.data(null);
     } catch (e, st) {
+      _ref.read(signOutRequestedProvider.notifier).state = false;
       state = AsyncValue.error(e, st);
     }
   }

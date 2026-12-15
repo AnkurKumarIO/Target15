@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -278,7 +279,9 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not save position: $e'),
+            content: Text(AppErrorHandler.message(
+                e, 'We couldn’t save this position. Please try again.',
+                duplicate: 'This appointment already exists.')),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -531,7 +534,8 @@ class _AddDeptPostSheetState extends ConsumerState<AddDeptPostSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Could not load students: $e',
+                            AppErrorHandler.message(e,
+                                'We couldn’t load students. Please try again.'),
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.adaptiveDanger(brightness),
                             ),

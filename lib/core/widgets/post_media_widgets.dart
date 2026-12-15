@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
@@ -49,7 +50,9 @@ Future<void> openExternalUrl(BuildContext context, String rawUrl) async {
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open link: $e')),
+        SnackBar(
+            content: Text(AppErrorHandler.message(e,
+                'We couldn’t open this link. Check the address or try another app.'))),
       );
     }
   }
