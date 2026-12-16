@@ -112,7 +112,7 @@ CREATE POLICY "Mentors and council can remove mentees"
 
 CREATE INDEX IF NOT EXISTS idx_group_posts_mentor_author
     ON public.group_posts(author_id, created_at DESC)
-    WHERE group_type::text = 'mentor';
+    WHERE group_type = 'mentor';
 
 DROP POLICY IF EXISTS "Mentor posts visible to mentor and mentees" ON public.group_posts;
 CREATE POLICY "Mentor posts visible to mentor and mentees"

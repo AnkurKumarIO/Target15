@@ -261,7 +261,7 @@ class CommunitiesRepository {
   Future<List<GroupPostModel>> getClubPosts(String clubId) async {
     final resp = await _supabase
         .from('group_posts')
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .eq('group_type', 'club')
         .eq('club_id', clubId)
         .eq('is_approved', true)
@@ -274,7 +274,7 @@ class CommunitiesRepository {
   Future<List<GroupPostModel>> getClassPosts(String classId) async {
     final resp = await _supabase
         .from('group_posts')
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .eq('group_type', 'class')
         .eq('class_id', classId)
         .order('created_at', ascending: false);
@@ -286,7 +286,7 @@ class CommunitiesRepository {
   Future<List<GroupPostModel>> getDepartmentPosts(String departmentId) async {
     final resp = await _supabase
         .from('group_posts')
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .eq('group_type', 'department')
         .eq('department_id', departmentId)
         .order('created_at', ascending: false);
@@ -298,7 +298,7 @@ class CommunitiesRepository {
   Future<List<GroupPostModel>> getTnpPosts(String departmentId) async {
     final resp = await _supabase
         .from('group_posts')
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .eq('group_type', 'tnp')
         .eq('department_id', departmentId)
         .order('created_at', ascending: false);
@@ -310,7 +310,7 @@ class CommunitiesRepository {
   Future<List<GroupPostModel>> getSportsPosts(String departmentId) async {
     final resp = await _supabase
         .from('group_posts')
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .eq('group_type', 'sports')
         .eq('department_id', departmentId)
         .order('created_at', ascending: false);
@@ -322,7 +322,7 @@ class CommunitiesRepository {
   Future<List<GroupPostModel>> getIntramuralPosts() async {
     final resp = await _supabase
         .from('group_posts')
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .eq('group_type', 'intramural')
         .order('created_at', ascending: false);
     return (resp as List<dynamic>)
@@ -410,7 +410,7 @@ class CommunitiesRepository {
     final resp = await _supabase
         .from('group_posts')
         .insert(post.toInsertJson())
-        .select('*, profiles(full_name)')
+        .select('*, profiles!group_posts_author_id_fkey(full_name)')
         .single();
     return GroupPostModel.fromJson(resp);
   }
