@@ -352,4 +352,108 @@ void main() {
       expect(tester.widget<NavigationBar>(navBar).selectedIndex, 1);
     });
   }
+
+  testWidgets(
+    'Bottom NavigationBar height is not inflated by system top/bottom padding',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 120, bottom: 144);
+      addTearDown(tester.view.resetPadding);
+
+      final mockSupabase = _MockSupabaseClient();
+      final mockAuth = _MockGoTrueClient();
+      const user = User(
+        id: 'student-1',
+        appMetadata: <String, dynamic>{},
+        userMetadata: <String, dynamic>{'has_password': true},
+        aud: 'authenticated',
+        createdAt: '2026-12-01T00:00:00.000Z',
+        email: 'student1@students.vnit.ac.in',
+      );
+      const profile = ProfileModel(
+        id: 'student-1',
+        email: 'student1@students.vnit.ac.in',
+        fullName: 'Ananya Rao',
+        rollNo: 'BT23CSE002',
+        departmentId: 'dept-cse',
+        year: 2,
+        isOnboarded: true,
+        department: DepartmentModel(
+          id: 'dept-cse',
+          name: 'Computer Science and Engineering',
+          code: 'CSE',
+        ),
+      );
+      const roles = UserRolesState(
+        roles: [
+          UserRoleModel(id: 'r-1', userId: 'student-1', role: AppRole.student),
+        ],
+      );
+
+      when(() => mockSupabase.auth).thenReturn(mockAuth);
+      when(() => mockAuth.currentUser).thenReturn(user);
+      when(() => mockAuth.onAuthStateChange)
+          .thenAnswer((_) => const Stream<AuthState>.empty());
+
+      final repo = _FakeProfileRepository(profile);
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(mockSupabase),
+          currentUserProvider.overrideWith((ref) => user),
+          profileRepositoryProvider.overrideWithValue(repo),
+          currentProfileProvider.overrideWith(
+            (ref) => CurrentProfileNotifier(
+              repo,
+              user.id,
+              userEmail: profile.email,
+            ),
+          ),
+          effectiveUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
+          rawUserRolesProvider
+              .overrideWith((ref) => const AsyncValue.data(roles)),
+          campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
+          pendingApprovalsProvider
+              .overrideWith((ref) => Stream.value(const [])),
+          canCreateCampusPostProvider.overrideWith((ref) => false),
+          crCohortProvider.overrideWith((ref) async => const CrCohortInfo()),
+          scMembersProvider.overrideWith((ref) async => const []),
+          clubsListProvider.overrideWith((ref) async => const []),
+          classPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          departmentPostsProvider
+              .overrideWith((ref, id) => Stream.value(const [])),
+          tnpPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          sportsPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          intramuralPostsProvider.overrideWith((ref) => Stream.value(const [])),
+          notificationsControllerProvider
+              .overrideWith((ref) => Stream.value(const [])),
+          unreadNotificationsCountProvider.overrideWith((ref) => 0),
+          pendingUpdateProvider.overrideWith((ref) async => null),
+          postServiceProvider.overrideWith((ref) => PostService()),
+          sharedPreferencesProvider.overrideWithValue(null),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(currentProfileProvider);
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      final router = container.read(appRouterProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            theme: AppTheme.lightTheme,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final navBar = find.byType(NavigationBar);
+      expect(navBar, findsOneWidget);
+      final navRect = tester.getRect(navBar);
+      expect(navRect.height, lessThanOrEqualTo(64));
+    },
+  );
 }

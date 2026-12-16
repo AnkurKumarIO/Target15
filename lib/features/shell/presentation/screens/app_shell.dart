@@ -687,6 +687,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                             BorderRadius.circular(AppSpacing.radiusXl - 1),
                         child: MediaQuery.removePadding(
                           context: context,
+                          removeTop: true,
                           removeBottom: true,
                           child: NavigationBar(
                             backgroundColor: colorScheme.surface,
