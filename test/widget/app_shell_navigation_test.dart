@@ -185,7 +185,13 @@ void main() {
       final navRect = tester.getRect(navBar);
       expect(navRect.left, greaterThan(0));
       expect(navRect.right, lessThan(screenWidth));
-      expect(navRect.height, lessThanOrEqualTo(64));
+      expect(navRect.height, 52);
+      final firstNavIcon =
+          find.descendant(of: navBar, matching: find.byType(Icon)).first;
+      expect(
+        tester.getTopLeft(firstNavIcon).dy - navRect.top,
+        lessThanOrEqualTo(7),
+      );
       final navTheme = NavigationBarTheme.of(tester.element(navBar));
       expect(navTheme.indicatorColor,
           dark ? AppColors.gold.withValues(alpha: .14) : AppColors.champagne);

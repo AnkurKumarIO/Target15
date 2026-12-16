@@ -7,7 +7,7 @@ abstract final class AppTheme {
     final active = AppColors.accentInk(brightness);
     final inactive = AppColors.adaptiveTextSecondary(brightness);
     return NavigationBarThemeData(
-      height: 60,
+      height: 52,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
