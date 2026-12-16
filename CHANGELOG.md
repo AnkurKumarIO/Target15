@@ -1,5 +1,11 @@
 # College Buddy
 
+## 1.0.30
+- Added Student Mentor role appointed by Student Council.
+- Mentors get a dedicated dashboard with Overview, Members (manual mentee selection), and Posts tabs.
+- Mentees can view their assigned mentor and mentorship updates from My Mentor in the drawer.
+- Role holders can toggle cleanly between their role dashboard and normal Student View.
+
 ## 1.0.29
 - Release APKs are now split by device architecture so updates download a smaller device-specific file.
 - The updater detects ARM64, ARMv7, and x86_64 devices, with a universal APK fallback.
