@@ -48,8 +48,14 @@ class AppUpdateService {
       if (response.statusCode != 200) return null;
 
       final json = jsonDecode(response.body) as Map<String, dynamic>;
-      final release =
-          AppReleaseModel.fromGitHub(json, installedVersion: info.version);
+      final abi = await _primaryAbi();
+      final release = AppReleaseModel.fromGitHub(
+        json,
+        installedVersion: info.version,
+        preferredAssetName: abi == 'universal'
+            ? 'college-buddy-latest.apk'
+            : 'college-buddy-$abi.apk',
+      );
 
       if (release.apkUrl.isEmpty) return null;
       if (release.versionCode <= currentCode) return null;
@@ -57,6 +63,16 @@ class AppUpdateService {
       return release;
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<String> _primaryAbi() async {
+    try {
+      return await _installChannel.invokeMethod<String>('getPrimaryAbi') ??
+          'universal';
+    } catch (_) {
+      // Older builds do not expose ABI detection and will use the universal APK.
+      return 'universal';
     }
   }
 

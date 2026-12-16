@@ -48,7 +48,7 @@ class AppReleaseModel {
   /// }
   /// ```
   factory AppReleaseModel.fromGitHub(Map<String, dynamic> json,
-      {String? installedVersion}) {
+      {String? installedVersion, String? preferredAssetName}) {
     final tag = (json['tag_name'] as String? ?? '').replaceFirst('v', '');
     final body = (json['body'] as String?) ?? '';
 
@@ -69,7 +69,24 @@ class AppReleaseModel {
     int? size;
     String apkUrl = '';
     final assets = json['assets'] as List<dynamic>? ?? [];
-    for (final asset in assets) {
+    final apkAssets = assets.whereType<Map<String, dynamic>>().where((asset) {
+      final name = (asset['name'] as String? ?? '').toLowerCase();
+      return name.endsWith('.apk');
+    }).toList();
+    final preferred = preferredAssetName?.toLowerCase();
+    Map<String, dynamic>? selected;
+    if (preferred != null) {
+      for (final asset in apkAssets) {
+        if ((asset['name'] as String? ?? '').toLowerCase() == preferred) {
+          selected = asset;
+          break;
+        }
+      }
+    }
+    for (final asset in [
+      if (selected != null) selected,
+      ...apkAssets.where((asset) => !identical(asset, selected)),
+    ]) {
       final name = (asset['name'] as String? ?? '').toLowerCase();
       if (name.endsWith('.apk')) {
         size = asset['size'] as int?;

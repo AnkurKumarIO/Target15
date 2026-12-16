@@ -64,25 +64,34 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method == "installApk") {
-                    val path = call.argument<String>("path")!!
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                        !packageManager.canRequestPackageInstalls()
-                    ) {
-                        // Store state — we'll resume after the user returns from Settings
-                        pendingFilePath = path
-                        pendingResult = result
-                        // Open the "Install unknown apps" Settings page for this app
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:$packageName")
-                        )
-                        startActivityForResult(intent, REQUEST_INSTALL_PERMISSION)
-                    } else {
-                        launchInstaller(path, result)
+                when (call.method) {
+                    "getPrimaryAbi" -> {
+                        val abi = Build.SUPPORTED_ABIS.firstOrNull { supported ->
+                            supported == "arm64-v8a" ||
+                                supported == "armeabi-v7a" ||
+                                supported == "x86_64"
+                        } ?: "universal"
+                        result.success(abi)
                     }
-                } else {
-                    result.notImplemented()
+                    "installApk" -> {
+                        val path = call.argument<String>("path")!!
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            !packageManager.canRequestPackageInstalls()
+                        ) {
+                            // Store state — we'll resume after the user returns from Settings
+                            pendingFilePath = path
+                            pendingResult = result
+                            // Open the "Install unknown apps" Settings page for this app
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            )
+                            startActivityForResult(intent, REQUEST_INSTALL_PERMISSION)
+                        } else {
+                            launchInstaller(path, result)
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
             }
 

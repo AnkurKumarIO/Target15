@@ -25,7 +25,13 @@ class _UpdateCheckerState extends ConsumerState<UpdateChecker> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Supabase may restore a session and GoRouter may redirect through the
+      // auth/onboarding screens during the first frame. Wait for that initial
+      // navigation to settle before presenting a modal update prompt.
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      if (mounted) _run();
+    });
   }
 
   Future<void> _run() async {
@@ -44,6 +50,7 @@ class _UpdateCheckerState extends ConsumerState<UpdateChecker> {
 
     await showModalBottomSheet<void>(
       context: sheetContext,
+      useRootNavigator: true,
       isDismissible: !update.isMandatory,
       enableDrag: !update.isMandatory,
       isScrollControlled: true,

@@ -92,22 +92,28 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "TAG=v$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Build Release APK
+      - name: Build Release APKs
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/college_buddy_release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk college-buddy-latest.apk
+          flutter build apk --release --split-per-abi
 
-      - name: Rename APK for distribution
-        run: cp build/app/outputs/flutter-apk/app-release.apk college-buddy-latest.apk
+      - name: Rename APKs for distribution
+        run: |
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk college-buddy-arm64-v8a.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk college-buddy-armeabi-v7a.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk college-buddy-x86_64.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: college-buddy-apk
-          path: college-buddy-latest.apk
+          path: college-buddy-*.apk
           retention-days: 30
 
       - name: Publish versioned GitHub Release
@@ -129,6 +135,9 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
 
           gh release create "$TAG" college-buddy-latest.apk \
+            college-buddy-arm64-v8a.apk \
+            college-buddy-armeabi-v7a.apk \
+            college-buddy-x86_64.apk \
             --title "College Buddy $NAME" \
             --notes-file release-notes.txt \
             --latest

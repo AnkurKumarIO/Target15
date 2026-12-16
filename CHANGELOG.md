@@ -1,5 +1,9 @@
 # College Buddy
 
+## 1.0.29
+- Release APKs are now split by device architecture so updates download a smaller device-specific file.
+- The updater detects ARM64, ARMv7, and x86_64 devices, with a universal APK fallback.
+
 ## 1.0.24
 - Tightened bottom navigation bar border spacing for a cleaner dock appearance.
 
