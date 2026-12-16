@@ -122,6 +122,8 @@ class SportsFeedScreen extends ConsumerWidget {
       body: GroupFeed(
         postsAsync: postsAsync,
         canPost: canPost,
+        showMarkAsRead: false,
+        showReadCount: true,
         groupType: GroupType.sports,
         scopeId: departmentId,
         emptyTitle: 'No Sports Notices',

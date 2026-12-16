@@ -9,6 +9,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 
 class MyPostsScreen extends ConsumerWidget {
   const MyPostsScreen({super.key});
@@ -44,7 +45,10 @@ class MyPostsScreen extends ConsumerWidget {
           return RefreshIndicator(
             color: colorScheme.primary,
             backgroundColor: colorScheme.surface,
-            onRefresh: () async => ref.refresh(myPostsProvider),
+            onRefresh: () async {
+              ref.invalidate(campusPostReadStatsProvider);
+              return ref.refresh(myPostsProvider);
+            },
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: posts.length + 1,
@@ -59,6 +63,8 @@ class MyPostsScreen extends ConsumerWidget {
                       post: posts[i - 1],
                       showStatusBadge: true,
                       allowDelete: true,
+                      showMarkAsRead: false,
+                      showReadCount: true,
                     ),
             ),
           );

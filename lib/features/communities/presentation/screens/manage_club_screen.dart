@@ -358,6 +358,8 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
           GroupFeed(
               postsAsync: posts,
               canPost: canPost,
+              showMarkAsRead: false,
+              showReadCount: true,
               groupType: GroupType.club,
               scopeId: widget.clubId,
               emptyTitle: 'No club posts yet',

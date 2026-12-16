@@ -121,6 +121,8 @@ class TnpFeedScreen extends ConsumerWidget {
       body: GroupFeed(
         postsAsync: postsAsync,
         canPost: canPost,
+        showMarkAsRead: false,
+        showReadCount: true,
         groupType: GroupType.tnp,
         scopeId: departmentId,
         emptyTitle: 'No TNP Notices',

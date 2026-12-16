@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_view.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../data/campus_feed_providers.dart';
 import '../widgets/campus_post_card.dart';
@@ -52,7 +53,10 @@ class MainFeedTab extends ConsumerWidget {
           onRetry: () => ref.invalidate(dashboardFeedProvider),
         ),
         data: (posts) => RefreshIndicator(
-          onRefresh: () => ref.refresh(dashboardFeedProvider.future),
+          onRefresh: () {
+            ref.invalidate(campusPostReadStatsProvider);
+            return ref.refresh(dashboardFeedProvider.future);
+          },
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 24),
@@ -66,6 +70,8 @@ class MainFeedTab extends ConsumerWidget {
                     key: ValueKey(posts[index].id),
                     post: posts[index],
                     allowDelete: true,
+                    showMarkAsRead: false,
+                    showReadCount: true,
                   ),
           ),
         ),

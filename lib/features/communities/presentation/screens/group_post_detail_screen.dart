@@ -1,5 +1,6 @@
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,10 +17,14 @@ class GroupPostDetailScreen extends ConsumerWidget {
     super.key,
     required this.post,
     this.canDelete = false,
+    this.showMarkAsRead = true,
+    this.showReadCount = false,
   });
 
   final GroupPostModel post;
   final bool canDelete;
+  final bool showMarkAsRead;
+  final bool showReadCount;
 
   String _formatPostedTimestamp(BuildContext context, DateTime dt) {
     final local = dt.toLocal();
@@ -178,6 +183,16 @@ class GroupPostDetailScreen extends ConsumerWidget {
                       color: textSecondary,
                       height: 1.6,
                     ),
+                  ),
+                  AppSpacing.gapH16,
+                ],
+
+                if (showMarkAsRead || showReadCount) ...[
+                  PostReadReceiptControl(
+                    target: ReadReceiptTarget.groupPost,
+                    postId: post.id,
+                    showMarkAsRead: showMarkAsRead,
+                    showReadCount: showReadCount,
                   ),
                   AppSpacing.gapH24,
                 ],

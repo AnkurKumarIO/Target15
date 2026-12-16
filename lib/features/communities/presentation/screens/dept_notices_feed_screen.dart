@@ -157,6 +157,8 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
           postsAsync: postsAsync,
           canPost: canPost,
           allowDelete: false,
+          showMarkAsRead: false,
+          showReadCount: true,
           groupType: GroupType.department,
           scopeId: departmentId,
           emptyTitle: 'No Department Notices',

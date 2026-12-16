@@ -173,6 +173,8 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                 GroupFeed(
                   postsAsync: deptPostsAsync,
                   canPost: !isStudentView && scope.canPost,
+                  showMarkAsRead: isStudentView,
+                  showReadCount: !isStudentView,
                   groupType: GroupType.department,
                   scopeId: scope.departmentId,
                   emptyIcon: Icons.campaign_outlined,

@@ -1,6 +1,7 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,12 +20,16 @@ class CampusPostCard extends ConsumerStatefulWidget {
     this.showStatusBadge = false,
     this.highlightLabel,
     this.allowDelete = false,
+    this.showMarkAsRead = true,
+    this.showReadCount = false,
   });
 
   final CampusPostModel post;
   final bool showStatusBadge;
   final String? highlightLabel;
   final bool allowDelete;
+  final bool showMarkAsRead;
+  final bool showReadCount;
 
   @override
   ConsumerState<CampusPostCard> createState() => _CampusPostCardState();
@@ -468,9 +473,28 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                   const SizedBox(height: 14),
 
                   // Footer actions
-                  Row(
-                    children: [
-                      const Spacer(),
+                  if (post.status == PostStatus.approved &&
+                      (widget.showMarkAsRead ||
+                          widget.showReadCount ||
+                          post.kind == PostKind.event))
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: (widget.showMarkAsRead ||
+                                widget.showReadCount)
+                            ? WrapAlignment.spaceBetween
+                            : WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (widget.showMarkAsRead || widget.showReadCount)
+                            PostReadReceiptControl(
+                              target: ReadReceiptTarget.campusPost,
+                              postId: post.id,
+                              showMarkAsRead: widget.showMarkAsRead,
+                              showReadCount: widget.showReadCount,
+                            ),
 
                       // RSVP button for events
                       if (post.kind == PostKind.event &&
@@ -521,8 +545,9 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                             ),
                           ),
                         ),
-                    ],
-                  ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -1,4 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
@@ -25,6 +26,8 @@ class GroupFeed extends ConsumerWidget {
     this.readOnly = false,
     this.canDeleteAny = false,
     this.allowDelete = true,
+    this.showMarkAsRead = true,
+    this.showReadCount = false,
   });
 
   final AsyncValue<List<GroupPostModel>> postsAsync;
@@ -42,6 +45,8 @@ class GroupFeed extends ConsumerWidget {
   final bool readOnly;
   final bool canDeleteAny;
   final bool allowDelete;
+  final bool showMarkAsRead;
+  final bool showReadCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,21 +92,29 @@ class GroupFeed extends ConsumerWidget {
                       ),
                     ],
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(top: 8, bottom: 100),
-                    itemCount: posts.length + (headerWidget != null ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (headerWidget != null && index == 0) {
-                        return headerWidget!;
-                      }
-                      final post =
-                          posts[headerWidget != null ? index - 1 : index];
-                      return GroupPostCard(
-                        post: post,
-                        allowDelete: !readOnly && allowDelete,
-                        canDeleteAny: !readOnly && allowDelete && canDeleteAny,
-                      );
+                : RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(groupPostReadStatsProvider);
                     },
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(top: 8, bottom: 100),
+                      itemCount: posts.length + (headerWidget != null ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (headerWidget != null && index == 0) {
+                          return headerWidget!;
+                        }
+                        final post =
+                            posts[headerWidget != null ? index - 1 : index];
+                        return GroupPostCard(
+                          post: post,
+                          allowDelete: !readOnly && allowDelete,
+                          canDeleteAny: !readOnly && allowDelete && canDeleteAny,
+                          showMarkAsRead: showMarkAsRead,
+                          showReadCount: showReadCount,
+                        );
+                      },
+                    ),
                   ),
             if (showPost)
               Positioned(

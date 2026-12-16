@@ -1,4 +1,5 @@
 import 'package:college_buddy/features/posts/post_author.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/features/posts/post_deletion.dart';
@@ -17,12 +18,16 @@ class GroupPostCard extends ConsumerWidget {
     this.showAuthor = true,
     this.canDeleteAny = false,
     this.allowDelete = true,
+    this.showMarkAsRead = true,
+    this.showReadCount = false,
   });
 
   final GroupPostModel post;
   final bool showAuthor;
   final bool canDeleteAny;
   final bool allowDelete;
+  final bool showMarkAsRead;
+  final bool showReadCount;
 
   String _relativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -39,6 +44,8 @@ class GroupPostCard extends ConsumerWidget {
         builder: (_) => GroupPostDetailScreen(
           post: post,
           canDelete: canDelete,
+          showMarkAsRead: showMarkAsRead,
+          showReadCount: showReadCount,
         ),
       ),
     );
@@ -203,23 +210,43 @@ class GroupPostCard extends ConsumerWidget {
                   PostLinksList(links: post.links),
                 ],
                 AppSpacing.gapH8,
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      'View full announcement',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: infoColor,
-                        fontWeight: FontWeight.w600,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: (showMarkAsRead || showReadCount)
+                        ? WrapAlignment.spaceBetween
+                        : WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (showMarkAsRead || showReadCount)
+                        PostReadReceiptControl(
+                          target: ReadReceiptTarget.groupPost,
+                          postId: post.id,
+                          showMarkAsRead: showMarkAsRead,
+                          showReadCount: showReadCount,
+                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'View full announcement',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: infoColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          AppSpacing.gapW4,
+                          Icon(
+                            Icons.open_in_full_rounded,
+                            size: 13,
+                            color: infoColor,
+                          ),
+                        ],
                       ),
-                    ),
-                    AppSpacing.gapW4,
-                    Icon(
-                      Icons.open_in_full_rounded,
-                      size: 13,
-                      color: infoColor,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

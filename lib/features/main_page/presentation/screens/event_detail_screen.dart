@@ -1,6 +1,7 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
+import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
@@ -490,6 +491,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                               ),
                             ],
                           ),
+                        ),
+                      ],
+
+                      if (post.status == PostStatus.approved) ...[
+                        const SizedBox(height: 16),
+                        PostReadReceiptControl(
+                          target: ReadReceiptTarget.campusPost,
+                          postId: post.id,
+                          showMarkAsRead: !widget.allowModeration,
+                          showReadCount: widget.allowModeration,
                         ),
                       ],
 
