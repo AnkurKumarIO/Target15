@@ -17,6 +17,7 @@ final postingRolesProvider = FutureProvider.autoDispose
       DevPreviewRole.techSecretary => 'Department · Technical Secretary',
       DevPreviewRole.tnpRep => 'T&P Representative',
       DevPreviewRole.sportsSecretary => 'Sports Secretary',
+      DevPreviewRole.studentMentor => 'Student Mentor',
       DevPreviewRole.councilMember => 'Council Member',
       _ => preview.label,
     };
@@ -29,7 +30,8 @@ final postingRolesProvider = FutureProvider.autoDispose
                 DevPreviewRole.dr,
                 DevPreviewRole.adr,
                 DevPreviewRole.tnpRep,
-                DevPreviewRole.sportsSecretary
+                DevPreviewRole.sportsSecretary,
+                DevPreviewRole.studentMentor,
               }.contains(preview)) ||
           (target.scope != null &&
               (preview == DevPreviewRole.clubHead ||

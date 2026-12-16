@@ -6,6 +6,7 @@ import '../../providers/feed_provider.dart';
 import '../auth/data/dev_auth_provider.dart';
 import '../communities/data/communities_providers.dart';
 import '../communities/data/communities_repository.dart';
+import '../mentor/data/mentor_providers.dart';
 import '../main_page/data/campus_feed_providers.dart';
 import '../main_page/data/campus_feed_repository.dart';
 import '../roles/presentation/role_provider.dart';
@@ -84,6 +85,8 @@ Future<void> _remove(
       scope.invalidate(tnpPostsProvider);
       scope.invalidate(sportsPostsProvider);
       scope.invalidate(intramuralPostsProvider);
+      scope.invalidate(mentorPostsProvider);
+      scope.invalidate(menteeMentorPostsProvider);
     case PostSource.lostFound:
       await scope.read(feedProvider.notifier).deletePost(id);
     case PostSource.broadcast:

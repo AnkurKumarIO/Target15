@@ -17,11 +17,14 @@ Student Council (SC)   ← institute-wide authority
 │   └── [any custom post — DR/ADR can create freely]
 │       └── General Students / Classmates
 │
-└── Clubs  ← institute-wide, directly under SC (NOT under any dept)
-    ├── Club Head
-    │   ├── Core Members
-    │   └── General Club Members
-    └── Any student can follow and read any club
+├── Clubs  ← institute-wide, directly under SC (NOT under any dept)
+│   ├── Club Head
+│   │   ├── Core Members
+│   │   └── General Club Members
+│   └── Any student can follow and read any club
+│
+└── Student Mentors  ← institute-wide, appointed by SC
+    └── Mentees (manually selected by each Student Mentor)
 ```
 
 Clubs span the entire institute — members come from all departments, so they report to SC directly, not through any single department council.
@@ -41,6 +44,7 @@ Clubs span the entire institute — members come from all departments, so they r
 | **Sports feed** | Sports Secretary of that department; visible to that department | None |
 | **Intramural feed** | Admin only; visible to first-year students | None |
 | **Club feed** | Club head and core members | SC assigns club heads — after that, clubs are self-managed |
+| **Mentor feed** | Student Mentor (for their selected mentees) | SC appoints Student Mentors — mentors select mentees and post updates |
 
 SC governs **only** the common campus feed. Every sub-channel is self-governed by its own role holders. Clubs are institute-wide bodies that answer to SC for their initial setup (SC assigns the head), but their internal posting and membership is managed by the head independently.
 
@@ -259,6 +263,22 @@ Can be promoted by the club head to have `can_post = true` without changing thei
 
 ---
 
+### Student Mentor
+
+Mentors a group of students on campus. Appointed by Student Council (or Admin).
+
+Stored in: `user_roles` with `role = 'student_mentor'`. Mentees are stored in `mentor_mentees` (`mentor_id`, `mentee_id`).
+
+**Everything a Student can do, plus:**
+
+**Mentor Dashboard (`/mentor/dashboard`)**
+- **Overview** tab: metrics for selected mentees and published mentor posts, plus quick actions
+- **Members** tab: search onboarded students and manually add or remove mentees
+- **Posts** tab: publish mentorship updates, schedules, attachments, and links directly to selected mentees, track read counts, and delete own mentor posts
+- **Student view toggle**: switch to normal student view at any time to browse with zero extra permissions
+
+---
+
 ### Student Council Member
 
 One of the 14 Student Council members. Governs the campus feed.
@@ -281,8 +301,9 @@ Stored in: `user_roles` with `role = 'council_member'`.
 - Assign DR and ADR to any department via `department_council_members`
 - Remove or reassign DR/ADR if needed
 
-**Club head assignment**
+**Club head & Student Mentor assignment**
 - Assign club heads to `club_members` (clubs report directly to SC)
+- Appoint and remove Student Mentors in `user_roles` (`role = 'student_mentor'`) from the **Mentors** tab
 - SC owns this — no department is involved
 
 **Adoption Dashboard — institute-wide view**

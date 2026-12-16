@@ -208,6 +208,21 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.go(AppRoutes.crDashboard),
                     ),
                   ],
+                  if (rolesAsync.asData?.value.isStudentMentor ?? false) ...[
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.supervisor_account_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: const Text('Mentor Dashboard'),
+                      subtitle: const Text(
+                          'Manage mentees & publish mentorship updates'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go(AppRoutes.mentorDashboard),
+                    ),
+                  ],
                 ],
               ),
             ),

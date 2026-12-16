@@ -36,6 +36,8 @@ abstract final class AppRoutes {
   static const String drStudentStats    = '/dr/student-stats';
   static const String crDashboard       = '/cr/dashboard';
   static const String crStudents        = '/cr/students';
+  static const String mentorDashboard   = '/mentor/dashboard';
+  static const String mentorship        = '/mentorship';
   static const String adminDashboard    = '/admin';
   static const String rolePicker        = '/role-picker';
   static const String notifications     = '/notifications';

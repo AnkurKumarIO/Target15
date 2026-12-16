@@ -11,6 +11,7 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/core/widgets/app_text_field.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/mentor/data/mentor_providers.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/group_post_model.dart';
@@ -114,6 +115,8 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         return 'Sports Notice';
       case GroupType.intramural:
         return 'Intramural Notice';
+      case GroupType.mentor:
+        return 'Mentor Update';
     }
   }
 
@@ -286,6 +289,10 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
           if (widget.scopeId != null) {
             ref.invalidate(clubPostsProvider(widget.scopeId!));
           }
+          break;
+        case GroupType.mentor:
+          ref.invalidate(mentorPostsProvider(widget.scopeId));
+          ref.invalidate(menteeMentorPostsProvider);
           break;
       }
 

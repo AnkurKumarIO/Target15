@@ -92,6 +92,13 @@ class CouncilOverviewTab extends ConsumerWidget {
                                 label: 'Missing club head',
                                 onTap: () => switchTab(4)))
                       ]),
+                      AppSpacing.gapH12,
+                      DashboardAction(
+                          icon: Icons.supervisor_account_outlined,
+                          accentColor: colorScheme.primary,
+                          title: 'Student mentors',
+                          subtitle: 'Select and manage campus student mentors',
+                          onTap: () => switchTab(6)),
                       AppSpacing.gapH12
                     ]);
               }),

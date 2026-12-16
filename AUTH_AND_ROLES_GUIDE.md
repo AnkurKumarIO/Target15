@@ -86,9 +86,9 @@ They never need to log out or take any action.
 
 Position holders use the role shortcuts in the app bar to open their dashboard or feed. For example, TNP Reps and Sports Secretaries can tap **TNP** or **Sports** to go straight to their department feed, where the posting button is available when permitted.
 
-- The **Student** shortcut returns a TNP Rep or Sports Secretary to the regular student view.
-- DR, CR, Council, and other dashboard screens provide their own Student shortcut.
-- Switching views is local only — it does not change authentication or server-side roles.
+- The **Student** shortcut returns a role holder (Council, DR, CR, Club Head, Student Mentor, TNP Rep, Sports Secretary, Admin) to the regular student view.
+- Every role dashboard screen provides a **Student** toggle in the app bar, and the **Roles** pill in the student shell lets you switch back into your role dashboard anytime.
+- Switching to Student view masks all elevated permissions locally (no compose, no moderation, no post deletion except your own Lost & Found posts) without changing authentication or server-side roles.
 - Plain students do not see role shortcuts.
 - In the campus post composer, audience targeting is available only when an SC member selects **Council Member** under **Post as**. They can choose a campus-wide audience, one or more specific DRs/ADRs, all DRs/ADRs, or students in year 1, 2, or 3 across departments. Approved posts sent to specific or all DRs/ADRs also appear in the DR/ADR Dashboard's **Council Messages** tab with a **COUNCIL MESSAGE** highlight. Database access rules enforce the selected audience, and targeted DR/ADR posts stop being visible if a recipient loses that role.
 
@@ -105,8 +105,10 @@ ADMIN
   └── Assigns DRs and ADRs for each department
 
 STUDENT COUNCIL (SC)
-  └── Assigns Club Heads
-      (clubs are institute-wide, they report to SC, not to any dept)
+  ├── Assigns Club Heads
+  │   (clubs are institute-wide, they report to SC, not to any dept)
+  └── Assigns Student Mentors
+      (mentors manually select their own mentees and post mentor updates)
 
 DR / ADR  (after being assigned by Admin/SC)
   ├── Assigns CRs for each class in their department

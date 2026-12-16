@@ -40,6 +40,8 @@ import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
 import '../../features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
+import '../../features/mentor/presentation/screens/mentor_dashboard_screen.dart';
+import '../../features/mentor/presentation/screens/mentorship_screen.dart';
 import '../../features/roles/presentation/screens/role_picker_screen.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../supabase/supabase_client.dart';
@@ -141,6 +143,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
           if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
           if (rolesState.isCr) return AppRoutes.crDashboard;
+          if (rolesState.isStudentMentor) return AppRoutes.mentorDashboard;
           if (rolesState.managedClubIds.isNotEmpty) {
             ref.read(activeClubRoleTypeProvider.notifier).state =
                 rolesState.isClubHeadAnywhere ? 'head' : 'core';
@@ -229,6 +232,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if ((currentLoc == AppRoutes.crDashboard ||
                 currentLoc == AppRoutes.crStudents) &&
             !rolesState.isCr) {
+          return AppRoutes.mainPage;
+        }
+
+        // /mentor/dashboard — Student Mentors (or Admin) only.
+        if (currentLoc == AppRoutes.mentorDashboard &&
+            !rolesState.isStudentMentor &&
+            !rolesState.isAdmin) {
           return AppRoutes.mainPage;
         }
 
@@ -326,6 +336,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.crStudents,
         builder: (context, state) => const DeptYearStudentsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.mentorDashboard,
+        builder: (context, state) => const MentorDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.mentorship,
+        builder: (context, state) => const MentorshipScreen(),
       ),
       GoRoute(
         path: AppRoutes.adminDashboard,

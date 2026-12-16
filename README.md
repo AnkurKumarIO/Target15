@@ -96,7 +96,8 @@ The app uses a **two-tier governance model**.
 | Role | Description |
 |---|---|
 | `admin` | ACM VNIT system admin. Super-user. Bypasses all permission checks. |
-| `council_member` | Student Council (14 members). Governs the common campus feed and clubs. |
+| `council_member` | Student Council (14 members). Governs the common campus feed, clubs, and Student Mentors. |
+| `student_mentor` | Student Mentor. Appointed by Student Council; manually selects mentees and posts mentorship updates. |
 | `student` | Every registered user. Auto-assigned on signup. |
 | `club_member` | Belongs to a club. Scoped to a club UUID. Clubs report directly to SC. |
 
@@ -138,6 +139,7 @@ A club head can delegate `can_post` or `can_manage_members` to any member withou
 | Sports feed | Sports Secretary of that dept; visible within that dept | ✗ |
 | Intramural feed | Admin posts; visible to first-year students | ✗ |
 | Club feed | Club head or core_member | ✗ |
+| Mentor feed | Student Mentor posts directly to their manually selected mentees | ✗ |
 
 ### How roles are assigned on launch day
 
@@ -152,6 +154,7 @@ Step 2 (Admin in-app)
 Step 3 (SC in-app)
   → Assign DR and ADR for each department via department_council_members.
   → Assign club heads to club_members (clubs report directly to SC).
+  → Assign Student Mentors via user_roles (role = 'student_mentor').
 
 Step 4 (DR / ADR in-app)
   → Assign TNP Rep, Sports Secretary, CR for their own department.
@@ -219,6 +222,9 @@ supabase/migrations/20261206000003_group_posts_rls_update.sql
 supabase/migrations/20261206000004_app_releases.sql
 supabase/migrations/20261208000001_allow_role_account_domain.sql
 supabase/migrations/20261210000001_club_head_management.sql
+...
+supabase/migrations/20261217000001_student_mentor_enums.sql
+supabase/migrations/20261217000002_student_mentors.sql
 ```
 
 ### 4. Seed dev data
@@ -241,7 +247,7 @@ Every person — student, CR, DR, Club Head, SC member — has **one account** a
 
 **Role tab (hidden "Admin / System login"):** used only by the ACM VNIT admin system account (`@roles.collegebuddy.vnit`) and the rare SC member who is not an enrolled student. If a teammate asks "should I use the Role tab?" the answer is almost always no.
 
-A View Mode toggle on the profile screen lets position holders browse the app as a plain student (local UI only, no server change).
+A **Student** view toggle on role dashboards (and the Roles sheet in the app bar) lets position holders browse the app as a plain student with no elevated post or delete controls (local UI only, no server change).
 
 ### 6. Dev mode login
 

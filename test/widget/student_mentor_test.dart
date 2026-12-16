@@ -1,0 +1,296 @@
+import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
+import 'package:college_buddy/features/communities/data/communities_providers.dart';
+import 'package:college_buddy/features/communities/domain/group_post_model.dart';
+import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
+import 'package:college_buddy/features/council/presentation/screens/council_mentors_tab.dart';
+import 'package:college_buddy/features/mentor/data/mentor_providers.dart';
+import 'package:college_buddy/features/mentor/domain/mentor_models.dart';
+import 'package:college_buddy/features/mentor/presentation/screens/mentor_dashboard_screen.dart';
+import 'package:college_buddy/features/mentor/presentation/screens/mentorship_screen.dart';
+import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
+import 'package:college_buddy/features/posts/post_deletion.dart';
+import 'package:college_buddy/features/roles/domain/app_role.dart';
+import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _MockClient extends Mock implements SupabaseClient {}
+
+class _MockAuth extends Mock implements GoTrueClient {}
+
+ProviderContainer _makeDevContainer({
+  DevPreviewRole role = DevPreviewRole.studentMentor,
+}) {
+  final client = _MockClient();
+  final auth = _MockAuth();
+  when(() => client.auth).thenReturn(auth);
+  when(() => auth.currentUser).thenReturn(null);
+
+  final container = ProviderContainer(
+    overrides: [
+      supabaseClientProvider.overrideWithValue(client),
+      devModeProvider.overrideWith((_) => DevModeNotifier()..loginAsDev()),
+      devRoleProvider.overrideWith((_) => DevRoleNotifier()..setRole(role)),
+      notificationsControllerProvider
+          .overrideWith((_) => Stream.value(const [])),
+    ],
+  );
+  return container;
+}
+
+void main() {
+  group('Student Mentor role & student-view toggle', () {
+    test('AppRole serialises student_mentor cleanly', () {
+      expect(AppRole.fromString('student_mentor'), AppRole.studentMentor);
+      expect(AppRole.studentMentor.toDbValue(), 'student_mentor');
+      expect(AppRole.studentMentor.displayName, 'Student Mentor');
+    });
+
+    test('Normal student is default and has no mentor or elevated permissions',
+        () {
+      final container = _makeDevContainer(role: DevPreviewRole.student);
+      addTearDown(container.dispose);
+
+      final effective =
+          container.read(effectiveUserRolesProvider).requireValue;
+      expect(effective.isStudentMentor, isFalse);
+      expect(effective.hasAnyElevatedRole, isFalse);
+      expect(container.read(canPostMentorProvider), isFalse);
+    });
+
+    test(
+        'Toggling between Student Mentor role and normal Student View masks/restores all powers',
+        () {
+      final container = _makeDevContainer(role: DevPreviewRole.studentMentor);
+      addTearDown(container.dispose);
+
+      // Role view active by default
+      final roleView = container.read(effectiveUserRolesProvider).requireValue;
+      expect(roleView.isStudentMentor, isTrue);
+      expect(roleView.hasAnyElevatedRole, isTrue);
+      expect(roleView.primaryRoleModeLabel, 'Mentor Mode');
+      expect(container.read(canPostMentorProvider), isTrue);
+      expect(
+        canDeletePost(
+          source: PostSource.group,
+          userId: devUser.id,
+          authorId: devUser.id,
+          roles: roleView,
+        ),
+        isTrue,
+      );
+
+      // Switch to Normal Student View
+      container.read(studentViewModeProvider.notifier).state = true;
+      final studentView =
+          container.read(effectiveUserRolesProvider).requireValue;
+      expect(studentView.isStudentMentor, isFalse);
+      expect(studentView.hasAnyElevatedRole, isFalse);
+      expect(container.read(canPostMentorProvider), isFalse);
+      expect(
+        canDeletePost(
+          source: PostSource.group,
+          userId: devUser.id,
+          authorId: devUser.id,
+          roles: studentView,
+        ),
+        isFalse,
+      );
+
+      // Underlying raw role remains intact so student can toggle back
+      final raw = container.read(rawUserRolesProvider).requireValue;
+      expect(raw.isStudentMentor, isTrue);
+
+      // Toggle back to Student Mentor role
+      container.read(studentViewModeProvider.notifier).state = false;
+      final restored = container.read(effectiveUserRolesProvider).requireValue;
+      expect(restored.isStudentMentor, isTrue);
+      expect(container.read(canPostMentorProvider), isTrue);
+    });
+  });
+
+  group('MentorDashboardScreen', () {
+    testWidgets(
+        'renders Overview, Members, and Posts tabs, selects mentees manually, and creates mentor posts',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(420, 860);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = _makeDevContainer(role: DevPreviewRole.studentMentor);
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: MentorDashboardScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Overview tab
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Members'), findsOneWidget);
+      expect(find.text('Posts'), findsOneWidget);
+      expect(find.text('Mentees'), findsOneWidget);
+      expect(find.text('Mentor posts'), findsOneWidget);
+      expect(find.text('Post update for mentees'), findsOneWidget);
+      expect(find.text('Select mentees'), findsOneWidget);
+
+      // Switch to Members tab and verify seeded mentees
+      await tester.tap(find.text('Members'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aarav Sharma'), findsOneWidget);
+      expect(find.text('Priya Nair'), findsOneWidget);
+
+      // Open Add Mentee sheet and manually select Rohan Deshmukh
+      await tester.tap(find.text('Add Mentee'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select Mentees'), findsOneWidget);
+      expect(find.text('Rohan Deshmukh'), findsOneWidget);
+
+      // Find the Add button next to Rohan Deshmukh
+      final rohanTile = find.ancestor(
+        of: find.text('Rohan Deshmukh'),
+        matching: find.byType(ListTile),
+      );
+      await tester.tap(
+        find.descendant(of: rohanTile, matching: find.text('Add')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rohan Deshmukh'), findsOneWidget);
+
+      // Wait for the "added as mentee" SnackBar to auto-dismiss before tapping the bottom-right FAB
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Switch to Posts tab and create a mentor post
+      await tester.tap(find.text('Posts'));
+      await tester.pumpAndSettle();
+      expect(find.text('No mentor posts yet'), findsOneWidget);
+
+      await tester.tap(find.text('Post'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComposePostSheet), findsOneWidget);
+      expect(find.text('Mentor Update'), findsOneWidget);
+
+      final fields = find.descendant(
+        of: find.byType(ComposePostSheet),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(fields.at(0), 'Weekly Mentorship Check-in');
+      await tester.enterText(
+        fields.at(1),
+        'Let us meet tomorrow at 5 PM near the library lawn.',
+      );
+      await tester.ensureVisible(find.text('Publish'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+
+      final posts = container.read(devGroupPostsProvider);
+      expect(posts, hasLength(1));
+      expect(posts.first.groupType, GroupType.mentor);
+      expect(posts.first.title, 'Weekly Mentorship Check-in');
+      expect(find.text('Weekly Mentorship Check-in'), findsOneWidget);
+    });
+  });
+
+  group('MentorshipScreen (Normal student view)', () {
+    testWidgets('shows assigned mentor and posts read-only without post/delete',
+        (tester) async {
+      final client = _MockClient();
+      final auth = _MockAuth();
+      when(() => client.auth).thenReturn(auth);
+      when(() => auth.currentUser).thenReturn(null);
+
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(client),
+          devModeProvider.overrideWith((_) => DevModeNotifier()..loginAsDev()),
+          devRoleProvider
+              .overrideWith((_) => DevRoleNotifier()..setRole(DevPreviewRole.student)),
+          notificationsControllerProvider
+              .overrideWith((_) => Stream.value(const [])),
+          myAssignedMentorsProvider.overrideWith(
+            (_) async => [
+              const AssignedMentorInfo(
+                mentorId: 'mentor-1',
+                fullName: 'Senior Mentor',
+                rollNo: 'BT22CSE005',
+                email: 'mentor@students.vnit.ac.in',
+                year: 4,
+                departmentCode: 'CSE',
+              ),
+            ],
+          ),
+          menteeMentorPostsProvider.overrideWith(
+            (_) => Stream.value([
+              GroupPostModel(
+                id: 'mp-1',
+                authorId: 'mentor-1',
+                groupType: GroupType.mentor,
+                title: 'Orientation Guide',
+                body: 'Welcome to VNIT!',
+                isApproved: true,
+                createdAt: DateTime(2026, 8, 5),
+                authorName: 'Senior Mentor',
+                authorRole: 'Student Mentor',
+              ),
+            ]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: MentorshipScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Senior Mentor'), findsWidgets);
+      expect(find.text('Orientation Guide'), findsOneWidget);
+      // Normal student cannot post or delete
+      expect(find.text('Post'), findsNothing);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
+    });
+  });
+
+  group('CouncilMentorsTab', () {
+    testWidgets('lists appointed mentors and allows removal', (tester) async {
+      final container = _makeDevContainer(role: DevPreviewRole.councilMember);
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: Scaffold(body: CouncilMentorsTab())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Student Mentors'), findsOneWidget);
+      expect(find.text('VNIT Test Student'), findsOneWidget);
+      expect(find.text('MENTOR'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove mentor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(devStudentMentorsProvider), isEmpty);
+      expect(find.text('No Student Mentors Yet'), findsOneWidget);
+    });
+  });
+}

@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/models/post_attachment.dart';
 
-enum GroupType { club, classGroup, department, tnp, sports, intramural }
+enum GroupType { club, classGroup, department, tnp, sports, intramural, mentor }
 
 extension GroupTypeX on GroupType {
   String get apiValue {
@@ -11,6 +11,7 @@ extension GroupTypeX on GroupType {
       case GroupType.tnp: return 'tnp';
       case GroupType.sports: return 'sports';
       case GroupType.intramural: return 'intramural';
+      case GroupType.mentor: return 'mentor';
     }
   }
 
@@ -22,6 +23,7 @@ extension GroupTypeX on GroupType {
       case 'tnp': return GroupType.tnp;
       case 'sports': return GroupType.sports;
       case 'intramural': return GroupType.intramural;
+      case 'mentor': return GroupType.mentor;
       default: return GroupType.club;
     }
   }

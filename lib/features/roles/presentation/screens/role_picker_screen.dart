@@ -150,6 +150,15 @@ class RolePickerScreen extends ConsumerWidget {
       ));
     }
 
+    if (rolesState.isStudentMentor) {
+      opts.add(const _DashboardOption(
+        route: AppRoutes.mentorDashboard,
+        icon: Icons.supervisor_account_outlined,
+        label: 'Student Mentor',
+        subtitle: 'Select mentees and share mentorship updates',
+      ));
+    }
+
     if (rolesState.isClubHeadAnywhere) {
       final clubs = rolesState.clubsLedBy;
       opts.add(_DashboardOption(

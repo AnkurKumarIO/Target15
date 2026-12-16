@@ -178,6 +178,12 @@ final hasUnreadLostFoundProvider = Provider<bool>((ref) {
       .any((n) => n.effectiveRoute == '/lost-found');
 });
 
+final hasUnreadMentorshipProvider = Provider<bool>((ref) {
+  return ref
+      .watch(unreadNotificationsProvider)
+      .any((n) => n.effectiveRoute == '/mentorship');
+});
+
 final notificationsActionsProvider = Provider<NotificationsRepository>((ref) {
   return ref.watch(notificationsRepositoryProvider);
 });
@@ -287,6 +293,13 @@ String resolveNotificationNavigationRoute(
           rolesState.isCouncilMember &&
           !rolesState.isAdmin) {
         return '/council/dashboard';
+      }
+      return '/main-page';
+    case '/mentor/dashboard':
+      if (!isStudentView &&
+          rolesState != null &&
+          (rolesState.isStudentMentor || rolesState.isAdmin)) {
+        return '/mentor/dashboard';
       }
       return '/main-page';
     default:

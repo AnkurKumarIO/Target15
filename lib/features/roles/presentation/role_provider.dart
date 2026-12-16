@@ -25,6 +25,7 @@ enum DevPreviewRole {
   techSecretary,
   clubHead,
   clubCoreMember,
+  studentMentor,
   councilMember,
   admin;
 
@@ -39,6 +40,7 @@ enum DevPreviewRole {
       case DevPreviewRole.techSecretary:   return 'Tech Sec (Dept Council)';
       case DevPreviewRole.clubHead:        return 'Club Head';
       case DevPreviewRole.clubCoreMember:  return 'Core Member';
+      case DevPreviewRole.studentMentor:   return 'Student Mentor';
       case DevPreviewRole.councilMember:   return 'Student Council';
       case DevPreviewRole.admin:           return 'Admin';
     }
@@ -254,6 +256,18 @@ UserRolesState devRolesStateFor(DevPreviewRole role, {String? scPhotoUrl}) {
         ],
       );
 
+    case DevPreviewRole.studentMentor:
+      return const UserRolesState(
+        roles: [
+          UserRoleModel(id: 'dev-r-1', userId: userId, role: AppRole.student),
+          UserRoleModel(
+            id: 'dev-r-5',
+            userId: userId,
+            role: AppRole.studentMentor,
+          ),
+        ],
+      );
+
     case DevPreviewRole.admin:
       return const UserRolesState(
         roles: [
@@ -307,6 +321,10 @@ class UserRolesState {
   /// dashboard and should not access council approvals or SC-specific UI.
   bool get isCouncilMember =>
       roles.any((r) => r.role == AppRole.councilMember);
+
+  /// Student Mentor appointed by the Student Council.
+  bool get isStudentMentor =>
+      roles.any((r) => r.role == AppRole.studentMentor);
 
   UserRoleModel? get councilRole {
     for (final r in roles) {
@@ -531,6 +549,7 @@ class UserRolesState {
     if (isTnpRep) return 'TnP Mode';
     if (isSportsSec) return 'Sports Mode';
     if (isGeneralDeptCouncilMember) return 'Dept Council Mode';
+    if (isStudentMentor) return 'Mentor Mode';
     if (isClubHeadAnywhere) return 'Club Head Mode';
     if (clubRoles.any((m) => m.canPost || m.canManageMembers)) {
       return 'Club Mode';
@@ -727,6 +746,7 @@ final hasMultipleDashboardsProvider = Provider<bool>((ref) {
   if (rolesState.isCr)             count++;
   if (rolesState.isDeptCouncilLead) count++;
   if (rolesState.canOpenDeptNoticesDashboard) count++;
+  if (rolesState.isStudentMentor) count++;
   if (rolesState.isClubHeadAnywhere) count++;
   if (rolesState.coreManagedClubIds.isNotEmpty) count++;
 

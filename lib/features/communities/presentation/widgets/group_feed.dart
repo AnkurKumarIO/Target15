@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
+import 'package:college_buddy/features/mentor/data/mentor_providers.dart';
 import '../../domain/group_post_model.dart';
 import '../../data/communities_providers.dart';
 import 'group_post_card.dart';
@@ -71,6 +72,9 @@ class GroupFeed extends ConsumerWidget {
                 ref.invalidate(sportsPostsProvider(scopeId));
               case GroupType.intramural:
                 ref.invalidate(intramuralPostsProvider);
+              case GroupType.mentor:
+                ref.invalidate(mentorPostsProvider(scopeId));
+                ref.invalidate(menteeMentorPostsProvider);
             }
           }),
       data: (posts) {

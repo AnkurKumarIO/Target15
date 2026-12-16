@@ -19,6 +19,7 @@ import 'package:college_buddy/features/profile/presentation/profile_controller.d
 import 'council_clubs_tab.dart';
 import 'council_departments_tab.dart';
 import 'council_members_tab.dart';
+import 'council_mentors_tab.dart';
 import 'council_overview_tab.dart';
 import '../widgets/sc_profile_helpers.dart';
 
@@ -43,6 +44,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
     'Departments',
     'Clubs',
     'Members',
+    'Mentors',
     'Moderation',
   ];
 
@@ -53,6 +55,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
     Icons.business_outlined,
     Icons.groups_outlined,
     Icons.how_to_reg_outlined,
+    Icons.supervisor_account_outlined,
     Icons.article_outlined,
   ];
 
@@ -198,6 +201,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
                   const CouncilDepartmentsTab(),
                   const CouncilClubsTab(),
                   const CouncilMembersTab(),
+                  const CouncilMentorsTab(),
                   const ModerationTab(),
                 ],
               ),

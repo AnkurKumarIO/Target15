@@ -534,6 +534,7 @@ class CouncilRepository {
     for (final r in roleRows) {
       final role = r['role'] as String? ?? '';
       if (role == 'council_member') posts.add('Student Council');
+      if (role == 'student_mentor') posts.add('Student Mentor');
       if (role == 'admin')          posts.add('Admin');
     }
 

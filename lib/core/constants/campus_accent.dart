@@ -36,6 +36,7 @@ enum CampusAccent {
       'department representative (dr)' ||
       'additional department representative (adr)' =>
         announcement,
+      'student mentor' || 'mentor' => academic,
       _ => gold,
     };
   }

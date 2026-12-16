@@ -310,6 +310,8 @@ class _RoleBadge extends StatelessWidget {
         return AppColors.danger;
       case 'council_member':
         return Theme.of(context).colorScheme.primary;
+      case 'student_mentor':
+        return AppColors.adaptiveInfo(Theme.of(context).brightness);
       case 'club_member':
         return AppColors.accentInk(Theme.of(context).brightness);
       default:
@@ -323,6 +325,8 @@ class _RoleBadge extends StatelessWidget {
         return 'Admin';
       case 'council_member':
         return 'SC';
+      case 'student_mentor':
+        return 'Mentor';
       case 'club_member':
         return 'Club';
       case 'class_rep':
@@ -365,6 +369,7 @@ class _UserDetailSheet extends ConsumerWidget {
 
   static const _grantableRoles = [
     'council_member',
+    'student_mentor',
     'admin',
   ];
 
@@ -595,6 +600,8 @@ class _RoleManageRow extends ConsumerWidget {
         return 'System Administrator';
       case 'council_member':
         return 'Student Council Member';
+      case 'student_mentor':
+        return 'Student Mentor';
       case 'club_member':
         return 'Club Member';
       case 'class_rep':
@@ -666,6 +673,8 @@ class _GrantRoleChip extends ConsumerWidget {
     switch (role) {
       case 'council_member':
         return 'Student Council';
+      case 'student_mentor':
+        return 'Student Mentor';
       case 'admin':
         return 'Admin';
       default:

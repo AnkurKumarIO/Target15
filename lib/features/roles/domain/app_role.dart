@@ -5,6 +5,7 @@
 /// 1. **Institute level** (this enum, `user_roles` table)
 ///    - [admin] — system administrator, super-user
 ///    - [councilMember] — Student Council member (institute-wide)
+///    - [studentMentor] — Student Mentor (institute-wide, appointed by SC)
 ///    - [student] — every registered user (auto-assigned on signup)
 ///    - [clubMember] — belongs to a club; scope_id = club UUID
 ///
@@ -31,6 +32,9 @@ enum AppRole {
 
   /// Student Council member (institute-wide).
   councilMember,
+
+  /// Student Mentor (institute-wide, appointed by Student Council).
+  studentMentor,
 
   /// System administrator. Super-user — bypasses all permission checks.
   admin,
@@ -65,6 +69,8 @@ enum AppRole {
         return AppRole.sportsSecretary;
       case 'council_member':
         return AppRole.councilMember;
+      case 'student_mentor':
+        return AppRole.studentMentor;
       case 'admin':
         return AppRole.admin;
       case 'student':
@@ -87,6 +93,8 @@ enum AppRole {
         return 'sports_secretary';
       case AppRole.councilMember:
         return 'council_member';
+      case AppRole.studentMentor:
+        return 'student_mentor';
       case AppRole.admin:
         return 'admin';
     }
@@ -106,6 +114,8 @@ enum AppRole {
         return 'Sports Secretary';
       case AppRole.councilMember:
         return 'Council Member';
+      case AppRole.studentMentor:
+        return 'Student Mentor';
       case AppRole.admin:
         return 'Administrator';
     }

@@ -153,6 +153,19 @@ class _AppShellState extends ConsumerState<AppShell> {
       ));
     }
 
+    if (!(rolesState?.isAdmin ?? false) &&
+        (rolesState?.isStudentMentor ?? false)) {
+      entries.add(_RoleEntry(
+        icon: Icons.supervisor_account_outlined,
+        label: 'Mentor Dashboard',
+        color: colorScheme.primary,
+        onTap: () {
+          ref.read(studentViewModeProvider.notifier).state = false;
+          context.go(AppRoutes.mentorDashboard);
+        },
+      ));
+    }
+
     if (rolesState != null && rolesState.clubsLedBy.isNotEmpty) {
       entries.add(_RoleEntry(
         icon: Icons.workspace_premium_outlined,
@@ -183,7 +196,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     ColorScheme colorScheme,
     Color borderColor,
     bool isStudentView,
-    bool isSpecializedRep,
+    bool hasAnyRole,
   ) {
     final entries = _buildRoleEntries(context, ref, rolesState, colorScheme);
     showModalBottomSheet<void>(
@@ -237,7 +250,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     },
                   )),
               // Student view toggle
-              if (isSpecializedRep && !isStudentView) ...[
+              if (hasAnyRole && !isStudentView) ...[
                 const Divider(height: 24),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -266,6 +279,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final hasUnreadAcademics = ref.watch(hasUnreadAcademicsAnyProvider);
     final hasUnreadLostFound = ref.watch(hasUnreadLostFoundProvider);
     final hasUnreadSports = ref.watch(hasUnreadSportsAnyProvider);
+    final hasUnreadMentorship = ref.watch(hasUnreadMentorshipProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -279,9 +293,6 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     final rolesState = ref.watch(rawUserRolesProvider).asData?.value;
     final isAdmin = rolesState?.isAdmin ?? false;
-    final isSpecializedRep = (rolesState?.isTnpRep ?? false) ||
-        (rolesState?.isSportsSec ?? false) ||
-        (rolesState?.canOpenDeptNoticesDashboard ?? false);
 
     // Count how many role pills there would have been
     final roleEntries =
@@ -356,7 +367,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                         colorScheme,
                         borderColor,
                         isStudentView,
-                        isSpecializedRep,
+                        hasRoles,
                       ),
                       icon: Icon(Icons.badge_outlined,
                           size: 15,
@@ -372,7 +383,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                                     ? 'DR'
                                     : (rolesState?.isCr ?? false)
                                         ? 'CR'
-                                        : 'Roles',
+                                        : (rolesState?.isStudentMentor ?? false)
+                                            ? 'Mentor'
+                                            : 'Roles',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -585,6 +598,16 @@ class _AppShellState extends ConsumerState<AppShell> {
                             onTap: () {
                               Navigator.of(context).pop();
                               context.push(AppRoutes.studentCouncilDirectory);
+                            },
+                          ),
+                          _DrawerNavTile(
+                            icon: Icons.supervisor_account_outlined,
+                            selectedIcon: Icons.supervisor_account,
+                            label: 'My Mentor',
+                            showDot: hasUnreadMentorship,
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              context.push(AppRoutes.mentorship);
                             },
                           ),
                           _DrawerNavTile(
