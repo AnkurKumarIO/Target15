@@ -42,7 +42,6 @@ import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
 import '../../features/roles/presentation/screens/role_picker_screen.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
-import '../../features/update/presentation/update_checker.dart';
 import '../supabase/supabase_client.dart';
 import '../widgets/error_view.dart';
 import 'app_routes.dart';
@@ -380,9 +379,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.clubManage,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return UpdateChecker(
-            child: ManageClubScreen(key: ValueKey(id), clubId: id),
-          );
+          return ManageClubScreen(key: ValueKey(id), clubId: id);
         },
       ),
       // 5-tab Bottom Navigation Shell

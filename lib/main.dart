@@ -13,6 +13,7 @@ import 'features/auth/presentation/mobile_auth_links.dart';
 import 'features/auth/data/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'features/notifications/presentation/push_coordinator.dart';
+import 'features/update/presentation/update_checker.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/attendance/data/attendance_controller.dart';
 
@@ -105,9 +106,12 @@ class CollegeBuddyApp extends ConsumerWidget {
           routerConfig: router,
           builder: (context, child) => RecoveryLayer(
               disconnected: disconnected,
-              child: handlesMobileAuthLinks
-                  ? MobileAuthLinks(router: router, child: child!)
-                  : child!),
+              child: UpdateChecker(
+                navigatorKey: router.routerDelegate.navigatorKey,
+                child: handlesMobileAuthLinks
+                    ? MobileAuthLinks(router: router, child: child!)
+                    : child!,
+              )),
         ));
   }
 }

@@ -67,6 +67,23 @@ void main() {
           child: LogoLaunchScreen()));
       expect(find.text('ACM VNIT'), findsOneWidget);
       await show(const LoginScreen());
+      for (final feature in [
+        'Academics',
+        'Campus feed',
+        'Clubs',
+        'Attendance'
+      ]) {
+        expect(find.text(feature), findsOneWidget);
+      }
+      for (final link in {
+        'Privacy': 'Privacy Information',
+        'Help & support': 'Help & Support'
+      }.entries) {
+        await open(find.text(link.key));
+        expect(find.text(link.value), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
       await open(find.byType(AcmCredit));
       expect(find.text('Version 1.0.15'), findsOneWidget);
       expect(find.text('Version History'), findsNothing);
@@ -92,7 +109,6 @@ void main() {
       }
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await open(find.text('Sign Up'));
       expect(find.byType(AcmCredit), findsOneWidget);
       await show(const SettingsScreen());
       await tester.scrollUntilVisible(find.text('About College Buddy'), 200,

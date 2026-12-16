@@ -78,9 +78,8 @@ class _RoleLoginFormState extends ConsumerState<RoleLoginForm> {
                 AppSpacing.gapW12,
                 Expanded(
                   child: Text(
-                    'System login for administrators and '
-                    'non-student SC accounts. Everyone else — students, '
-                    'CRs, DRs, club heads — uses the Student tab above.',
+                    'Use this form for administrator and non-student SC accounts. '
+                    'Students can sign in with Google.',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),

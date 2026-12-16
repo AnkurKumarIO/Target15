@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:college_buddy/features/update/data/app_update_service.dart';
 import 'package:college_buddy/features/update/domain/app_release_model.dart';
+import 'package:college_buddy/features/update/presentation/update_checker.dart';
 import 'package:college_buddy/features/update/presentation/update_dialog.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class _Download extends AppUpdateService {
   final done = Completer<void>();
@@ -68,5 +71,45 @@ void main() {
     await tester.pump();
     expect(find.textContaining('HTTP'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets(
+      'UpdateChecker prompts from MaterialApp.router builder before sign-in',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(
+          path: '/login',
+          builder: (_, __) => const Scaffold(body: Text('Sign in')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pendingUpdateProvider.overrideWith(
+            (ref) async => release('- Faster startup.'),
+          ),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => UpdateChecker(
+            navigatorKey: router.routerDelegate.navigatorKey,
+            child: child!,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byType(UpdateDialog), findsOneWidget);
+    expect(find.text('Faster startup.'), findsOneWidget);
   });
 }

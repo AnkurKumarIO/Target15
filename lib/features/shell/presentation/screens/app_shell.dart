@@ -10,7 +10,6 @@ import '../../../profile/presentation/profile_controller.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../../roles/presentation/widgets/dev_role_switcher.dart';
 import '../../../roles/presentation/widgets/student_view_button.dart';
-import '../../../update/presentation/update_checker.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -648,8 +647,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
             ),
           ),
-          body: DevRoleSwitcher(
-              child: UpdateChecker(child: widget.navigationShell)),
+          body: DevRoleSwitcher(child: widget.navigationShell),
           bottomNavigationBar: isClubHeadView
               ? null
               : SafeArea(

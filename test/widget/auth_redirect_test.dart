@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:college_buddy/core/theme/app_theme.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:college_buddy/features/auth/data/google_sign_in.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
@@ -359,6 +361,41 @@ void main() {
     expect(find.byType(CreatePasswordScreen), findsNothing);
   });
 
+  testWidgets('Compact login scrolls to admin fields with the keyboard open',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    // Use production font metrics when checking the compact viewport.
+    await tester.runAsync(() async {
+      for (final family in ['Inter', 'Jakarta']) {
+        final loader = FontLoader(family)
+          ..addFont(rootBundle.load('assets/fonts/$family.ttf'));
+        await loader.load();
+      }
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [supabaseClientProvider.overrideWithValue(mockSupabase)],
+      child: MaterialApp(theme: AppTheme.lightTheme, home: const LoginScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Google').hitTestable(), findsOneWidget);
+    final admin = find.byKey(const Key('adminLoginToggle'));
+    await tester.ensureVisible(admin);
+    await tester.tap(admin);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).first.hitTestable(), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'example');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 236);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Login'));
+    await tester.pumpAndSettle();
+    expect(find.text('Login').hitTestable(), findsOneWidget);
+    expect(find.text('example'), findsOneWidget);
+  });
+
   testWidgets('Unauthenticated user is redirected to LoginScreen',
       (WidgetTester tester) async {
     await tester.pumpWidget(
@@ -382,11 +419,21 @@ void main() {
     // Verify LoginScreen is shown
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('College Buddy'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, 'Sign In'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Sign In'), findsNothing);
+    expect(find.text('Sign Up'), findsNothing);
     expect(
         find.widgetWithText(AppButton, 'Continue with Google'), findsOneWidget);
-    expect(find.text('or'), findsOneWidget);
+    // Admin / System login and ACM credit are anchored at the bottom.
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(
+      tester.getTopLeft(find.byKey(const Key('adminLoginToggle'))).dy,
+      greaterThan(screenHeight * 0.7),
+    );
     // The role/admin tab never offers OAuth: role accounts stay password-only.
     expect(find.byType(RoleLoginForm), findsNothing);
+    await tester.tap(find.byKey(const Key('adminLoginToggle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoleLoginForm), findsOneWidget);
   });
 }

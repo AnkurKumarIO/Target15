@@ -6,8 +6,14 @@ import 'update_dialog.dart';
 
 /// Checks for APK updates on Android only.
 class UpdateChecker extends ConsumerStatefulWidget {
-  const UpdateChecker({super.key, required this.child});
+  const UpdateChecker({
+    super.key,
+    required this.child,
+    this.navigatorKey,
+  });
+
   final Widget child;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   ConsumerState<UpdateChecker> createState() => _UpdateCheckerState();
@@ -31,8 +37,13 @@ class _UpdateCheckerState extends ConsumerState<UpdateChecker> {
     final update = await ref.read(pendingUpdateProvider.future);
     if (update == null || !mounted) return;
 
+    final sheetContext = widget.navigatorKey?.currentContext ?? context;
+    if (!sheetContext.mounted || Navigator.maybeOf(sheetContext) == null) {
+      return;
+    }
+
     await showModalBottomSheet<void>(
-      context: context,
+      context: sheetContext,
       isDismissible: !update.isMandatory,
       enableDrag: !update.isMandatory,
       isScrollControlled: true,

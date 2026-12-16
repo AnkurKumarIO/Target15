@@ -16,6 +16,11 @@ final installedVersionProvider = FutureProvider<String>(
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
+  static const _helpPage = _Info('Help & Support', _help);
+  static const _privacyPage = _Info('Privacy Information', _privacy);
+
+  static void openHelp(BuildContext context) => _open(context, _helpPage);
+  static void openPrivacy(BuildContext context) => _open(context, _privacyPage);
   static void open(BuildContext context) => _open(context, const AboutScreen());
 
   @override
@@ -64,10 +69,8 @@ class AboutScreen extends ConsumerWidget {
       const _Label('Project'),
       const _Group([
         _Entry(Icons.people_outline, 'Development Team', _Team()),
-        _Entry(Icons.chat_bubble_outline, 'Help & Support',
-            _Info('Help & Support', _help)),
-        _Entry(Icons.shield_outlined, 'Privacy Information',
-            _Info('Privacy Information', _privacy)),
+        _Entry(Icons.chat_bubble_outline, 'Help & Support', _helpPage),
+        _Entry(Icons.shield_outlined, 'Privacy Information', _privacyPage),
       ]),
     ]);
   }
@@ -308,7 +311,7 @@ class _Diamonds extends CustomPainter {
 const _help = [
   (
     'Signing in',
-    'Use your VNIT student email. If you forgot your password, select Forgot password? on the sign-in screen and open the latest link on this phone.'
+    'Select Continue with Google and choose your VNIT account. If you have several accounts, use your @students.vnit.ac.in or @vnit.ac.in address. Administrators can use Admin / System login.'
   ),
   (
     'Missing phone alerts',
