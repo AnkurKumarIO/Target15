@@ -106,6 +106,9 @@ void main() {
         ),
       ),
     );
+    // UpdateChecker waits for the initial router/auth redirect to settle
+    // before presenting the modal, matching the production startup flow.
+    await tester.pump(const Duration(milliseconds: 1200));
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in'), findsOneWidget);
