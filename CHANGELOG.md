@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.24
+- Tightened bottom navigation bar border spacing for a cleaner dock appearance.
+
 ## 1.0.23
 - Choose your VNIT account when you tap Continue with Google.
 - Google sign-in now skips password setup. New users complete their profile, and returning users go to their dashboard.
