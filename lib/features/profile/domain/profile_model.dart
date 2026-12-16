@@ -64,7 +64,8 @@ class ProfileModel {
       classId: json['class_id'] as String?,
       isOnboarded: (json['is_onboarded'] as bool?) ?? false,
       department: json['departments'] != null
-          ? DepartmentModel.fromJson(json['departments'] as Map<String, dynamic>)
+          ? DepartmentModel.fromJson(
+              json['departments'] as Map<String, dynamic>)
           : null,
       classModel: json['classes'] != null
           ? ClassModel.fromJson(json['classes'] as Map<String, dynamic>)
@@ -83,7 +84,7 @@ class ProfileModel {
       'year': year,
       'class_id': classId,
       'is_onboarded': isOnboarded,
-      'updated_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
     };
   }
 }

@@ -86,6 +86,7 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
   }
 
   String _formatDate(DateTime dt) {
+    final local = dt.toLocal();
     final months = [
       'Jan',
       'Feb',
@@ -100,10 +101,10 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
       'Nov',
       'Dec'
     ];
-    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day} ${months[dt.month - 1]}, $hour:$minute $period';
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final period = local.hour >= 12 ? 'PM' : 'AM';
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.day} ${months[local.month - 1]}, $hour:$minute $period';
   }
 
   Color _statusColor(PostStatus status, Brightness brightness) {
@@ -482,10 +483,10 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        alignment: (widget.showMarkAsRead ||
-                                widget.showReadCount)
-                            ? WrapAlignment.spaceBetween
-                            : WrapAlignment.end,
+                        alignment:
+                            (widget.showMarkAsRead || widget.showReadCount)
+                                ? WrapAlignment.spaceBetween
+                                : WrapAlignment.end,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (widget.showMarkAsRead || widget.showReadCount)
@@ -496,55 +497,55 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                               showReadCount: widget.showReadCount,
                             ),
 
-                      // RSVP button for events
-                      if (post.kind == PostKind.event &&
-                          post.status == PostStatus.approved)
-                        GestureDetector(
-                          onTap: _rsvpLoading ? null : _toggleRsvp,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: _isRsvped
-                                  ? colorScheme.primary
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: _isRsvped
-                                    ? colorScheme.primary
-                                    : borderColor,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _isRsvped
-                                      ? Icons.bookmark
-                                      : Icons.bookmark_border,
-                                  size: 14,
+                          // RSVP button for events
+                          if (post.kind == PostKind.event &&
+                              post.status == PostStatus.approved)
+                            GestureDetector(
+                              onTap: _rsvpLoading ? null : _toggleRsvp,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                decoration: BoxDecoration(
                                   color: _isRsvped
-                                      ? colorScheme.onPrimary
-                                      : textPrimary,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _isRsvped
-                                      ? 'Going ($_rsvpCount)'
-                                      : 'RSVP ($_rsvpCount)',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                      ? colorScheme.primary
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
                                     color: _isRsvped
-                                        ? colorScheme.onPrimary
-                                        : textPrimary,
+                                        ? colorScheme.primary
+                                        : borderColor,
                                   ),
                                 ),
-                              ],
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _isRsvped
+                                          ? Icons.bookmark
+                                          : Icons.bookmark_border,
+                                      size: 14,
+                                      color: _isRsvped
+                                          ? colorScheme.onPrimary
+                                          : textPrimary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _isRsvped
+                                          ? 'Going ($_rsvpCount)'
+                                          : 'RSVP ($_rsvpCount)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: _isRsvped
+                                            ? colorScheme.onPrimary
+                                            : textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
                         ],
                       ),
                     ),

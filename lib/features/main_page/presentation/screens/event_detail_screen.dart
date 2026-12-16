@@ -60,6 +60,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   }
 
   String _formatDateTime(DateTime dt) {
+    final local = dt.toLocal();
     final months = [
       'Jan',
       'Feb',
@@ -74,10 +75,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       'Nov',
       'Dec'
     ];
-    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}, $hour:$minute $period';
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final period = local.hour >= 12 ? 'PM' : 'AM';
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.day} ${months[local.month - 1]} ${local.year}, $hour:$minute $period';
   }
 
   @override

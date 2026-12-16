@@ -30,7 +30,14 @@ class MainFeedTab extends ConsumerWidget {
           Row(children: [
             Expanded(
                 child: FilledButton.icon(
-              onPressed: () => showCampusPostComposer(context),
+              onPressed: () => showCampusPostComposer(
+                context,
+                // A user can hold both Council and department roles. Posts
+                // created from this dashboard are Council communications and
+                // must retain that public designation.
+                defaultAuthorRole:
+                    roles.isCouncilMember ? 'Council Member' : null,
+              ),
               icon: const Icon(Icons.add, size: 20),
               label: const Text('Create post'),
             )),

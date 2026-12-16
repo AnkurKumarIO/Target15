@@ -1,5 +1,10 @@
 import 'package:college_buddy/core/models/post_attachment.dart';
 
+/// Supabase `timestamptz` values must include an explicit offset. Date/time
+/// pickers return local device time, so serialise it as UTC and let the client
+/// convert it back to local time when displaying it.
+String _toSupabaseTimestamp(DateTime value) => value.toUtc().toIso8601String();
+
 enum PostKind {
   event,
   recruitment,
@@ -301,8 +306,8 @@ class CampusPostModel {
       'title': title,
       'body': body,
       if (venue != null) 'venue': venue,
-      if (startsAt != null) 'starts_at': startsAt!.toIso8601String(),
-      if (endsAt != null) 'ends_at': endsAt!.toIso8601String(),
+      if (startsAt != null) 'starts_at': _toSupabaseTimestamp(startsAt!),
+      if (endsAt != null) 'ends_at': _toSupabaseTimestamp(endsAt!),
       if (posterUrl != null) 'poster_url': posterUrl,
       'attachments': attachments.map((e) => e.toJson()).toList(),
       'links': links.map((e) => e.toJson()).toList(),
@@ -321,8 +326,8 @@ class CampusPostModel {
       'title': title,
       'body': body,
       'venue': venue,
-      'starts_at': startsAt?.toIso8601String(),
-      'ends_at': endsAt?.toIso8601String(),
+      'starts_at': startsAt == null ? null : _toSupabaseTimestamp(startsAt!),
+      'ends_at': endsAt == null ? null : _toSupabaseTimestamp(endsAt!),
       if (posterUrl != null) 'poster_url': posterUrl,
       'attachments': attachments.map((e) => e.toJson()).toList(),
       'links': links.map((e) => e.toJson()).toList(),

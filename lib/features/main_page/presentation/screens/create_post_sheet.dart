@@ -136,6 +136,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
 
   String _formatDateTime(DateTime? dt) {
     if (dt == null) return 'Select date & time';
+    final local = dt.toLocal();
     final months = [
       'Jan',
       'Feb',
@@ -150,10 +151,10 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
       'Nov',
       'Dec'
     ];
-    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day} ${months[dt.month - 1]}, $hour:$minute $period';
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final period = local.hour >= 12 ? 'PM' : 'AM';
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.day} ${months[local.month - 1]}, $hour:$minute $period';
   }
 
   Future<void> _pickPosterImage() async {

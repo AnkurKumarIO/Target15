@@ -227,6 +227,7 @@ class AdminSettingsTab extends ConsumerWidget {
   }
 
   String _formatDate(DateTime dt) {
+    final local = dt.toLocal();
     const months = [
       'Jan',
       'Feb',
@@ -241,7 +242,7 @@ class AdminSettingsTab extends ConsumerWidget {
       'Nov',
       'Dec'
     ];
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+    return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 
   // ── Publish release dialog ────────────────────────────────────────────────

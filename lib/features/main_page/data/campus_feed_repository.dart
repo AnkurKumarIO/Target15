@@ -40,8 +40,11 @@ class CampusFeedRepository {
     }
 
     if (date != null) {
-      final startOfDay = DateTime(date.year, date.month, date.day).toIso8601String();
-      final endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59).toIso8601String();
+      final startOfDay =
+          DateTime(date.year, date.month, date.day).toUtc().toIso8601String();
+      final endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59)
+          .toUtc()
+          .toIso8601String();
       query = query.gte('starts_at', startOfDay).lte('starts_at', endOfDay);
     }
 
@@ -51,7 +54,8 @@ class CampusFeedRepository {
       final map = row as Map<String, dynamic>;
       final rsvps = map['rsvps'] as List<dynamic>? ?? [];
       final isRsvped = currentUserId != null &&
-          rsvps.any((r) => (r as Map<String, dynamic>)['user_id'] == currentUserId);
+          rsvps.any(
+              (r) => (r as Map<String, dynamic>)['user_id'] == currentUserId);
 
       final post = CampusPostModel.fromJson(map);
       return post.copyWith(isRsvped: isRsvped);
@@ -121,15 +125,14 @@ class CampusFeedRepository {
 
       final departmentCode = (department['code'] as String?)?.trim();
       final departmentName = (department['name'] as String?)?.trim();
-      final departmentLabel = departmentCode != null &&
-              departmentCode.isNotEmpty
-          ? departmentCode
-          : departmentName != null && departmentName.isNotEmpty
-              ? departmentName
-              : null;
-      final affiliation = departmentLabel == null
-          ? role
-          : '$departmentLabel ($role)';
+      final departmentLabel =
+          departmentCode != null && departmentCode.isNotEmpty
+              ? departmentCode
+              : departmentName != null && departmentName.isNotEmpty
+                  ? departmentName
+                  : null;
+      final affiliation =
+          departmentLabel == null ? role : '$departmentLabel ($role)';
       postsByUser.putIfAbsent(userId, () => <String>{}).add(affiliation);
     }
 
@@ -163,7 +166,8 @@ class CampusFeedRepository {
       .map((rows) => rows.map((r) => CampusPostModel.fromJson(r)).toList());
 
   /// Get details for a single post.
-  Future<CampusPostModel> getPostDetails(String postId, {String? currentUserId}) async {
+  Future<CampusPostModel> getPostDetails(String postId,
+      {String? currentUserId}) async {
     final resp = await _supabase
         .from('posts')
         .select(
@@ -174,7 +178,8 @@ class CampusFeedRepository {
 
     final rsvps = resp['rsvps'] as List<dynamic>? ?? [];
     final isRsvped = currentUserId != null &&
-        rsvps.any((r) => (r as Map<String, dynamic>)['user_id'] == currentUserId);
+        rsvps.any(
+            (r) => (r as Map<String, dynamic>)['user_id'] == currentUserId);
 
     return CampusPostModel.fromJson(resp).copyWith(isRsvped: isRsvped);
   }
@@ -218,11 +223,13 @@ class CampusFeedRepository {
 
   /// Council approves a pending post.
   Future<void> approvePost(String postId, String approverId) async {
-    await _supabase.from('posts').update({
-      'status': 'approved',
-      'approved_by': approverId,
-      'rejection_reason': null,
-    })
+    await _supabase
+        .from('posts')
+        .update({
+          'status': 'approved',
+          'approved_by': approverId,
+          'rejection_reason': null,
+        })
         .eq('id', postId)
         .eq('status', 'pending')
         .select('id')
@@ -230,12 +237,15 @@ class CampusFeedRepository {
   }
 
   /// Council rejects a pending post with reason.
-  Future<void> rejectPost(String postId, String reason, String approverId) async {
-    await _supabase.from('posts').update({
-      'status': 'rejected',
-      'rejection_reason': reason,
-      'approved_by': approverId,
-    })
+  Future<void> rejectPost(
+      String postId, String reason, String approverId) async {
+    await _supabase
+        .from('posts')
+        .update({
+          'status': 'rejected',
+          'rejection_reason': reason,
+          'approved_by': approverId,
+        })
         .eq('id', postId)
         .eq('status', 'pending')
         .select('id')
@@ -243,7 +253,8 @@ class CampusFeedRepository {
   }
 
   /// Toggle RSVP on an event.
-  Future<bool> toggleRsvp(String postId, String userId, bool currentlyRsvped) async {
+  Future<bool> toggleRsvp(
+      String postId, String userId, bool currentlyRsvped) async {
     if (currentlyRsvped) {
       await _supabase
           .from('rsvps')
@@ -262,7 +273,8 @@ class CampusFeedRepository {
 
   /// Upload an event poster or flyer to Supabase storage.
   Future<String?> uploadPoster(Uint8List bytes, String filename) async {
-    final path = 'campus_posters/${DateTime.now().millisecondsSinceEpoch}_$filename';
+    final path =
+        'campus_posters/${DateTime.now().millisecondsSinceEpoch}_$filename';
     await _supabase.storage.from('posters').uploadBinary(
           path,
           bytes,

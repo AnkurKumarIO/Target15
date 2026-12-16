@@ -15,6 +15,7 @@ final _canManageFeedback = Provider<bool>(
 );
 
 String _formatDate(DateTime dt) {
+  final local = dt.toLocal();
   const months = [
     'Jan',
     'Feb',
@@ -29,10 +30,10 @@ String _formatDate(DateTime dt) {
     'Nov',
     'Dec',
   ];
-  final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-  final min = dt.minute.toString().padLeft(2, '0');
-  final period = dt.hour >= 12 ? 'PM' : 'AM';
-  return '${dt.day} ${months[dt.month - 1]} ${dt.year} · $hour:$min $period';
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final min = local.minute.toString().padLeft(2, '0');
+  final period = local.hour >= 12 ? 'PM' : 'AM';
+  return '${local.day} ${months[local.month - 1]} ${local.year} · $hour:$min $period';
 }
 
 Future<void> _refreshProvider<T>(

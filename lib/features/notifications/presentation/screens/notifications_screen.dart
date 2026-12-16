@@ -91,6 +91,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays}d ago';
+    final local = dt.toLocal();
     final months = [
       'Jan',
       'Feb',
@@ -105,7 +106,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       'Nov',
       'Dec'
     ];
-    return '${dt.day} ${months[dt.month - 1]}';
+    return '${local.day} ${months[local.month - 1]}';
   }
 
   IconData _getIcon(AppNotificationType type) {
