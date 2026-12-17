@@ -48,6 +48,7 @@ class FeedController extends StateNotifier<FeedState> {
 
   final PostService _service;
   final MatchingService _matchingService;
+  final Set<String> _commentingPostIds = <String>{};
 
   Future<void> refresh({bool showLoading = false}) async {
     if (showLoading) {
@@ -111,19 +112,31 @@ class FeedController extends StateNotifier<FeedState> {
 
   Future<void> addComment(
       String postId, String userId, String userName, String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    if (_commentingPostIds.contains(postId)) return;
     final post = _findPost(postId);
     if (post == null) return;
-    await _service.addComment(
-        postId,
-        CommentModel(
-          id: 'comment-${DateTime.now().microsecondsSinceEpoch}',
-          postId: postId,
-          userId: userId,
-          userName: userName,
-          text: text.trim(),
-          createdAt: DateTime.now(),
-        ));
-    await refresh();
+    _commentingPostIds.add(postId);
+    try {
+      await _service.addComment(
+          postId,
+          CommentModel(
+            id: 'comment-${DateTime.now().microsecondsSinceEpoch}',
+            postId: postId,
+            userId: userId,
+            userName: userName,
+            text: trimmed,
+            createdAt: DateTime.now(),
+          ));
+      // Comment is already saved; never treat a post-write refresh error as a
+      // failed comment submission (which would encourage duplicate retries).
+      try {
+        await refresh();
+      } catch (_) {}
+    } finally {
+      _commentingPostIds.remove(postId);
+    }
   }
 
   Future<void> deletePost(String postId) async {

@@ -23,6 +23,7 @@ class CommentSheet extends ConsumerStatefulWidget {
 
 class _CommentSheetState extends ConsumerState<CommentSheet> {
   final _controller = TextEditingController();
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -31,8 +32,10 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    setState(() => _submitting = true);
     try {
       await ref.read(feedProvider.notifier).addComment(
             widget.post.id,
@@ -51,6 +54,8 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                 'We couldn’t confirm your comment. Refresh before sending again.',
                 submission: true))),
       );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -105,14 +110,20 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                     ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                12 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _controller,
+                      enabled: !_submitting,
                       textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _submit(),
+                      onSubmitted: _submitting ? null : (_) => _submit(),
                       decoration: const InputDecoration(
                         hintText: 'Add a comment',
                         border: OutlineInputBorder(),
@@ -121,8 +132,14 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                   ),
                   IconButton(
                     tooltip: 'Send comment',
-                    onPressed: _submit,
-                    icon: const Icon(Icons.send_rounded),
+                    onPressed: _submitting ? null : _submit,
+                    icon: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send_rounded),
                   ),
                 ],
               ),
