@@ -31,9 +31,51 @@ class MediaUploadService {
   static const int maxAttachmentBytes = 15 * 1024 * 1024; // 15 MB
 
   static const maxPdfBytes = 5 * 1024 * 1024;
+
+  /// Normalizes MIME strings (stripping parameters, mapping PDF/JPEG aliases,
+  /// and falling back to extension inference for generic binary MIME types).
+  static String normalizeMimeType(String? rawMimeType, String filename) {
+    final cleaned = (rawMimeType ?? '')
+        .split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    final mapped = switch (cleaned) {
+      'application/x-pdf' => 'application/pdf',
+      'image/jpg' => 'image/jpeg',
+      'application/x-zip-compressed' => 'application/zip',
+      _ => cleaned,
+    };
+    if (mapped.isEmpty || mapped == 'application/octet-stream') {
+      return inferMimeTypeFromName(filename);
+    }
+    return mapped;
+  }
+
+  /// Sanitizes attachment filenames so they always match storage path rules and
+  /// preserve the expected extension (e.g. `.pdf` for PDFs without extension).
+  static String sanitizeFilename(String filename, String resolvedMime) {
+    var safeName = filename
+        .trim()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')
+        .replaceFirst(RegExp(r'^\.+'), '');
+    if (safeName.isEmpty) {
+      safeName = 'attachment';
+    }
+    final expectedExt = inferExtensionFromMimeType(resolvedMime);
+    if (expectedExt != null &&
+        (resolvedMime == 'application/pdf'
+            ? !safeName.toLowerCase().endsWith('.pdf')
+            : !safeName.contains('.'))) {
+      safeName = '$safeName.$expectedExt';
+    }
+    return safeName;
+  }
+
   static void validateSize(String name, String mime, int bytes) {
+    final normalized = normalizeMimeType(mime, name);
     if ((name.trim().toLowerCase().endsWith('.pdf') ||
-            mime.split(';').first.trim().toLowerCase() == 'application/pdf') &&
+            normalized == 'application/pdf') &&
         bytes > maxPdfBytes) {
       throw UploadIssue.pdfTooLarge;
     }
@@ -121,8 +163,11 @@ class MediaUploadService {
     required String folder,
     String? mimeType,
   }) async {
-    final resolvedMime = mimeType ?? inferMimeTypeFromName(filename);
+    final resolvedMime = normalizeMimeType(mimeType, filename);
 
+    if (bytes.isEmpty) {
+      throw UploadIssue.unreadable;
+    }
     if (bucket == 'attachments') {
       validateSize(filename, resolvedMime, bytes.length);
     }
@@ -130,9 +175,9 @@ class MediaUploadService {
       return 'data:$resolvedMime;base64,${base64Encode(bytes)}';
     }
 
-    final userId = _supabase.auth.currentUser?.id;
+    final userId = _supabase.auth.currentUser?.id.toLowerCase();
     if (userId == null) throw StateError('Sign in to upload files.');
-    final safeName = filename.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final safeName = sanitizeFilename(filename, resolvedMime);
     final path =
         '$folder/$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
@@ -169,17 +214,19 @@ class MediaUploadService {
     String bucket = 'attachments',
     String folder = 'files',
   }) async {
+    final resolvedMime = normalizeMimeType(file.mimeType, file.name);
+    final resolvedName = sanitizeFilename(file.name, resolvedMime);
     final url = await uploadBytes(
       bytes: file.bytes,
-      filename: file.name,
+      filename: resolvedName,
       bucket: bucket,
       folder: folder,
-      mimeType: file.mimeType,
+      mimeType: resolvedMime,
     );
     return PostAttachment(
-      name: file.name,
+      name: resolvedName,
       url: url,
-      mimeType: file.mimeType,
+      mimeType: resolvedMime,
       sizeBytes: file.sizeBytes,
     );
   }

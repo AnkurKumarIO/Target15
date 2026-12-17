@@ -260,24 +260,28 @@ class MainActivity : FlutterActivity() {
         var name = uri.lastPathSegment?.substringAfterLast('/') ?: "attachment"
         var reportedSize: Long? = null
 
-        contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
-            null,
-            null,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (nameIndex >= 0) {
-                    val value = cursor.getString(nameIndex)
-                    if (!value.isNullOrBlank()) name = value
-                }
-                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
-                    reportedSize = cursor.getLong(sizeIndex)
+        try {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0) {
+                        val value = cursor.getString(nameIndex)
+                        if (!value.isNullOrBlank()) name = value
+                    }
+                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                        reportedSize = cursor.getLong(sizeIndex)
+                    }
                 }
             }
+        } catch (_: Exception) {
+            // Some vendor/cloud document providers do not support all OpenableColumns.
         }
 
         val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
@@ -303,7 +307,7 @@ class MainActivity : FlutterActivity() {
                     return mapOf(
                         "name" to name,
                         "mimeType" to mimeType,
-                        "sizeBytes" to total.toInt(),
+                        "sizeBytes" to total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                         "bytes" to ByteArray(0)
                     )
                 }

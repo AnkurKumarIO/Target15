@@ -27,6 +27,8 @@ abstract final class AppErrorHandler {
         UploadIssue.pdfTooLarge => 'Choose a PDF of 5 MB or less.',
         UploadIssue.tooLarge => tooLarge,
         UploadIssue.unsupportedVideo => 'Choose a supported video file.',
+        UploadIssue.unreadable =>
+          'Could not read the selected file. Choose another file.',
       };
     }
     if (error is TimeoutException) return submission ? fallback : timeout;
@@ -77,6 +79,10 @@ abstract final class AppErrorHandler {
       _ => null,
     };
     return switch (status) {
+      '403' when error is StorageException =>
+        'Upload was blocked by storage rules. Check that PDFs are 5 MB or less.',
+      '415' when error is StorageException =>
+        'This file format is not supported.',
       '429' => limited,
       '413' => 'This file is too large. Choose a smaller file.',
       '500' || '502' || '503' || '504' => submission ? fallback : busy,
@@ -88,5 +94,6 @@ abstract final class AppErrorHandler {
 enum UploadIssue implements Exception {
   tooLarge,
   pdfTooLarge,
-  unsupportedVideo
+  unsupportedVideo,
+  unreadable
 }
