@@ -162,7 +162,7 @@ void main() {
     expect(container.read(canCreateCampusPostProvider), isFalse);
     expect(container.read(effectiveUserRolesProvider).value?.isCr, isTrue);
 
-    // Check SettingsScreen before Student View -> extra CR & Adoption settings exist
+    // Account and role dashboards are removed from SettingsScreen.
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -173,8 +173,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('CR Dashboard'), findsOneWidget);
-    expect(find.text('Class Adoption Dashboard'), findsOneWidget);
+    expect(find.text('CR Dashboard'), findsNothing);
+    expect(find.text('Class Adoption Dashboard'), findsNothing);
 
     // Activate Student View (single top-bar toggle action) -> all extra settings disappear
     container.read(studentViewModeProvider.notifier).state = true;
@@ -184,7 +184,6 @@ void main() {
     expect(container.read(rawUserRolesProvider).value?.isCr, isTrue);
     expect(find.text('CR Dashboard'), findsNothing);
     expect(find.text('Class Adoption Dashboard'), findsNothing);
-    expect(find.text('Student'), findsOneWidget);
   });
 
   testWidgets(

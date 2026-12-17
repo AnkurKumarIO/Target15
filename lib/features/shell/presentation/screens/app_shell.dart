@@ -539,49 +539,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                       child: Column(
                         children: [
                           _DrawerNavTile(
-                            icon: Icons.groups_outlined,
-                            selectedIcon: Icons.groups,
-                            label: 'Clubs',
-                            selected: currentIndex == 0,
-                            showDot: hasUnreadClubs,
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _onDestinationSelected(0);
-                            },
-                          ),
-                          _DrawerNavTile(
-                            icon: Icons.menu_book_outlined,
-                            selectedIcon: Icons.menu_book,
-                            label: 'Academics',
-                            selected: currentIndex == 1,
-                            showDot: hasUnreadAcademics,
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _onDestinationSelected(1);
-                            },
-                          ),
-                          _DrawerNavTile(
-                            icon: Icons.home_outlined,
-                            selectedIcon: Icons.home,
-                            label: 'Home',
-                            selected: currentIndex == 2,
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _onDestinationSelected(2);
-                            },
-                          ),
-                          _DrawerNavTile(
-                            icon: Icons.sports_basketball_outlined,
-                            selectedIcon: Icons.sports_basketball,
-                            label: 'Sports',
-                            selected: currentIndex == 3,
-                            showDot: hasUnreadSports,
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _onDestinationSelected(3);
-                            },
-                          ),
-                          _DrawerNavTile(
                             icon: Icons.find_in_page_outlined,
                             selectedIcon: Icons.find_in_page,
                             label: 'Lost & Found',
@@ -626,16 +583,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                             onTap: () {
                               Navigator.of(context).pop();
                               context.push(AppRoutes.setReminders);
-                            },
-                          ),
-                          _DrawerNavTile(
-                            icon: Icons.person_outline,
-                            selectedIcon: Icons.person,
-                            label: 'Profile',
-                            selected: currentIndex == 4,
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _onDestinationSelected(4);
                             },
                           ),
                         ],

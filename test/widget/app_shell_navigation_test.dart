@@ -25,6 +25,7 @@ import 'package:college_buddy/features/profile/presentation/screens/profile_scre
 import 'package:college_buddy/features/roles/domain/app_role.dart';
 import 'package:college_buddy/features/roles/domain/user_role_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
+import 'package:college_buddy/features/shell/presentation/screens/settings_screen.dart';
 import 'package:college_buddy/features/update/data/app_update_service.dart';
 import 'package:college_buddy/providers/feed_provider.dart';
 import 'package:college_buddy/screens/lf/feed_screen.dart';
@@ -228,18 +229,14 @@ void main() {
 
       final drawer = find.byType(Drawer);
       expect(drawer, findsOneWidget);
-      final selectedTile = tester.widget<ListTile>(find.descendant(
-          of: drawer, matching: find.widgetWithText(ListTile, 'Profile')));
-      expect(selectedTile.selected, isTrue);
-      expect(selectedTile.selectedTileColor, navTheme.indicatorColor);
       expect(find.descendant(of: drawer, matching: find.text('Clubs')),
-          findsOneWidget);
+          findsNothing);
       expect(find.descendant(of: drawer, matching: find.text('Academics')),
-          findsOneWidget);
+          findsNothing);
       expect(find.descendant(of: drawer, matching: find.text('Home')),
-          findsOneWidget);
+          findsNothing);
       expect(find.descendant(of: drawer, matching: find.text('Sports')),
-          findsOneWidget);
+          findsNothing);
       expect(find.descendant(of: drawer, matching: find.text('Lost & Found')),
           findsOneWidget);
       expect(
@@ -252,7 +249,7 @@ void main() {
       expect(find.descendant(of: drawer, matching: find.text('Set reminders')),
           findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Profile')),
-          findsOneWidget);
+          findsNothing);
       expect(find.descendant(of: drawer, matching: find.text('Settings')),
           findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Log Out')),
@@ -316,7 +313,7 @@ void main() {
               'Local alerts: 24h, 10h, 5h, and 1h before, plus at the reminder time.'),
           findsOneWidget);
 
-      // Navigate back, open drawer -> Settings -> View Profile (must not throw GoRouter error)
+      // Navigate back, open drawer -> Settings
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu));
@@ -324,17 +321,10 @@ void main() {
       await tester.tap(find.descendant(
           of: find.byType(Drawer), matching: find.text('Settings')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('View Profile'));
-      await tester.tap(find.text('View Profile'));
-      await tester.pumpAndSettle();
-
       expect(tester.takeException(), isNull);
-      expect(find.byType(ProfileScreen), findsOneWidget);
-      expect(find.text('My Profile'), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsOneWidget);
 
-      // Pop back to Settings, then close Settings back to AppShell
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      // Close Settings and return to AppShell
       await tester.pageBack();
       await tester.pumpAndSettle();
 

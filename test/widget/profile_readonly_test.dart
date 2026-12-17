@@ -144,8 +144,7 @@ void main() {
     expect(find.text('Edit Academic Info'), findsNothing);
   });
 
-  testWidgets(
-      'SettingsScreen displays View Profile instead of View & Edit Profile',
+  testWidgets('SettingsScreen does not display Account, Roles, or View Profile',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -164,7 +163,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('View Profile'), findsOneWidget);
+    expect(find.text('Account & Roles'), findsNothing);
+    expect(find.text('Your Active Roles:'), findsNothing);
+    expect(find.text('View Profile'), findsNothing);
     expect(find.text('View & Edit Profile'), findsNothing);
   });
 
