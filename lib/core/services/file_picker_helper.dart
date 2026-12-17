@@ -9,13 +9,15 @@ class PickedBinaryFile {
     required this.name,
     required this.bytes,
     required this.mimeType,
-  });
+    int? sizeBytes,
+  }) : _sizeBytes = sizeBytes;
 
   final String name;
   final Uint8List bytes;
   final String mimeType;
+  final int? _sizeBytes;
 
-  int get sizeBytes => bytes.length;
+  int get sizeBytes => _sizeBytes ?? bytes.length;
 }
 
 /// Opens a platform file picker for documents, images, and video attachments.

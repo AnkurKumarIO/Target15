@@ -1,6 +1,8 @@
 package `in`.ac.vnit.collegebuddy.college_buddy
 
+import android.app.Activity
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.media.MediaScannerConnection
@@ -8,12 +10,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 class MainActivity : FlutterActivity() {
@@ -22,10 +26,14 @@ class MainActivity : FlutterActivity() {
     private val alertId = "college_buddy.inbox_id"
     private val CHANNEL = "college_buddy/install_apk"
     private val MEDIA_DOWNLOAD_CHANNEL = "college_buddy/media_download"
+    private val FILE_PICKER_CHANNEL = "college_buddy/file_picker"
     private val REQUEST_INSTALL_PERMISSION = 1001
+    private val REQUEST_PICK_DOCUMENT = 1002
+    private val MAX_DOCUMENT_READ_BYTES = 16 * 1024 * 1024
 
     private var pendingFilePath: String? = null
     private var pendingResult: MethodChannel.Result? = null
+    private var pendingFilePickResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -118,6 +126,20 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FILE_PICKER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "pickFiles") {
+                    if (pendingFilePickResult != null) {
+                        result.error("PICK_IN_PROGRESS", "A file picker dialog is already open.", null)
+                        return@setMethodCallHandler
+                    }
+                    val allowMultiple = call.argument<Boolean>("allowMultiple") ?: true
+                    launchDocumentPicker(allowMultiple, result)
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -169,7 +191,133 @@ class MainActivity : FlutterActivity() {
                     )
                 }
             }
+        } else if (requestCode == REQUEST_PICK_DOCUMENT) {
+            val callback = pendingFilePickResult
+            pendingFilePickResult = null
+            if (callback == null) return
+            if (resultCode != Activity.RESULT_OK || data == null) {
+                callback.success(emptyList<Map<String, Any>>())
+                return
+            }
+            val uris = mutableListOf<Uri>()
+            val clip = data.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i).uri?.let { uris.add(it) }
+                }
+            } else {
+                data.data?.let { uris.add(it) }
+            }
+            if (uris.isEmpty()) {
+                callback.success(emptyList<Map<String, Any>>())
+                return
+            }
+            Thread {
+                try {
+                    val picked = uris.map { readDocumentUri(it) }
+                    runOnUiThread { callback.success(picked) }
+                } catch (e: Exception) {
+                    runOnUiThread { callback.error("PICK_FAILED", e.message, null) }
+                }
+            }.start()
         }
+    }
+
+    private fun launchDocumentPicker(allowMultiple: Boolean, result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowMultiple)
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf(
+                    "application/pdf",
+                    "application/msword",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/vnd.ms-powerpoint",
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    "application/vnd.ms-excel",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "text/plain",
+                    "text/csv",
+                    "application/zip",
+                    "application/x-zip-compressed",
+                    "image/*",
+                    "video/*"
+                )
+            )
+        }
+        try {
+            pendingFilePickResult = result
+            startActivityForResult(intent, REQUEST_PICK_DOCUMENT)
+        } catch (e: ActivityNotFoundException) {
+            pendingFilePickResult = null
+            result.error("NO_FILE_PICKER", "No system file picker app was found.", null)
+        }
+    }
+
+    private fun readDocumentUri(uri: Uri): Map<String, Any> {
+        var name = uri.lastPathSegment?.substringAfterLast('/') ?: "attachment"
+        var reportedSize: Long? = null
+
+        contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0) {
+                    val value = cursor.getString(nameIndex)
+                    if (!value.isNullOrBlank()) name = value
+                }
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    reportedSize = cursor.getLong(sizeIndex)
+                }
+            }
+        }
+
+        val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
+        val knownSize = reportedSize
+        if (knownSize != null && knownSize > MAX_DOCUMENT_READ_BYTES) {
+            return mapOf(
+                "name" to name,
+                "mimeType" to mimeType,
+                "sizeBytes" to knownSize.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                "bytes" to ByteArray(0)
+            )
+        }
+
+        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArrayOutputStream()
+            val chunk = ByteArray(16 * 1024)
+            var total = 0L
+            while (true) {
+                val read = input.read(chunk)
+                if (read == -1) break
+                total += read
+                if (total > MAX_DOCUMENT_READ_BYTES) {
+                    return mapOf(
+                        "name" to name,
+                        "mimeType" to mimeType,
+                        "sizeBytes" to total.toInt(),
+                        "bytes" to ByteArray(0)
+                    )
+                }
+                buffer.write(chunk, 0, read)
+            }
+            buffer.toByteArray()
+        } ?: throw IllegalStateException("Could not open selected file.")
+
+        return mapOf(
+            "name" to name,
+            "mimeType" to mimeType,
+            "sizeBytes" to bytes.size,
+            "bytes" to bytes
+        )
     }
 
     private fun launchInstaller(filePath: String, result: MethodChannel.Result) {
