@@ -65,6 +65,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "getBaseVersionCode" -> result.success(BuildConfig.BASE_VERSION_CODE)
                     "getPrimaryAbi" -> {
                         val abi = Build.SUPPORTED_ABIS.firstOrNull { supported ->
                             supported == "arm64-v8a" ||

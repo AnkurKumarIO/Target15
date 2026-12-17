@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:college_buddy/features/communities/data/academic_cache.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/recovery_layer.dart';
@@ -11,6 +15,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  testWidgets(
+      'offline role failure shows only own notices and recovers on reconnect',
+      (tester) async {
+    final offline = ValueNotifier(true);
+    addTearDown(offline.dispose);
+    String snapshot(String owner) => jsonEncode({
+          'owner': owner,
+          'scope': 'cse',
+          'saved': DateTime.now().toIso8601String(),
+          'items': [
+            {'title': 'Notice for $owner', 'body': 'Class at nine'}
+          ]
+        });
+    FlutterSecureStorage.setMockInitialValues({
+      AcademicCache.key('class'): snapshot(devUser.id),
+      AcademicCache.key('tnp'): snapshot('other'),
+    });
+    var calls = 0;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(devUser),
+          authStateChangesProvider.overrideWith((ref) => const Stream.empty()),
+          currentUserRolesProvider.overrideWith((ref) => calls++ == 0
+              ? Stream.error(http.ClientException('offline'))
+              : Stream.value(const UserRolesState.empty())),
+        ],
+        child: MaterialApp(
+            home: RecoveryLayer(
+                disconnected: offline, child: const SizedBox()))));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved notices'), findsOneWidget);
+    expect(find.text('Class at nine'), findsOneWidget);
+    expect(find.text('Notice for other'), findsNothing);
+    expect(find.text('Unable to load your roles'), findsNothing);
+    offline.value = false;
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.text('Saved notices'), findsNothing);
+  });
   for (final brightness in Brightness.values) {
     testWidgets('recovery preserves drafts and handles sign-out in $brightness',
         (tester) async {

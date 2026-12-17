@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.32
+- Fixed an issue that prevented some Android phones from detecting new updates.
+- The app checks for updates again when your connection returns.
+- Signed-in users can read saved class, department and placement notices when the app cannot verify their roles offline.
+
 ## 1.0.31
 - Campus announcements now load in smaller batches as you scroll.
 - Read recent class, department and placement notices offline for up to 24 hours.

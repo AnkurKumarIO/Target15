@@ -20,6 +20,36 @@ class _Download extends AppUpdateService {
 }
 
 void main() {
+  test('split APKs compare the base build and keep the installed ABI', () {
+    AppReleaseModel? check(int code, int latest,
+            {bool universalOnly = false}) =>
+        AppUpdateService.availableRelease({
+          'tag_name': 'v1.0.31+$latest',
+          'assets': [
+            for (final name in [
+              'latest',
+              if (!universalOnly) ...['arm64-v8a', 'armeabi-v7a', 'x86_64']
+            ])
+              {'name': 'college-buddy-$name.apk', 'browser_download_url': name},
+          ],
+        },
+            installedVersion: '1.0.30',
+            installedCode: code,
+            baseCode: 41,
+            deviceAbi: 'arm64-v8a');
+    for (final pair in {
+      41: 'arm64-v8a',
+      1041: 'armeabi-v7a',
+      2041: 'arm64-v8a',
+      4041: 'x86_64'
+    }.entries) {
+      expect(check(pair.key, 42)?.apkUrl, pair.value);
+      expect(check(pair.key, 41), isNull);
+      expect(check(pair.key, 40), isNull);
+    }
+    expect(check(2041, 42, universalOnly: true), isNull);
+    expect(check(41, 42, universalOnly: true)?.apkUrl, 'latest');
+  });
   AppReleaseModel release(String body) => AppReleaseModel.fromGitHub({
         'tag_name': 'v1.0.4+15',
         'body': body,
@@ -115,4 +145,30 @@ void main() {
     expect(find.byType(UpdateDialog), findsOneWidget);
     expect(find.text('Faster startup.'), findsOneWidget);
   });
+  testWidgets('offline startup checks on reconnect and prompts only once',
+      (tester) async {
+    final offline = ValueNotifier(true);
+    addTearDown(offline.dispose);
+    var calls = 0;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          pendingUpdateProvider.overrideWith((ref) async {
+            calls++;
+            return release('- New build.');
+          }),
+        ],
+        child: MaterialApp(
+            home: UpdateChecker(
+                disconnected: offline, child: const Scaffold()))));
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(calls, 0);
+    offline.value = false;
+    await tester.pumpAndSettle();
+    expect(find.byType(UpdateDialog), findsOneWidget);
+    offline.value = true;
+    offline.value = false;
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+  });
+
 }

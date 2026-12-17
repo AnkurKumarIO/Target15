@@ -109,6 +109,7 @@ class CollegeBuddyApp extends ConsumerWidget {
           builder: (context, child) => RecoveryLayer(
               disconnected: disconnected,
               child: UpdateChecker(
+                disconnected: disconnected,
                 navigatorKey: router.routerDelegate.navigatorKey,
                 child: handlesMobileAuthLinks
                     ? MobileAuthLinks(router: router, child: child!)

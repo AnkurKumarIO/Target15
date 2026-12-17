@@ -56,6 +56,19 @@ abstract final class AcademicCache {
     return (obj['items'] as List).cast<Map<String, dynamic>>();
   }
 
+  // A cold offline start has no profile. Only recover the last saved
+  // scope for this account, never use the snapshot to authorize requests.
+  static Future<List<Map<String, dynamic>>> recover(
+      String uid, String channel, String? knownScope) async {
+    if (!supported || uid.isEmpty || !channels.contains(channel)) return [];
+    await _tail;
+    final data = await storage.read(key: key(channel));
+    if (data == null) return [];
+    final scope = knownScope ?? jsonDecode(data)['scope'];
+    if (scope is! String || scope.isEmpty) return [];
+    return decode(data, uid, scope, DateTime.now());
+  }
+
   static Future<List<Map<String, dynamic>>> read(
       String uid, String channel, String scope) async {
     await _tail;

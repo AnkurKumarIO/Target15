@@ -48,7 +48,9 @@ class AppReleaseModel {
   /// }
   /// ```
   factory AppReleaseModel.fromGitHub(Map<String, dynamic> json,
-      {String? installedVersion, String? preferredAssetName}) {
+      {String? installedVersion,
+      String? preferredAssetName,
+      bool allowUniversalFallback = true}) {
     final tag = (json['tag_name'] as String? ?? '').replaceFirst('v', '');
     final body = (json['body'] as String?) ?? '';
 
@@ -74,25 +76,20 @@ class AppReleaseModel {
       return name.endsWith('.apk');
     }).toList();
     final preferred = preferredAssetName?.toLowerCase();
-    Map<String, dynamic>? selected;
-    if (preferred != null) {
-      for (final asset in apkAssets) {
-        if ((asset['name'] as String? ?? '').toLowerCase() == preferred) {
-          selected = asset;
-          break;
-        }
-      }
-    }
-    for (final asset in [
-      if (selected != null) selected,
-      ...apkAssets.where((asset) => !identical(asset, selected)),
-    ]) {
-      final name = (asset['name'] as String? ?? '').toLowerCase();
-      if (name.endsWith('.apk')) {
-        size = asset['size'] as int?;
-        apkUrl = (asset['browser_download_url'] as String?) ?? '';
-        break;
-      }
+    final candidates = preferred == null
+        ? apkAssets
+        : [
+            for (final name in [
+              preferred,
+              if (allowUniversalFallback) 'college-buddy-latest.apk'
+            ])
+              ...apkAssets.where(
+                  (asset) => (asset['name'] as String).toLowerCase() == name),
+          ];
+    for (final asset in candidates) {
+      size = asset['size'] as int?;
+      apkUrl = (asset['browser_download_url'] as String?) ?? '';
+      if (apkUrl.isNotEmpty) break;
     }
 
     // Check if release is marked mandatory in the release body

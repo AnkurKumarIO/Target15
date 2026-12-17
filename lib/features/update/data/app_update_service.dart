@@ -38,7 +38,10 @@ class AppUpdateService {
   Future<AppReleaseModel?> checkForUpdate() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      final currentCode = int.tryParse(info.buildNumber) ?? 1;
+      final currentCode = int.parse(info.buildNumber);
+      final baseCode =
+          await _installChannel.invokeMethod<int>('getBaseVersionCode') ??
+              currentCode;
 
       final response = await http.get(
         Uri.parse(_apiUrl),
@@ -48,22 +51,43 @@ class AppUpdateService {
       if (response.statusCode != 200) return null;
 
       final json = jsonDecode(response.body) as Map<String, dynamic>;
-      final abi = await _primaryAbi();
-      final release = AppReleaseModel.fromGitHub(
-        json,
-        installedVersion: info.version,
-        preferredAssetName: abi == 'universal'
-            ? 'college-buddy-latest.apk'
-            : 'college-buddy-$abi.apk',
-      );
-
-      if (release.apkUrl.isEmpty) return null;
-      if (release.versionCode <= currentCode) return null;
-
-      return release;
+      return availableRelease(json,
+          installedVersion: info.version,
+          installedCode: currentCode,
+          baseCode: baseCode,
+          deviceAbi: await _primaryAbi());
     } catch (_) {
       return null;
     }
+  }
+
+  // Flutter adds an ABI offset to the Android version code for split APKs.
+  // Compare GitHub tags against the original build and stay on the same split
+  // so Android never sees a lower version code, even on dual-ABI devices.
+  static AppReleaseModel? availableRelease(
+    Map<String, dynamic> json, {
+    required String installedVersion,
+    required int installedCode,
+    required int baseCode,
+    required String deviceAbi,
+  }) {
+    final offset = installedCode - baseCode;
+    final abi = switch (offset) {
+      0 => deviceAbi,
+      1000 => 'armeabi-v7a',
+      2000 => 'arm64-v8a',
+      4000 => 'x86_64',
+      _ => null,
+    };
+    if (abi == null || baseCode <= 0) return null;
+    final release = AppReleaseModel.fromGitHub(json,
+        installedVersion: installedVersion,
+        preferredAssetName: abi == 'universal'
+            ? 'college-buddy-latest.apk'
+            : 'college-buddy-$abi.apk',
+        allowUniversalFallback: offset == 0);
+    if (release.apkUrl.isEmpty || release.versionCode <= baseCode) return null;
+    return release;
   }
 
   Future<String> _primaryAbi() async {

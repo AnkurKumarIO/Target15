@@ -21,7 +21,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures { buildConfig = true }
+
     defaultConfig {
+        buildConfigField("int", "BASE_VERSION_CODE", flutter.versionCode.toString())
         applicationId = "in.ac.vnit.collegebuddy.college_buddy"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion

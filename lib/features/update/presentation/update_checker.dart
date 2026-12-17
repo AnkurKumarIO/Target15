@@ -10,9 +10,11 @@ class UpdateChecker extends ConsumerStatefulWidget {
     super.key,
     required this.child,
     this.navigatorKey,
+    this.disconnected,
   });
 
   final Widget child;
+  final ValueListenable<bool>? disconnected;
   final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
@@ -20,27 +22,57 @@ class UpdateChecker extends ConsumerStatefulWidget {
 }
 
 class _UpdateCheckerState extends ConsumerState<UpdateChecker> {
-  bool _checked = false;
+  bool _checking = false;
+  bool _ready = false;
+  bool _prompted = false;
+
+  void _connectionChanged() {
+    if (_ready && widget.disconnected?.value == false) _run();
+  }
+
+  @override
+  void didUpdateWidget(UpdateChecker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.disconnected != widget.disconnected) {
+      oldWidget.disconnected?.removeListener(_connectionChanged);
+      widget.disconnected?.addListener(_connectionChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.disconnected?.removeListener(_connectionChanged);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    widget.disconnected?.addListener(_connectionChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Supabase may restore a session and GoRouter may redirect through the
       // auth/onboarding screens during the first frame. Wait for that initial
       // navigation to settle before presenting a modal update prompt.
       await Future<void>.delayed(const Duration(milliseconds: 1200));
+      _ready = true;
       if (mounted) _run();
     });
   }
 
   Future<void> _run() async {
-    if (_checked || !mounted) return;
-    _checked = true;
+    if (_checking ||
+        _prompted ||
+        !mounted ||
+        widget.disconnected?.value == true) {
+      return;
+    }
 
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
 
-    final update = await ref.read(pendingUpdateProvider.future);
+    _checking = true;
+    final update = await ref
+        .refresh(pendingUpdateProvider.future)
+        .whenComplete(() => _checking = false);
     if (update == null || !mounted) return;
 
     final sheetContext = widget.navigatorKey?.currentContext ?? context;
@@ -48,6 +80,7 @@ class _UpdateCheckerState extends ConsumerState<UpdateChecker> {
       return;
     }
 
+    _prompted = true;
     await showModalBottomSheet<void>(
       context: sheetContext,
       useRootNavigator: true,
