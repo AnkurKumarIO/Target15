@@ -24,6 +24,7 @@ abstract final class AppErrorHandler {
       {String? duplicate, bool submission = false}) {
     if (error is UploadIssue) {
       return switch (error) {
+        UploadIssue.pdfTooLarge => 'Choose a PDF of 5 MB or less.',
         UploadIssue.tooLarge => tooLarge,
         UploadIssue.unsupportedVideo => 'Choose a supported video file.',
       };
@@ -84,4 +85,8 @@ abstract final class AppErrorHandler {
   }
 }
 
-enum UploadIssue implements Exception { tooLarge, unsupportedVideo }
+enum UploadIssue implements Exception {
+  tooLarge,
+  pdfTooLarge,
+  unsupportedVideo
+}

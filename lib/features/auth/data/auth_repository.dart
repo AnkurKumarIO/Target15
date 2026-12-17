@@ -1,3 +1,5 @@
+import '../../communities/data/academic_cache.dart';
+import 'package:flutter/painting.dart' show PaintingBinding;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -109,5 +111,9 @@ class AuthRepository {
     _ref.read(studentViewModeProvider.notifier).state = false;
     _ref.read(clubHeadViewModeProvider.notifier).state = false;
     await _supabase.auth.signOut();
+    await AcademicCache.clear();
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
   }
 }

@@ -7,6 +7,7 @@ plugins {
 // Staging and production supply their own Firebase Android registration.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 android {
@@ -54,6 +55,10 @@ android {
 }
 
 dependencies {
+    if (file("google-services.json").exists()) {
+        implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+        implementation("com.google.firebase:firebase-crashlytics")
+    }
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 

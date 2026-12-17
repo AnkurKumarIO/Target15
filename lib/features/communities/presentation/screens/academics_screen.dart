@@ -1,3 +1,5 @@
+import '../../../../core/supabase/supabase_client.dart';
+import '../../data/academic_cache.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import '../widgets/class_schedule.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,10 +86,69 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen>
         profile?.year ?? profile?.classModel?.year ?? cohort?.year;
     return Column(
       children: [
-        CampusTabs(controller: _tabs, tabs: [
-          TabLabelWithDot(label: 'Class', showDot: hasUnreadClass),
-          TabLabelWithDot(label: 'Department', showDot: hasUnreadDept),
-          TabLabelWithDot(label: 'TNP', showDot: hasUnreadTnp),
+        Row(children: [
+          Expanded(
+              child: CampusTabs(controller: _tabs, tabs: [
+            TabLabelWithDot(label: 'Class', showDot: hasUnreadClass),
+            TabLabelWithDot(label: 'Department', showDot: hasUnreadDept),
+            TabLabelWithDot(label: 'TNP', showDot: hasUnreadTnp),
+          ])),
+          if (AcademicCache.supported)
+            IconButton(
+                tooltip: 'Read recent notices offline',
+                icon: const Icon(Icons.offline_pin_outlined),
+                onPressed: () async {
+                  final uid = ref.read(currentUserProvider)?.id;
+                  final scope =
+                      _tabs.index == 0 ? effectiveClassId : effectiveDeptId;
+                  final channel = AcademicCache.channels[_tabs.index];
+                  if (uid == null || scope == null) return;
+                  try {
+                    final items = await AcademicCache.read(uid, channel, scope);
+                    if (!context.mounted ||
+                        ref.read(currentUserProvider)?.id != uid) {
+                      return;
+                    }
+                    await showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        builder: (_) => Consumer(builder: (context, ref, _) {
+                              if (ref.watch(currentUserProvider)?.id != uid) {
+                                return const SizedBox.shrink();
+                              }
+                              return FractionallySizedBox(
+                                  heightFactor: .78,
+                                  child: ListView(
+                                      padding: const EdgeInsets.all(16),
+                                      children: [
+                                        Text('Recent notices · Offline',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge),
+                                        const Text(
+                                            'Text only. Saved for up to 24 hours. Reconnect to check for changes.'),
+                                        if (items.isEmpty)
+                                          const ListTile(
+                                              title: Text(
+                                                  'No recent notices saved for this tab.')),
+                                        for (final item in items)
+                                          Card(
+                                              child: ListTile(
+                                                  title: Text((item['title']
+                                                          as String?) ??
+                                                      'Notice'),
+                                                  subtitle: SelectableText(
+                                                      item['body'] as String)))
+                                      ]));
+                            }));
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Saved notices are unavailable.')));
+                    }
+                  }
+                })
         ]),
         Expanded(
           child: TabBarView(

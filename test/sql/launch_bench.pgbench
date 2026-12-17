@@ -1,0 +1,7 @@
+\set student random(1,5000)
+\set year random(1,4)
+begin read only;
+select id,created_at,body from launch_bench.feed where audience in(0,:year) order by created_at desc,id desc limit 20;
+select id,created_at from launch_bench.inbox where user_id=md5(:student::text)::uuid order by created_at desc limit 40;
+select count(*) from launch_bench.inbox where user_id=md5(:student::text)::uuid and not is_read;
+commit;

@@ -1,3 +1,4 @@
+import 'core/errors/launch_diagnostics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,6 +78,7 @@ Future<_Startup> _initialize() async {
   // Capture callback feedback before the SDK or router cleans the web URL.
   final notice = kIsWeb ? GoogleSignIn.webNotice(Uri.base) : null;
   final disconnected = await initSupabase();
+  installLaunchDiagnostics();
   return (
     prefs: await SharedPreferences.getInstance(),
     webNotice: kIsWeb && Supabase.instance.client.auth.currentUser == null

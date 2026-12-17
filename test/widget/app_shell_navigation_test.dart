@@ -108,6 +108,7 @@ void main() {
               .overrideWith((ref) => const AsyncValue.data(roles)),
           rawUserRolesProvider
               .overrideWith((ref) => const AsyncValue.data(roles)),
+          upcomingCampusEventsProvider.overrideWith((ref) async => const []),
           campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
           pendingApprovalsProvider
               .overrideWith((ref) => Stream.value(const [])),
@@ -430,6 +431,7 @@ void main() {
               .overrideWith((ref) => const AsyncValue.data(roles)),
           rawUserRolesProvider
               .overrideWith((ref) => const AsyncValue.data(roles)),
+          upcomingCampusEventsProvider.overrideWith((ref) async => const []),
           campusFeedProvider.overrideWith((ref) => Stream.value(const [])),
           pendingApprovalsProvider
               .overrideWith((ref) => Stream.value(const [])),

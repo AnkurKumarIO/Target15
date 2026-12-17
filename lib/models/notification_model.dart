@@ -58,6 +58,7 @@ class NotificationModel {
     this.postId,
     this.targetRoute,
     this.isRead = false,
+    this.badgeOnly = false,
   });
 
   final String id;
@@ -69,6 +70,7 @@ class NotificationModel {
   final String? postId;
   final String? targetRoute;
   final bool isRead;
+  final bool badgeOnly;
 
   String get effectiveRoute {
     final route = targetRoute;
@@ -84,6 +86,8 @@ class NotificationModel {
               '/sports-feed',
               '/tnp',
               '/council/dashboard',
+              '/mentor/dashboard',
+              '/mentorship',
             }.contains(route) ||
             RegExp(r'^/(post|clubs)/[a-zA-Z0-9_-]+$').hasMatch(route))) {
       return route;
@@ -108,8 +112,9 @@ class NotificationModel {
       NotificationModel(
         id: json['id'] as String,
         userId: json['user_id'] as String,
-        title: json['title'] as String,
-        body: json['body'] as String,
+        title: json['title'] as String? ?? '',
+        body: json['body'] as String? ?? '',
+        badgeOnly: !json.containsKey('body'),
         type: AppNotificationType.fromString(
             json['type'] as String? ?? 'general'),
         createdAt: DateTime.parse(json['created_at'] as String),
@@ -132,6 +137,7 @@ class NotificationModel {
         postId: postId,
         targetRoute: targetRoute ?? this.targetRoute,
         isRead: isRead ?? this.isRead,
+        badgeOnly: badgeOnly,
       );
 }
 

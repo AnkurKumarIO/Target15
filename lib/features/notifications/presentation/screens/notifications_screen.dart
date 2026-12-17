@@ -155,8 +155,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     final allNotifications =
         notificationsAsync.valueOrNull ?? const <NotificationModel>[];
+    final window = ref.watch(inboxWindowProvider);
+    final more = allNotifications.where((n) => !n.badgeOnly).length >= window;
     final visibleNotifications = allNotifications
-        .where((n) => !pendingDeletedIds.contains(n.id))
+        .where((n) => !n.badgeOnly && !pendingDeletedIds.contains(n.id))
         .toList();
     final visibleIds = visibleNotifications.map((n) => n.id).toSet();
     final activeSelected = _selectedIds.intersection(visibleIds);
@@ -235,7 +237,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         if (user == null || visibleNotifications.isEmpty) {
                           return;
                         }
-                        final unreadIds = visibleNotifications
+                        final unreadIds = allNotifications
                             .where((n) => !n.isRead)
                             .map((n) => n.id)
                             .toSet();
@@ -326,9 +328,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 },
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-                  itemCount: visibleNotifications.length,
+                  itemCount: visibleNotifications.length + (more ? 1 : 0),
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
+                    if (index == visibleNotifications.length) {
+                      return TextButton(
+                          onPressed: () => ref
+                              .read(inboxWindowProvider.notifier)
+                              .state += inboxPageSize,
+                          child: const Text('Load earlier notifications'));
+                    }
                     final item = visibleNotifications[index];
                     final isSelected = activeSelected.contains(item.id);
                     final iconColor = _getIconColor(item.type, brightness);

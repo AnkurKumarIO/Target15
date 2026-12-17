@@ -1,5 +1,13 @@
 # College Buddy
 
+## 1.0.31
+- Campus announcements now load in smaller batches as you scroll.
+- Read recent class, department and placement notices offline for up to 24 hours.
+- Choose which categories send phone alerts while keeping all messages in your inbox.
+- Added private attachment access and a 5 MB PDF upload limit.
+- Android now asks for installation permission only when updating the app.
+- Added a System Health tab for administrators.
+
 ## 1.0.30
 - Added Student Mentor role appointed by Student Council.
 - Mentors get a dedicated dashboard with Overview, Members (manual mentee selection), and Posts tabs.

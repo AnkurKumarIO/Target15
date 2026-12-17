@@ -49,25 +49,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Only missing permissions return after skipping', (tester) async {
+  testWidgets('Startup only requests notifications, never installer access',
+      (tester) async {
     await open(tester);
-    expect(find.text('Allow'), findsNWidgets(2));
-    await tester.tap(find.text('Allow').first);
-    await tester.pumpAndSettle();
-    expect(allowed, 1);
-    expect(find.text('Phone notifications'), findsNothing);
+    expect(find.text('Allow'), findsOneWidget);
+    expect(find.text('Install app updates'), findsNothing);
     await tester.tap(find.text('Skip for now'));
     await tester.pumpAndSettle();
     await open(tester);
-    expect(find.text('Allow'), findsOneWidget);
-    expect(find.text('Install app updates'), findsOneWidget);
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
-    expect(requests, [notifications, updates]);
-    expect(find.text('Quick Setup'), findsNothing);
+    expect(requests, [notifications]);
+    expect(allowed, 1);
     await open(tester);
     expect(find.text('Quick Setup'), findsNothing);
-    expect(allowed, 1);
   });
 
   testWidgets('Blocked notifications go to Settings and refresh on resume',

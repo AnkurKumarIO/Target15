@@ -1,3 +1,4 @@
+import 'admin_health_tab.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/moderation_tab.dart';
@@ -46,6 +47,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     'Team',
     'Reviews',
     'Problem Reports',
+    'System Health',
   ];
 
   static const _tabIcons = [
@@ -63,6 +65,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     Icons.badge_outlined,
     Icons.star_outline_rounded,
     Icons.report_problem_outlined,
+    Icons.monitor_heart_outlined,
   ];
 
   @override
@@ -213,6 +216,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             AdminTeamTab(),
             AdminReviewsTab(),
             AdminProblemReportsTab(),
+            AdminHealthTab(),
           ],
         ),
       ),

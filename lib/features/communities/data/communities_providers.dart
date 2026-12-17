@@ -1,3 +1,6 @@
+import 'dart:async';
+import '../../../core/supabase/supabase_client.dart';
+import 'academic_cache.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
@@ -19,41 +22,40 @@ final devClubOverridesProvider =
     StateProvider<Map<String, ClubModel>>((ref) => const {});
 
 /// In-memory club roster for dev mode (Manage Club screen).
-final devClubMembersProvider =
-    StateProvider<List<ClubMemberModel>>((ref) => [
-          const ClubMemberModel(
-            id: 'dev-cm-1',
-            clubId: 'club-acm',
-            userId: 'dev-user-001',
-            role: 'head',
-            canPost: true,
-            canManageMembers: true,
-            fullName: 'VNIT Test Student',
-            rollNo: 'BT22CSE099',
-            email: 'testuser@students.vnit.ac.in',
-          ),
-          const ClubMemberModel(
-            id: 'dev-cm-2',
-            clubId: 'club-acm',
-            userId: 'dev-user-002',
-            role: 'core_member',
-            canPost: true,
-            canManageMembers: true,
-            fullName: 'Student 01',
-            rollNo: 'BT22CSE010',
-            email: 'student01@example.com',
-          ),
-          const ClubMemberModel(
-            id: 'dev-cm-3',
-            clubId: 'club-acm',
-            userId: 'dev-user-003',
-            role: 'member',
-            canPost: false,
-            fullName: 'Student 02',
-            rollNo: 'BT23CSE022',
-            email: 'student02@example.com',
-          ),
-        ]);
+final devClubMembersProvider = StateProvider<List<ClubMemberModel>>((ref) => [
+      const ClubMemberModel(
+        id: 'dev-cm-1',
+        clubId: 'club-acm',
+        userId: 'dev-user-001',
+        role: 'head',
+        canPost: true,
+        canManageMembers: true,
+        fullName: 'VNIT Test Student',
+        rollNo: 'BT22CSE099',
+        email: 'testuser@students.vnit.ac.in',
+      ),
+      const ClubMemberModel(
+        id: 'dev-cm-2',
+        clubId: 'club-acm',
+        userId: 'dev-user-002',
+        role: 'core_member',
+        canPost: true,
+        canManageMembers: true,
+        fullName: 'Student 01',
+        rollNo: 'BT22CSE010',
+        email: 'student01@example.com',
+      ),
+      const ClubMemberModel(
+        id: 'dev-cm-3',
+        clubId: 'club-acm',
+        userId: 'dev-user-003',
+        role: 'member',
+        canPost: false,
+        fullName: 'Student 02',
+        rollNo: 'BT23CSE022',
+        email: 'student02@example.com',
+      ),
+    ]);
 
 const _devClubs = [
   ClubModel(
@@ -95,8 +97,7 @@ const _devClubs = [
   ),
 ];
 
-DateTime _ago(int hours) =>
-    DateTime.now().subtract(Duration(hours: hours));
+DateTime _ago(int hours) => DateTime.now().subtract(Duration(hours: hours));
 
 final _devPosts = [
   GroupPostModel(
@@ -132,7 +133,8 @@ final _devPosts = [
     body:
         'DSA Assignment 3 is due this Friday at 5 PM. Submit through the course portal. No late submissions accepted.',
     links: const [
-      PostLink(url: 'https://classroom.google.com', label: 'Course Submission Link'),
+      PostLink(
+          url: 'https://classroom.google.com', label: 'Course Submission Link'),
     ],
     isApproved: true,
     createdAt: _ago(18),
@@ -264,25 +266,43 @@ List<GroupPostModel> _devFilteredPosts(
 ) {
   final added = ref.watch(devGroupPostsProvider);
   final deleted = ref.watch(deletedDevGroupIdsProvider);
-  return [...added, ..._devPosts].where((post) => !deleted.contains(post.id) && predicate(post)).toList();
+  return [...added, ..._devPosts]
+      .where((post) => !deleted.contains(post.id) && predicate(post))
+      .toList();
 }
 
-final classPostsProvider = StreamProvider.family<List<GroupPostModel>, String?>((ref, classId) {
+Stream<List<GroupPostModel>> _recent(Ref ref, String channel, String scope,
+    Stream<List<GroupPostModel>> source) {
+  final uid = ref.watch(currentUserProvider)?.id;
+  if (uid == null) return Stream.value([]);
+  return source.map((rows) {
+    if (ref.read(currentUserProvider)?.id == uid) {
+      unawaited(AcademicCache.save(uid, channel, scope, rows));
+    }
+    return rows;
+  });
+}
+
+final classPostsProvider =
+    StreamProvider.family<List<GroupPostModel>, String?>((ref, classId) {
   if (ref.watch(devModeProvider)) {
     return Stream.value(
         _devFilteredPosts(ref, (p) => p.groupType == GroupType.classGroup));
   }
   if (classId == null) return Stream.value([]);
-  return ref.watch(communitiesRepositoryProvider).watchClassPosts(classId);
+  return _recent(ref, 'class', classId,
+      ref.watch(communitiesRepositoryProvider).watchClassPosts(classId));
 });
 
-final departmentPostsProvider = StreamProvider.family<List<GroupPostModel>, String?>((ref, deptId) {
+final departmentPostsProvider =
+    StreamProvider.family<List<GroupPostModel>, String?>((ref, deptId) {
   if (ref.watch(devModeProvider)) {
     return Stream.value(
         _devFilteredPosts(ref, (p) => p.groupType == GroupType.department));
   }
   if (deptId == null) return Stream.value([]);
-  return ref.watch(communitiesRepositoryProvider).watchDepartmentPosts(deptId);
+  return _recent(ref, 'department', deptId,
+      ref.watch(communitiesRepositoryProvider).watchDepartmentPosts(deptId));
 });
 
 final tnpPostsProvider =
@@ -296,7 +316,8 @@ final tnpPostsProvider =
       ),
     );
   }
-  return ref.watch(communitiesRepositoryProvider).watchTnpPosts(departmentId);
+  return _recent(ref, 'tnp', departmentId,
+      ref.watch(communitiesRepositoryProvider).watchTnpPosts(departmentId));
 });
 
 final sportsPostsProvider =
@@ -311,7 +332,9 @@ final sportsPostsProvider =
       ),
     );
   }
-  return ref.watch(communitiesRepositoryProvider).watchSportsPosts(departmentId);
+  return ref
+      .watch(communitiesRepositoryProvider)
+      .watchSportsPosts(departmentId);
 });
 
 final intramuralPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
@@ -322,7 +345,8 @@ final intramuralPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
   return ref.watch(communitiesRepositoryProvider).watchIntramuralPosts();
 });
 
-final clubPostsProvider = StreamProvider.family<List<GroupPostModel>, String>((ref, clubId) {
+final clubPostsProvider =
+    StreamProvider.family<List<GroupPostModel>, String>((ref, clubId) {
   if (ref.watch(devModeProvider)) {
     return Stream.value(_devFilteredPosts(
       ref,
@@ -382,7 +406,8 @@ final canPostTnpProvider = Provider.family<bool, String?>((ref, departmentId) {
 });
 
 /// Can the current user post to this department's sports channel?
-final canPostSportsProvider = Provider.family<bool, String?>((ref, departmentId) {
+final canPostSportsProvider =
+    Provider.family<bool, String?>((ref, departmentId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null || departmentId == null) return false;
@@ -426,7 +451,8 @@ final isClubHeadProvider = Provider.family<bool, String>((ref, clubId) {
   return rolesState?.isClubHeadOf(clubId) ?? false;
 });
 
-final isClubCoreMemberManagerProvider = Provider.family<bool, String>((ref, clubId) {
+final isClubCoreMemberManagerProvider =
+    Provider.family<bool, String>((ref, clubId) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   return rolesState?.coreManagedClubIds.contains(clubId) ?? false;
@@ -436,7 +462,9 @@ final isClubCoreMemberManagerProvider = Provider.family<bool, String>((ref, club
 final clubMembersProvider =
     FutureProvider.family<List<ClubMemberModel>, String>((ref, clubId) async {
   if (ref.watch(devModeProvider)) {
-    return ref.watch(devClubMembersProvider).where((m) => m.clubId == clubId)
+    return ref
+        .watch(devClubMembersProvider)
+        .where((m) => m.clubId == clubId)
         .toList();
   }
   final members =

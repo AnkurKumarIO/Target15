@@ -201,7 +201,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         } else if (item.pickedFile != null) {
           final url = await uploadService.uploadImage(
             item.pickedFile!,
-            bucket: 'communities',
+            bucket: 'attachments',
             folder: folder,
           );
           imageUrls.add(url);

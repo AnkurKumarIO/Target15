@@ -1,3 +1,4 @@
+import '../../../auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import '../../domain/campus_post_model.dart';
@@ -10,7 +11,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
-import 'package:college_buddy/features/main_page/presentation/widgets/campus_post_card.dart';
+import 'package:college_buddy/features/main_page/presentation/widgets/feed_pages.dart';
 import 'package:college_buddy/features/main_page/presentation/widgets/feed_filter_bar.dart';
 
 class MainPagePlaceholder extends ConsumerWidget {
@@ -35,7 +36,11 @@ class MainPagePlaceholder extends ConsumerWidget {
       if (year != null) 'Year $year',
       if (profile?.classModel != null) 'Section ${profile!.classModel!.section}'
     ];
-    final events = (feedAsync.valueOrNull ?? const <CampusPostModel>[])
+    final events = ((ref.watch(devModeProvider)
+                ? null
+                : ref.watch(upcomingCampusEventsProvider).valueOrNull) ??
+            feedAsync.valueOrNull ??
+            const <CampusPostModel>[])
         .where(
             (p) => p.kind == PostKind.event && p.startsAt?.isAfter(now) == true)
         .toList()
@@ -53,113 +58,126 @@ class MainPagePlaceholder extends ConsumerWidget {
           color: colorScheme.primary,
           backgroundColor: surface,
           onRefresh: () async {
+            ref.invalidate(upcomingCampusEventsProvider);
             ref.invalidate(campusFeedProvider);
+            await ref
+                .read(campusFeedProvider.future)
+                .then<void>((_) {}, onError: (_, __) {});
           },
-          child: SingleChildScrollView(
+          child: CustomScrollView(
+            key: const PageStorageKey('home-feed'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    child: CampusBanner(
-                        facade: true,
-                        child: FractionallySizedBox(
-                            widthFactor: 1,
-                            child: Align(
-                                alignment: Alignment.centerLeft,
+            slivers: [
+              SliverToBoxAdapter(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Semantics(
+                            header: true,
+                            child: CampusBanner(
+                                facade: true,
                                 child: FractionallySizedBox(
-                                    widthFactor: .56,
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                              date
-                                                  .replaceFirst(
-                                                      ', ${now.year}', '')
-                                                  .toUpperCase(),
-                                              style: TextStyle(
-                                                  color: AppColors.bannerGold(
-                                                      Theme.of(context)
-                                                          .brightness),
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: .65)),
-                                          const SizedBox(height: 12),
-                                          FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Text('$greeting,',
-                                                  style: AppTextStyles
-                                                      .titleLarge
-                                                      .copyWith(
-                                                          fontSize: 23,
-                                                          fontWeight: FontWeight
-                                                              .w800))),
-                                          Text(
-                                              name?.isNotEmpty == true
-                                                  ? name!
-                                                  : 'Student',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTextStyles.displayMedium
-                                                  .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w800)),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                              details.isEmpty
-                                                  ? profile?.rollNo ??
-                                                      'Campus Member'
-                                                  : details.join('  ·  '),
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  color:
-                                                      AppColors.bannerSecondary(
-                                                          brightness)))
-                                        ])))))),
-                if (events.isNotEmpty) _UpcomingEvents(events),
-                // ─── Section Header ───
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: SectionTitle('Campus Announcements'),
-                ),
+                                    widthFactor: 1,
+                                    child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: FractionallySizedBox(
+                                            widthFactor: .56,
+                                            child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                      date
+                                                          .replaceFirst(
+                                                              ', ${now.year}',
+                                                              '')
+                                                          .toUpperCase(),
+                                                      style: TextStyle(
+                                                          color: AppColors
+                                                              .bannerGold(Theme
+                                                                      .of(
+                                                                          context)
+                                                                  .brightness),
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          letterSpacing: .65)),
+                                                  const SizedBox(height: 12),
+                                                  FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text('$greeting,',
+                                                          style: AppTextStyles
+                                                              .titleLarge
+                                                              .copyWith(
+                                                                  fontSize: 23,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w800))),
+                                                  Text(
+                                                      name?.isNotEmpty == true
+                                                          ? name!
+                                                          : 'Student',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: AppTextStyles
+                                                          .displayMedium
+                                                          .copyWith(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800)),
+                                                  const SizedBox(height: 6),
+                                                  Text(
+                                                      details.isEmpty
+                                                          ? profile?.rollNo ??
+                                                              'Campus Member'
+                                                          : details
+                                                              .join('  ·  '),
+                                                      style: TextStyle(
+                                                          fontSize: 12,
+                                                          color: AppColors
+                                                              .bannerSecondary(
+                                                                  brightness)))
+                                                ]))))))),
+                    if (events.isNotEmpty) _UpcomingEvents(events),
+                    // ─── Section Header ───
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Semantics(
+                          header: true,
+                          child: const SectionTitle('Campus Announcements')),
+                    ),
 
-                const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                // ─── Filter Bar (Kind, Club, Date) ───
-                const FeedFilterBar(),
-                const SizedBox(height: 12),
-
-                // ─── Feed List ───
-                feedAsync.when(
-                  loading: () => const LoadingView(),
-                  error: (e, _) => ErrorView(
-                      message: AppErrorHandler.message(
-                          e, 'We couldn’t load campus announcements.'),
-                      onRetry: () => ref.invalidate(campusFeedProvider)),
-                  data: (posts) {
-                    if (posts.isEmpty) {
-                      return const EmptyView(
-                        icon: Icons.event_note_outlined,
-                        title: 'No Announcements Found',
-                        subtitle:
-                            'No approved posts match your selected filters.',
-                      );
-                    }
-
-                    return ListView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      shrinkWrap: true,
-                      itemCount: posts.length,
-                      itemBuilder: (context, i) =>
-                          CampusPostCard(post: posts[i]),
-                    );
-                  },
-                ),
-              ],
-            ),
+                    // ─── Filter Bar (Kind, Club, Date) ───
+                    const FeedFilterBar(),
+                    const SizedBox(height: 12),
+                  ])),
+              feedAsync.when(
+                loading: () => const SliverToBoxAdapter(child: LoadingView()),
+                error: (e, _) => SliverToBoxAdapter(
+                    child: ErrorView(
+                        message: AppErrorHandler.message(
+                            e, 'We couldn’t load campus announcements.'),
+                        onRetry: () => ref.invalidate(campusFeedProvider))),
+                data: (posts) {
+                  if (posts.isEmpty) {
+                    return const SliverToBoxAdapter(
+                        child: EmptyView(
+                      icon: Icons.event_note_outlined,
+                      title: 'No Announcements Found',
+                      subtitle:
+                          'No approved posts match your selected filters.',
+                    ));
+                  }
+                  return FeedPages(posts);
+                },
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
+            ],
           ),
         ),
       ),

@@ -8,16 +8,15 @@ import '../data/notifications_repository.dart';
 
 /// Tracks notification IDs that were marked read locally so badges and dots
 /// disappear immediately before the realtime stream catches up.
-final optimisticReadNotificationIdsProvider =
-    StateProvider<Set<String>>((ref) {
+final optimisticReadNotificationIdsProvider = StateProvider<Set<String>>((ref) {
   ref.watch(currentUserProvider);
   return const <String>{};
 });
 
 /// Tracks notification IDs staged for deletion (pending Undo or DB removal)
 /// so they disappear immediately from the inbox, bell badge, and nav dots.
-final pendingDeletedNotificationIdsProvider = StateNotifierProvider<
-    NotificationDeletionNotifier, Set<String>>((ref) {
+final pendingDeletedNotificationIdsProvider =
+    StateNotifierProvider<NotificationDeletionNotifier, Set<String>>((ref) {
   ref.watch(currentUserProvider);
   return NotificationDeletionNotifier(ref);
 });
@@ -72,6 +71,12 @@ class NotificationDeletionNotifier extends StateNotifier<Set<String>> {
 /// outside [AppShell].
 final activeShellBranchProvider = StateProvider<int?>((ref) => null);
 
+const inboxPageSize = 40;
+final inboxWindowProvider = StateProvider<int>((ref) {
+  ref.watch(currentUserProvider);
+  return inboxPageSize;
+});
+
 /// Streams notifications in real-time for the current user.
 final notificationsControllerProvider =
     StreamProvider<List<NotificationModel>>((ref) {
@@ -80,13 +85,57 @@ final notificationsControllerProvider =
 
   if (user == null) return Stream.value([]);
 
+  final limit = ref.watch(inboxWindowProvider);
   return supabase
       .from('notifications')
       .stream(primaryKey: ['id'])
       .eq('user_id', user.id)
       .order('created_at', ascending: false)
-      .map((rows) =>
-          rows.map((r) => NotificationModel.fromDatabaseJson(r)).toList());
+      .limit(inboxPageSize)
+      .asyncMap((rows) async {
+        // Keep unread items outside the recent window for route badges.
+        final byId = {
+          for (final row in rows)
+            row['id']: NotificationModel.fromDatabaseJson(row)
+        };
+        if (rows.length >= inboxPageSize) {
+          for (int offset = inboxPageSize;
+              offset < limit;
+              offset += inboxPageSize) {
+            final older = await supabase
+                .from('notifications')
+                .select()
+                .eq('user_id', user.id)
+                .order('created_at', ascending: false)
+                .order('id')
+                .range(offset, offset + inboxPageSize - 1);
+            for (final row in older) {
+              byId.putIfAbsent(
+                  row['id'], () => NotificationModel.fromDatabaseJson(row));
+            }
+            if (older.length < inboxPageSize) break;
+          }
+        }
+        if (byId.length >= limit) {
+          for (int offset = 0;; offset += 200) {
+            final unread = await supabase
+                .from('notifications')
+                .select('id,user_id,type,post_id,target_route,created_at')
+                .eq('user_id', user.id)
+                .eq('is_read', false)
+                .order('created_at', ascending: false)
+                .order('id')
+                .range(offset, offset + 199);
+            for (final row in unread) {
+              byId.putIfAbsent(
+                  row['id'], () => NotificationModel.fromDatabaseJson(row));
+            }
+            if (unread.length < 200) break;
+          }
+        }
+        return byId.values.toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      });
 });
 
 /// All currently unread notifications (excluding optimistically cleared or

@@ -30,6 +30,16 @@ class MediaUploadService {
 
   static const int maxAttachmentBytes = 15 * 1024 * 1024; // 15 MB
 
+  static const maxPdfBytes = 5 * 1024 * 1024;
+  static void validateSize(String name, String mime, int bytes) {
+    if ((name.trim().toLowerCase().endsWith('.pdf') ||
+            mime.split(';').first.trim().toLowerCase() == 'application/pdf') &&
+        bytes > maxPdfBytes) {
+      throw UploadIssue.pdfTooLarge;
+    }
+    if (bytes > maxAttachmentBytes) throw UploadIssue.tooLarge;
+  }
+
   final ImagePicker _imagePicker = ImagePicker();
 
   /// Opens gallery/photo picker for one or multiple images.
@@ -97,9 +107,7 @@ class MediaUploadService {
   Future<List<PickedBinaryFile>> pickFiles({bool allowMultiple = true}) async {
     final files = await pickAttachmentFiles(allowMultiple: allowMultiple);
     for (final file in files) {
-      if (file.sizeBytes > maxAttachmentBytes) {
-        throw UploadIssue.tooLarge;
-      }
+      validateSize(file.name, file.mimeType, file.sizeBytes);
     }
     return files;
   }
@@ -115,11 +123,15 @@ class MediaUploadService {
   }) async {
     final resolvedMime = mimeType ?? inferMimeTypeFromName(filename);
 
-    if (_isDevMode || _supabase.auth.currentUser == null) {
+    if (bucket == 'attachments') {
+      validateSize(filename, resolvedMime, bytes.length);
+    }
+    if (_isDevMode) {
       return 'data:$resolvedMime;base64,${base64Encode(bytes)}';
     }
 
-    final userId = _supabase.auth.currentUser!.id;
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) throw StateError('Sign in to upload files.');
     final safeName = filename.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final path =
         '$folder/$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
@@ -129,7 +141,7 @@ class MediaUploadService {
           bytes,
           fileOptions: FileOptions(
             contentType: resolvedMime,
-            upsert: true,
+            upsert: false,
           ),
         );
 

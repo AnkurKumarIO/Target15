@@ -1,7 +1,7 @@
 name: college_buddy
 description: "A VNIT Nagpur campus app replacing WhatsApp announcements."
 publish_to: "none"
-version: 1.0.30+41
+version: 1.0.31+42
 
 environment:
   sdk: ^3.6.0
@@ -32,6 +32,7 @@ dependencies:
   firebase_messaging: ^17.1.0
 
   material_ui: any
+  flutter_secure_storage: ^10.3.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

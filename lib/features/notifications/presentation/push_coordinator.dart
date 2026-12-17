@@ -1,3 +1,4 @@
+import 'phone_categories.dart';
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -196,11 +197,11 @@ class ReviewPushTile extends ConsumerWidget {
       SwitchListTile(
         title: const Text('Phone alerts'),
         subtitle: const Text(
-            'Show every new inbox title and message on this phone, including the lock screen if allowed.'),
+            'Show selected inbox alerts on this phone, including the lock screen if allowed.'),
         value: push.inboxEnabled,
-        onChanged:
-            push.busy ? null : (value) => push.sync(optIn: value),
+        onChanged: push.busy ? null : (value) => push.sync(optIn: value),
       ),
+      if (push.inboxEnabled) const PhoneCategories(),
       if (push.enabled && !push.inboxEnabled)
         ListTile(
           title: const Text('Submission alerts only'),

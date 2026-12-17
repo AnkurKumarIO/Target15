@@ -1,3 +1,4 @@
+import '../../../core/services/retry_read.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -249,11 +250,11 @@ final canCreateCampusPostProvider = Provider<bool>((ref) {
   final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null) return false;
   final hasElevatedRole = rolesState.roles.any(
-          (r) => r.role != AppRole.student && r.role != AppRole.classRep,
-        ) ||
-        rolesState.deptCouncilRoles.any(
-          (r) => r.isLead || r.isTnpRep || r.isSportsSec,
-        );
+        (r) => r.role != AppRole.student && r.role != AppRole.classRep,
+      ) ||
+      rolesState.deptCouncilRoles.any(
+        (r) => r.isLead || r.isTnpRep || r.isSportsSec,
+      );
   if (hasElevatedRole) return true;
   return ref.watch(hasClubPostingRoleProvider).asData?.value ?? false;
 });
@@ -270,6 +271,37 @@ List<CampusPostModel> _mergedDevPosts(Ref ref) {
   ].where((p) => !deleted.contains(p.id)).toList();
 }
 
+final _feedChanges = StreamProvider.autoDispose<int>(
+    (ref) => ref.watch(campusFeedRepositoryProvider).changes());
+
+Future<List<CampusPostModel>> Function(CampusPostModel?) pageLoader(Ref ref,
+    {bool dashboard = false, bool upcoming = false}) {
+  final repo = ref.watch(campusFeedRepositoryProvider);
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  final uid = ref.watch(currentUserProvider)?.id;
+  final filter = dashboard || upcoming
+      ? const FeedFilter()
+      : ref.watch(campusFeedFilterProvider);
+  ref.watch(_feedChanges);
+  return (after) => retryRead(() => repo
+      .getApprovedPosts(
+          after: after,
+          currentUserId: uid,
+          clubId: filter.clubId,
+          kind: upcoming ? PostKind.event : filter.kind,
+          date: filter.date,
+          studentYear: profile?.year ?? profile?.classModel?.year,
+          dashboard: dashboard,
+          upcoming: upcoming)
+      .timeout(const Duration(seconds: 12)));
+}
+
+final upcomingCampusEventsProvider =
+    FutureProvider.autoDispose<List<CampusPostModel>>((ref) async {
+  if (ref.watch(devModeProvider)) return [];
+  return pageLoader(ref, upcoming: true)(null);
+});
+
 // Dashboard moderation must not inherit a student's Home filters.
 Stream<List<CampusPostModel>> _approvedPosts(Ref ref) {
   if (ref.watch(devModeProvider)) {
@@ -277,7 +309,7 @@ Stream<List<CampusPostModel>> _approvedPosts(Ref ref) {
         .where((p) => p.status == PostStatus.approved)
         .toList());
   }
-  return ref.watch(campusFeedRepositoryProvider).watchApprovedPosts();
+  return pageLoader(ref, dashboard: true)(null).asStream();
 }
 
 final dashboardFeedProvider =
@@ -300,6 +332,10 @@ bool isCampusPostVisibleInStudentFeed(CampusPostModel post, int? viewerYear) {
 }
 
 final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
+  if (!ref.watch(devModeProvider)) {
+    if (ref.watch(currentUserProvider) == null) return Stream.value([]);
+    return pageLoader(ref)(null).asStream();
+  }
   final filter = ref.watch(campusFeedFilterProvider);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final viewerYear = profile?.year ?? profile?.classModel?.year;
@@ -334,15 +370,14 @@ final drCouncilMessagesProvider = StreamProvider<List<CampusPostModel>>((ref) {
   final userId = ref.watch(currentUserProvider)?.id ??
       (ref.watch(devModeProvider) ? devUser.id : null);
 
-  return _approvedPosts(ref)
-      .map((posts) => posts.where((post) {
-            if (post.audience == CampusPostAudience.departmentCouncil) {
-              return true;
-            }
-            return post.audience == CampusPostAudience.specificDr &&
-                userId != null &&
-                post.audienceTargetIds.contains(userId);
-          }).toList());
+  return _approvedPosts(ref).map((posts) => posts.where((post) {
+        if (post.audience == CampusPostAudience.departmentCouncil) {
+          return true;
+        }
+        return post.audience == CampusPostAudience.specificDr &&
+            userId != null &&
+            post.audienceTargetIds.contains(userId);
+      }).toList());
 });
 
 final myPostsProvider = FutureProvider<List<CampusPostModel>>((ref) async {

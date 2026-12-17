@@ -8,7 +8,7 @@ import '../../../../core/widgets/loading_view.dart';
 import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import '../../../roles/presentation/role_provider.dart';
 import '../../data/campus_feed_providers.dart';
-import '../widgets/campus_post_card.dart';
+import '../widgets/feed_pages.dart';
 import 'create_post_sheet.dart';
 
 class MainFeedTab extends ConsumerWidget {
@@ -36,7 +36,7 @@ class MainFeedTab extends ConsumerWidget {
                 // created from this dashboard are Council communications and
                 // must retain that public designation.
                 defaultAuthorRole:
-                    roles.isCouncilMember ? 'Council Member' : null,
+                    roles.isCouncilMember ? 'Council Member' : 'Admin',
               ),
               icon: const Icon(Icons.add, size: 20),
               label: const Text('Create post'),
@@ -64,23 +64,18 @@ class MainFeedTab extends ConsumerWidget {
             ref.invalidate(campusPostReadStatsProvider);
             return ref.refresh(dashboardFeedProvider.future);
           },
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
-            itemCount: posts.isEmpty ? 1 : posts.length,
-            itemBuilder: (_, index) => posts.isEmpty
-                ? const EmptyView(
-                    icon: Icons.dynamic_feed_outlined,
-                    title: 'No published posts',
-                    subtitle: 'Approved campus posts will appear here.')
-                : CampusPostCard(
-                    key: ValueKey(posts[index].id),
-                    post: posts[index],
-                    allowDelete: true,
-                    showMarkAsRead: false,
-                    showReadCount: true,
-                  ),
-          ),
+          child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                if (posts.isEmpty)
+                  const SliverFillRemaining(
+                      child: EmptyView(
+                          icon: Icons.dynamic_feed_outlined,
+                          title: 'No published posts',
+                          subtitle: 'Approved campus posts will appear here.'))
+                else
+                  FeedPages(posts, dashboard: true)
+              ]),
         ),
       )),
     ]);

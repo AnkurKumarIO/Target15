@@ -1,4 +1,5 @@
-import 'dart:typed_data';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -17,20 +18,68 @@ class CampusFeedRepository {
     await _supabase.from('posts').delete().eq('id', id).select('id').single();
   }
 
+  static const pageSize = 20;
+
+  Stream<int> changes() {
+    late final StreamController<int> stream;
+    RealtimeChannel? channel;
+    Timer? timer;
+    var version = 0;
+    stream = StreamController<int>(onListen: () {
+      channel = _supabase
+          .channel('feed-${DateTime.now().microsecondsSinceEpoch}')
+          .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'posts',
+              callback: (_) {
+                timer ??= Timer(const Duration(milliseconds: 600), () {
+                  timer = null;
+                  if (stream.hasListener) stream.add(++version);
+                });
+              })
+          .subscribe();
+    }, onCancel: () async {
+      timer?.cancel();
+      if (channel != null) await _supabase.removeChannel(channel!);
+    });
+    return stream.stream;
+  }
+
   /// Fetch approved posts with optional filtering by club, kind, and date.
   Future<List<CampusPostModel>> getApprovedPosts({
     String? clubId,
     PostKind? kind,
     DateTime? date,
     String? currentUserId,
+    CampusPostModel? after,
+    int? studentYear,
+    bool dashboard = false,
+    bool upcoming = false,
   }) async {
     var query = _supabase
         .from('posts')
         .select(
-          '*, clubs(name), profiles!posts_author_id_fkey(full_name), rsvps(user_id)',
+          '*, clubs(name), profiles!posts_author_id_fkey(full_name), totals:rsvps(count), mine:rsvps(user_id)',
         )
         .eq('status', 'approved');
 
+    if (currentUserId != null) query = query.eq('mine.user_id', currentUserId);
+    if (!dashboard) {
+      query = query.inFilter('audience', [
+        'everyone',
+        if (studentYear != null && studentYear >= 1 && studentYear <= 3)
+          'year_$studentYear'
+      ]);
+    }
+    if (upcoming) {
+      query = query.gt('starts_at', DateTime.now().toUtc().toIso8601String());
+    }
+    if (after != null) {
+      final stamp = after.createdAt.toUtc().toIso8601String();
+      query = query.or(
+          'created_at.lt.$stamp,and(created_at.eq.$stamp,id.lt.${after.id})');
+    }
     if (clubId != null && clubId.isNotEmpty) {
       query = query.eq('club_id', clubId);
     }
@@ -42,17 +91,21 @@ class CampusFeedRepository {
     if (date != null) {
       final startOfDay =
           DateTime(date.year, date.month, date.day).toUtc().toIso8601String();
-      final endOfDay = DateTime(date.year, date.month, date.day, 23, 59, 59)
+      final endOfDay = DateTime(date.year, date.month, date.day + 1)
           .toUtc()
           .toIso8601String();
-      query = query.gte('starts_at', startOfDay).lte('starts_at', endOfDay);
+      query = query.gte('starts_at', startOfDay).lt('starts_at', endOfDay);
     }
 
-    final resp = await query.order('created_at', ascending: false);
+    final resp = await query
+        .order(upcoming ? 'starts_at' : 'created_at', ascending: upcoming)
+        .order('id', ascending: false)
+        .limit(upcoming ? 100 : pageSize);
 
     return (resp as List<dynamic>).map((row) {
       final map = row as Map<String, dynamic>;
-      final rsvps = map['rsvps'] as List<dynamic>? ?? [];
+      map['rsvp_count'] = (map['totals'] as List?)?.firstOrNull?['count'] ?? 0;
+      final rsvps = map['mine'] as List<dynamic>? ?? [];
       final isRsvped = currentUserId != null &&
           rsvps.any(
               (r) => (r as Map<String, dynamic>)['user_id'] == currentUserId);
@@ -154,14 +207,6 @@ class CampusFeedRepository {
       .from('posts')
       .stream(primaryKey: ['id'])
       .eq('status', 'pending')
-      .order('created_at', ascending: false)
-      .map((rows) => rows.map((r) => CampusPostModel.fromJson(r)).toList());
-
-  /// Realtime stream of approved campus posts.
-  Stream<List<CampusPostModel>> watchApprovedPosts() => _supabase
-      .from('posts')
-      .stream(primaryKey: ['id'])
-      .eq('status', 'approved')
       .order('created_at', ascending: false)
       .map((rows) => rows.map((r) => CampusPostModel.fromJson(r)).toList());
 
@@ -269,17 +314,5 @@ class CampusFeedRepository {
       });
       return true;
     }
-  }
-
-  /// Upload an event poster or flyer to Supabase storage.
-  Future<String?> uploadPoster(Uint8List bytes, String filename) async {
-    final path =
-        'campus_posters/${DateTime.now().millisecondsSinceEpoch}_$filename';
-    await _supabase.storage.from('posters').uploadBinary(
-          path,
-          bytes,
-          fileOptions: const FileOptions(upsert: true),
-        );
-    return _supabase.storage.from('posters').getPublicUrl(path);
   }
 }

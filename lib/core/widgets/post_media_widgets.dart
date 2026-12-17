@@ -1,3 +1,7 @@
+import '../env/app_env.dart';
+import '../supabase/supabase_client.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../services/attachment_access.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'dart:typed_data';
 
@@ -44,7 +48,7 @@ Future<void> openExternalUrl(BuildContext context, String rawUrl) async {
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open $normalized')),
+        const SnackBar(content: Text('Could not open this link.')),
       );
     }
   } catch (e) {
@@ -57,6 +61,17 @@ Future<void> openExternalUrl(BuildContext context, String rawUrl) async {
     }
   }
 }
+
+final _privateImage =
+    FutureProvider.autoDispose.family<Uint8List, String>((ref, path) {
+  final uid = ref.watch(currentUserProvider)?.id;
+  if (uid == null) throw StateError('Sign in to view this image.');
+  return ref
+      .watch(supabaseClientProvider)
+      .storage
+      .from('attachments')
+      .download(path);
+});
 
 /// Renders either an HTTP(S) network image or an in-memory base64 `data:` URI
 /// (used in Dev Bypass mode).
@@ -103,6 +118,31 @@ class SmartPostImage extends StatelessWidget {
       );
     }
 
+    String? key;
+    try {
+      key = AttachmentAccess.objectPath(url, AppEnv.supabaseUrl);
+    } on FormatException {
+      return fallback;
+    }
+    final path = key;
+    if (path != null) {
+      return Consumer(
+          builder: (context, ref, _) => ref.watch(_privateImage(path)).when(
+                skipLoadingOnReload: false,
+                data: (bytes) => Image.memory(bytes,
+                    width: width,
+                    height: height,
+                    fit: fit,
+                    errorBuilder: (_, __, ___) => fallback),
+                error: (_, __) => fallback,
+                loading: () => SizedBox(
+                    width: width,
+                    height: height,
+                    child: const Center(
+                        child: CircularProgressIndicator(
+                            semanticsLabel: 'Loading image'))),
+              ));
+    }
     return Image.network(
       url,
       width: width,
@@ -514,7 +554,20 @@ class PostAttachmentsList extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: InkWell(
-            onTap: () => openExternalUrl(context, attachment.url),
+            onTap: () async {
+              try {
+                final url = await AttachmentAccess.resolve(attachment.url);
+                if (context.mounted) await openExternalUrl(context, url);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text(
+                            'This file is unavailable. Check your access or try again.')),
+                  );
+                }
+              }
+            },
             borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -622,7 +675,7 @@ class _MediaDownloadButtonState extends State<MediaDownloadButton> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final savedLocation = await MediaDownloadService.saveFile(
-        url: widget.url,
+        url: await AttachmentAccess.resolve(widget.url),
         fileName: widget.fileName,
         mimeType: widget.mimeType,
       );

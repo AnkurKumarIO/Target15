@@ -13,14 +13,6 @@ class PermissionPrompt {
         'Show inbox messages on this phone after sign-in, including on the lock screen if allowed.',
     permission: Permission.notification,
   );
-  static const _updates = _PermEntry(
-    icon: Icons.system_update_outlined,
-    title: 'Install app updates',
-    subtitle:
-        'For APK updates, turn on “Allow from this source” for College Buddy in Android settings.',
-    permission: Permission.requestInstallPackages,
-  );
-
   static Future<void> checkAndPrompt(
     BuildContext context, {
     required int sdk,
@@ -29,8 +21,6 @@ class PermissionPrompt {
     final status = await Permission.notification.status;
     final missing = [
       if (!status.isGranted) _notifications,
-      if (sdk >= 26 && !await Permission.requestInstallPackages.isGranted)
-        _updates,
     ];
     if (!context.mounted || missing.isEmpty) return;
     await showModalBottomSheet<void>(
@@ -112,7 +102,6 @@ class _PermissionSheetState extends State<_PermissionSheet> {
       if (entry.permission == Permission.notification && _settings) {
         await openAppSettings();
       } else {
-        // requestInstallPackages opens the per-app Android installer settings.
         await entry.permission.request();
       }
       await _refresh();

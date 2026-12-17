@@ -230,7 +230,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
     try {
       final uploadService = ref.read(mediaUploadServiceProvider);
 
-      String? posterUrl = _posterUrlCtrl.text.trim().isEmpty
+      String? posterUrl = _audience != CampusPostAudience.everyone ||
+              _posterUrlCtrl.text.trim().isEmpty
           ? null
           : _posterUrlCtrl.text.trim();
       if (_posterImages.isNotEmpty) {
@@ -238,8 +239,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
         if (item.pickedFile != null) {
           posterUrl = await uploadService.uploadImage(
             item.pickedFile!,
-            bucket: 'posters',
-            folder: 'campus_posters',
+            bucket: 'attachments',
+            folder: 'campus_posts',
           );
         } else if (item.existingUrl != null) {
           posterUrl = item.existingUrl;
@@ -663,7 +664,10 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 allowMultipleImages: false,
                 imageButtonLabel: 'Upload Poster',
                 onPickImages: _pickPosterImage,
-                onRemoveImage: (i) => setState(() => _posterImages.removeAt(i)),
+                onRemoveImage: (i) => setState(() {
+                  _posterImages.removeAt(i);
+                  _posterUrlCtrl.clear();
+                }),
                 attachments: _attachments,
                 onPickAttachments: _pickAttachments,
                 onRemoveAttachment: (i) =>
@@ -672,7 +676,8 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
                 onAddLink: (link) => setState(() => _links.add(link)),
                 onRemoveLink: (i) => setState(() => _links.removeAt(i)),
               ),
-              if (_posterImages.isEmpty) ...[
+              if (_posterImages.isEmpty &&
+                  _audience == CampusPostAudience.everyone) ...[
                 const SizedBox(height: 12),
                 AppTextField(
                   controller: _posterUrlCtrl,
