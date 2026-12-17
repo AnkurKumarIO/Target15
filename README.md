@@ -27,6 +27,7 @@ Built and maintained by **Student Council VNIT** in collaboration with **ACM VNI
 | Screen | What it is |
 |---|---|
 | **Home / Campus Feed** | Institute-wide notices, events, and recruitment drives. All posts go through a Student Council approval queue. |
+| **Set reminders** | Private, editable on-device reminders with local alerts 24 hours, 10 hours, 5 hours, and 1 hour before, plus at the reminder time. |
 | **Academics** | Class announcements (CR-only), department news, TNP placement notices — each channel governed by its own role holders. |
 | **Clubs** | Per-club post feeds. Club heads and core members post directly; members follow and read. |
 | **Sports** | Sports Secretary posts trials, selections, results. First-year students also see an Intramural tab. |
@@ -71,6 +72,7 @@ lib/
 │   ├── auth/             # Student OTP/password & hidden Admin system login, password creation, sign-out
 │   ├── communities/      # Clubs, Academics (Class / Dept / TNP), Sports, Intramural
 │   ├── main_page/        # Campus feed, Council approvals, My Posts, Event detail
+│   ├── study_buddy/      # Private on-device quiz and assignment reminders
 │   ├── notifications/    # Notification centre
 │   ├── profile/          # Onboarding, profile view/edit
 │   ├── roles/            # AppRole enum, DeptCouncilMemberModel, UserRolesState,

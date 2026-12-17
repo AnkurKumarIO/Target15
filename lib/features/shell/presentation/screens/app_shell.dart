@@ -620,6 +620,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                             },
                           ),
                           _DrawerNavTile(
+                            icon: Icons.notifications_active_outlined,
+                            selectedIcon: Icons.notifications_active,
+                            label: 'Set reminders',
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              context.push(AppRoutes.setReminders);
+                            },
+                          ),
+                          _DrawerNavTile(
                             icon: Icons.person_outline,
                             selectedIcon: Icons.person,
                             label: 'Profile',

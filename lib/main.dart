@@ -15,7 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'features/update/presentation/update_checker.dart';
 import 'core/theme/theme_provider.dart';
-import 'features/attendance/data/attendance_controller.dart';
+import 'core/storage/shared_preferences_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

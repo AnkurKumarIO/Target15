@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
+import 'package:college_buddy/core/storage/shared_preferences_provider.dart';
 import '../domain/attendance_models.dart';
 
 /// Injected from `main.dart` with the initialized [SharedPreferences] instance.
 /// Falls back cleanly to `SharedPreferences.getInstance()` when `null`.
-final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) => null);
+export 'package:college_buddy/core/storage/shared_preferences_provider.dart'
+    show sharedPreferencesProvider;
 
 String _storageKeyForUser(String? userId) {
   final suffix = (userId == null || userId.trim().isEmpty) ? 'local' : userId;
@@ -125,7 +127,8 @@ class AttendanceNotifier extends StateNotifier<List<AttendanceSubject>> {
           subject
         else
           () {
-            final updatedMarks = Map<String, AttendanceMark>.from(subject.marks);
+            final updatedMarks =
+                Map<String, AttendanceMark>.from(subject.marks);
             if (updatedMarks[key] == mark) {
               updatedMarks.remove(key);
             } else {

@@ -15,8 +15,8 @@ abstract final class AppRoutes {
   static String clubEntry(List<String> ids) =>
       ids.length == 1 ? clubDashboard(ids.single) : clubs;
   static const String academics = '/academics';
-  static const String tnpFeed         = '/tnp';
-  static const String sportsFeed      = '/sports-feed';
+  static const String tnpFeed = '/tnp';
+  static const String sportsFeed = '/sports-feed';
   static const String deptNoticesFeed = '/dept-notices';
   static const String mainPage = '/main-page';
   static const String lostFound = '/lost-found';
@@ -25,21 +25,22 @@ abstract final class AppRoutes {
   static const String lostFoundCreate = '/lost-found/create';
   static const String postDetail = '/post/:id';
   static const String myPosts = '/my-posts';
-  static const String councilApprovals  = '/council/approvals';
-  static const String councilDashboard  = '/council/dashboard';
-  static const String councilAdoption   = '/council/adoption';
+  static const String councilApprovals = '/council/approvals';
+  static const String councilDashboard = '/council/dashboard';
+  static const String councilAdoption = '/council/adoption';
   static const String studentCouncilDirectory = '/student-council';
   static const String attendanceTracker = '/attendance';
   static const String attendanceSubjectDetail = '/attendance/:id';
   static String attendanceSubject(String id) => '/attendance/$id';
-  static const String drDashboard       = '/dr/dashboard';
-  static const String drStudentStats    = '/dr/student-stats';
-  static const String crDashboard       = '/cr/dashboard';
-  static const String crStudents        = '/cr/students';
-  static const String mentorDashboard   = '/mentor/dashboard';
-  static const String mentorship        = '/mentorship';
-  static const String adminDashboard    = '/admin';
-  static const String rolePicker        = '/role-picker';
-  static const String notifications     = '/notifications';
+  static const String setReminders = '/set-reminders';
+  static const String drDashboard = '/dr/dashboard';
+  static const String drStudentStats = '/dr/student-stats';
+  static const String crDashboard = '/cr/dashboard';
+  static const String crStudents = '/cr/students';
+  static const String mentorDashboard = '/mentor/dashboard';
+  static const String mentorship = '/mentorship';
+  static const String adminDashboard = '/admin';
+  static const String rolePicker = '/role-picker';
+  static const String notifications = '/notifications';
   static const String adoptionDashboard = '/adoption';
 }

@@ -7,6 +7,7 @@ import 'package:college_buddy/features/communities/data/communities_providers.da
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
 import 'package:college_buddy/features/attendance/data/attendance_controller.dart';
 import 'package:college_buddy/features/attendance/presentation/screens/attendance_tracker_screen.dart';
+import 'package:college_buddy/features/study_buddy/presentation/screens/set_reminders_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_screen.dart';
 import 'package:college_buddy/features/council/data/council_providers.dart';
 import 'package:college_buddy/features/council/data/council_repository.dart';
@@ -247,6 +248,8 @@ void main() {
           find.descendant(
               of: drawer, matching: find.text('Attendance Tracker')),
           findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Set reminders')),
+          findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Profile')),
           findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Settings')),
@@ -295,6 +298,22 @@ void main() {
           of: find.byType(Drawer), matching: find.text('Attendance Tracker')));
       await tester.pumpAndSettle();
       expect(find.byType(AttendanceTrackerScreen), findsOneWidget);
+
+      // Navigate back, open drawer -> Set reminders opens the local reminder screen
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Set reminders')));
+      await tester.tap(find.descendant(
+          of: find.byType(Drawer), matching: find.text('Set reminders')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SetRemindersScreen), findsOneWidget);
+      expect(
+          find.text(
+              'Local alerts: 24h, 10h, 5h, and 1h before, plus at the reminder time.'),
+          findsOneWidget);
 
       // Navigate back, open drawer -> Settings -> View Profile (must not throw GoRouter error)
       await tester.pageBack();

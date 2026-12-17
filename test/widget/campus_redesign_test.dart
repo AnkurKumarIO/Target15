@@ -11,6 +11,7 @@ import 'package:college_buddy/features/dr/presentation/screens/dr_overview_tab.d
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_page_placeholder.dart';
+import 'package:college_buddy/features/study_buddy/presentation/screens/set_reminders_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +54,9 @@ void main() {
       await tester.tap(filters);
       await tester.pumpAndSettle();
       expect(find.text('Club A'), findsOneWidget);
-      await tester.tap(find.text('Reset Filters'));
+      final resetFilters = find.text('Reset Filters');
+      await tester.ensureVisible(resetFilters);
+      await tester.tap(resetFilters);
       await tester.pumpAndSettle();
       expect(find.text('Club A'), findsNothing);
     });
@@ -141,6 +144,46 @@ void main() {
           findsOneWidget);
       expect(find.descendant(of: sheet, matching: find.text('Event -1')),
           findsNothing);
+    });
+    testWidgets('Home feed does not display private reminders', (tester) async {
+      await tester.pumpWidget(screen(const MainPagePlaceholder(), overrides: [
+        campusFeedProvider.overrideWith((ref) => Stream.value([]))
+      ]));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Set reminders'), findsNothing);
+      expect(find.textContaining('Add a reminder.'), findsNothing);
+      expect(find.text('Campus Announcements'), findsOneWidget);
+    });
+
+    testWidgets('Set reminders form has a free-form name field',
+        (tester) async {
+      await tester.pumpWidget(screen(const SetRemindersScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.byType(DropdownButtonFormField),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Quiz, assignments, events, etc.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Quiz or assignment'),
+        ),
+        findsNothing,
+      );
     });
   }
 }
