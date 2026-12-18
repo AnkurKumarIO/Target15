@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.36
+- Removed menu and account role sections that are no longer part of the app.
+
 ## 1.0.32
 - Fixed an issue that prevented some Android phones from detecting new updates.
 - The app checks for updates again when your connection returns.

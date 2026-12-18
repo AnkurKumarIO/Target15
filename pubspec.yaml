@@ -1,7 +1,7 @@
 name: college_buddy
 description: "A VNIT Nagpur campus app replacing WhatsApp announcements."
 publish_to: "none"
-version: 1.0.35+46
+version: 1.0.36+47
 
 environment:
   sdk: ^3.6.0
