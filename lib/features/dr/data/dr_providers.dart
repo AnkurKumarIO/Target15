@@ -50,15 +50,31 @@ final devDrMembersProvider = StateProvider<List<DrMemberAssignment>>((ref) {
   ];
 });
 
-final drScopeProvider = FutureProvider<DrScopeInfo?>((ref) async {
+/// Selected department ID when a DR/ADR leads multiple departments.
+final selectedDrDepartmentIdProvider = StateProvider<String?>((ref) => null);
+
+/// All departments the current user leads as DR/ADR.
+final drScopesProvider = FutureProvider<List<DrScopeInfo>>((ref) async {
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   final isDev = ref.watch(devModeProvider);
-  return ref.watch(drRepositoryProvider).resolveDrScope(
+  return ref.watch(drRepositoryProvider).resolveAllDrScopes(
         profile: profile,
         rolesState: rolesState,
         isDev: isDev,
       );
+});
+
+final drScopeProvider = FutureProvider<DrScopeInfo?>((ref) async {
+  final scopes = await ref.watch(drScopesProvider.future);
+  if (scopes.isEmpty) return null;
+  final selectedId = ref.watch(selectedDrDepartmentIdProvider);
+  if (selectedId != null) {
+    final matched =
+        scopes.where((s) => s.departmentId == selectedId).firstOrNull;
+    if (matched != null) return matched;
+  }
+  return scopes.first;
 });
 
 final drRosterProvider = FutureProvider<DrRosterData>((ref) async {

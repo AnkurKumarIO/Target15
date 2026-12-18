@@ -14,6 +14,7 @@ import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switc
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
+import '../widgets/dept_switcher_bar.dart';
 import '../widgets/group_feed.dart';
 
 /// Full-screen Department Notices dashboard for non-lead Department Council
@@ -54,11 +55,24 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
                 (r) => !r.isLead && (r.isOtherDeptPost || r.canPostDeptNotices))
             .toList() ??
         const [];
-    final primaryRole = matchingDeptRoles.firstOrNull ??
-        rolesState?.deptCouncilRoles.firstOrNull;
+    final availableDeptIds = <String>[
+      for (final r in matchingDeptRoles) r.departmentId,
+      if (matchingDeptRoles.isEmpty)
+        ...rolesState?.deptCouncilRoles.map((r) => r.departmentId) ?? const [],
+    ].where((id) => id.isNotEmpty).toSet().toList();
 
-    final departmentId = profile?.departmentId ?? primaryRole?.departmentId;
-    final deptCode = profile?.department?.code ?? '';
+    final departmentId = resolveActiveDeptId(
+      availableDeptIds: availableDeptIds,
+      selectedDeptId: ref.watch(selectedDeptNoticesDeptIdProvider),
+      profileDeptId: profile?.departmentId,
+    );
+    final deptCodeMap =
+        ref.watch(departmentCodeMapProvider).valueOrNull ?? const {};
+    final deptCode = (departmentId != null ? deptCodeMap[departmentId] : null) ??
+        (profile?.department?.id == departmentId
+            ? profile?.department?.code
+            : null) ??
+        '';
 
     final postTitles = matchingDeptRoles
         .map((r) => formatDeptPostLabel(r.post))
@@ -153,24 +167,38 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
             ),
           ],
         ),
-        body: GroupFeed(
-          postsAsync: postsAsync,
-          canPost: canPost,
-          allowDelete: false,
-          showMarkAsRead: false,
-          showReadCount: true,
-          groupType: GroupType.department,
-          scopeId: departmentId,
-          emptyTitle: 'No Department Notices',
-          emptySubtitle: canPost
-              ? 'Tap Post to share a notice visible to all ${deptCode.isNotEmpty ? '$deptCode ' : ''}students under Academics -> Department.'
-              : 'Department notices will appear here.',
-          emptyIcon: Icons.campaign_outlined,
-          headerWidget: _DeptNoticesBanner(
-            roleLabel: roleLabel,
-            deptCode: deptCode,
-            canPost: canPost,
-          ),
+        body: Column(
+          children: [
+            DeptSwitcherBar(
+              departmentIds: availableDeptIds,
+              activeDepartmentId: departmentId,
+              deptCodeById: deptCodeMap,
+              onSelected: (id) {
+                ref.read(selectedDeptNoticesDeptIdProvider.notifier).state = id;
+              },
+            ),
+            Expanded(
+              child: GroupFeed(
+                postsAsync: postsAsync,
+                canPost: canPost,
+                allowDelete: false,
+                showMarkAsRead: false,
+                showReadCount: true,
+                groupType: GroupType.department,
+                scopeId: departmentId,
+                emptyTitle: 'No Department Notices',
+                emptySubtitle: canPost
+                    ? 'Tap Post to share a notice visible to all ${deptCode.isNotEmpty ? '$deptCode ' : ''}students under Academics -> Department.'
+                    : 'Department notices will appear here.',
+                emptyIcon: Icons.campaign_outlined,
+                headerWidget: _DeptNoticesBanner(
+                  roleLabel: roleLabel,
+                  deptCode: deptCode,
+                  canPost: canPost,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

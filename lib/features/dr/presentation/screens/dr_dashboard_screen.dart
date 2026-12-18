@@ -72,9 +72,13 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
       );
     }
 
+    final scopesAsync = ref.watch(drScopesProvider);
     final scopeAsync = ref.watch(drScopeProvider);
     final profileAsync = ref.watch(currentProfileProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
+
+    final scopes = scopesAsync.valueOrNull ?? const [];
+    final activeScope = scopeAsync.valueOrNull;
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -136,11 +140,43 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
               ),
             ],
             bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(60),
-                child: CampusTabs(
-                    controller: _tabs,
-                    scrollable: true,
-                    tabs: [for (final label in _tabLabels) Text(label)]))),
+                preferredSize: Size.fromHeight(scopes.length > 1 ? 104 : 60),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (scopes.length > 1 && activeScope != null)
+                      SizedBox(
+                        height: 44,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md, vertical: 4),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: scopes.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: AppSpacing.xs),
+                          itemBuilder: (context, index) {
+                            final s = scopes[index];
+                            final selected =
+                                s.departmentId == activeScope.departmentId;
+                            return ChoiceChip(
+                              label: Text(s.departmentCode),
+                              selected: selected,
+                              onSelected: (_) {
+                                ref
+                                    .read(selectedDrDepartmentIdProvider
+                                        .notifier)
+                                    .state = s.departmentId;
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    CampusTabs(
+                        controller: _tabs,
+                        scrollable: true,
+                        tabs: [for (final label in _tabLabels) Text(label)]),
+                  ],
+                ))),
         body: scopeAsync.when(
           loading: () =>
               const LoadingView(message: 'Loading department scope...'),

@@ -11,6 +11,38 @@ import '../domain/club_model.dart';
 import '../domain/group_post_model.dart';
 import 'communities_repository.dart';
 
+/// Selected department IDs when a dept council member serves multiple depts.
+final selectedDeptNoticesDeptIdProvider = StateProvider<String?>((ref) => null);
+final selectedTnpDeptIdProvider = StateProvider<String?>((ref) => null);
+final selectedSportsDeptIdProvider = StateProvider<String?>((ref) => null);
+
+/// Maps `departmentId -> departmentCode` for multi-department switchers.
+final departmentCodeMapProvider =
+    FutureProvider<Map<String, String>>((ref) async {
+  final isDev = ref.watch(devModeProvider);
+  if (isDev) {
+    return {for (final d in devDepartments) d.id: d.code};
+  }
+  try {
+    final rows = await ref
+        .watch(supabaseClientProvider)
+        .from('departments')
+        .select('id, code');
+    return {
+      for (final row in (rows as List))
+        if (row['id'] is String && row['code'] is String)
+          row['id'] as String: row['code'] as String,
+    };
+  } catch (_) {
+    final profileDept =
+        ref.watch(currentProfileProvider).valueOrNull?.department;
+    if (profileDept != null) {
+      return {profileDept.id: profileDept.code};
+    }
+    return const {};
+  }
+});
+
 // --- Dev fixtures & local overrides -------------------------------------------
 
 final deletedDevGroupIdsProvider = StateProvider<Set<String>>((_) => {});

@@ -311,77 +311,116 @@ class DrRepository {
   final SupabaseClient _supabase;
 
   /// Resolves the DR/ADR's department scope from role rows and profile/DB.
-  Future<DrScopeInfo?> resolveDrScope({
+  Future<List<DrScopeInfo>> resolveAllDrScopes({
     required ProfileModel? profile,
     required UserRolesState? rolesState,
     bool isDev = false,
   }) async {
-    String? deptId;
-    String post = 'dr';
-    bool canPost = true;
-    bool canManage = true;
-
+    final leadRoles = <String, dynamic>{};
     if (rolesState != null) {
       for (final r in rolesState.deptCouncilRoles) {
-        if (r.isLead) {
-          deptId = r.departmentId;
-          post = r.post;
-          canPost = r.canPost;
-          canManage = r.canManageMembers;
-          break;
+        if (r.isLead && r.departmentId.isNotEmpty) {
+          leadRoles.putIfAbsent(r.departmentId, () => r);
         }
       }
     }
 
-    if (isDev && deptId == null) {
-      deptId = profile?.departmentId ?? 'dept-cse';
-    }
-    if (deptId == null || deptId.isEmpty) {
-      return null;
+    if (isDev && leadRoles.isEmpty) {
+      final fallbackDeptId = profile?.departmentId ?? 'dept-cse';
+      if (fallbackDeptId.isNotEmpty) {
+        final matched =
+            devDepartments.where((d) => d.id == fallbackDeptId).firstOrNull;
+        return [
+          DrScopeInfo(
+            departmentId: fallbackDeptId,
+            departmentCode: profile?.department?.id == fallbackDeptId
+                ? profile!.department!.code
+                : (matched?.code ?? 'DEPT'),
+            departmentName: profile?.department?.id == fallbackDeptId
+                ? profile!.department!.name
+                : (matched?.name ?? 'Department Council'),
+            post: 'dr',
+            canPost: true,
+            canManageMembers: true,
+          ),
+        ];
+      }
+      return const [];
     }
 
-    String? deptCode;
-    String? deptName;
-    if (profile?.department != null && profile!.department!.id == deptId) {
-      deptCode = profile.department!.code;
-      deptName = profile.department!.name;
-    }
+    if (leadRoles.isEmpty) return const [];
 
-    if (isDev) {
-      final matched = devDepartments.where((d) => d.id == deptId).firstOrNull;
-      return DrScopeInfo(
-        departmentId: deptId,
-        departmentCode: deptCode ?? matched?.code ?? 'DEPT',
-        departmentName:
-            deptName ?? matched?.name ?? 'Department Council',
-        post: post,
-        canPost: canPost,
-        canManageMembers: canManage,
+    final missingDeptIds = <String>[];
+    final deptInfoById = <String, ({String code, String name})>{};
+
+    if (profile?.department != null) {
+      deptInfoById[profile!.department!.id] = (
+        code: profile.department!.code,
+        name: profile.department!.name,
       );
     }
 
-    if (deptCode == null || deptName == null) {
+    for (final deptId in leadRoles.keys) {
+      if (deptInfoById.containsKey(deptId)) continue;
+      if (isDev) {
+        final matched = devDepartments.where((d) => d.id == deptId).firstOrNull;
+        if (matched != null) {
+          deptInfoById[deptId] = (code: matched.code, name: matched.name);
+        }
+      } else {
+        missingDeptIds.add(deptId);
+      }
+    }
+
+    if (missingDeptIds.isNotEmpty) {
       try {
-        final row = await _supabase
+        final rows = await _supabase
             .from('departments')
             .select('id, code, name')
-            .eq('id', deptId)
-            .maybeSingle();
-        if (row != null) {
-          deptCode ??= row['code'] as String?;
-          deptName ??= row['name'] as String?;
+            .inFilter('id', missingDeptIds);
+        for (final row in (rows as List)) {
+          final id = row['id'] as String?;
+          if (id == null) continue;
+          deptInfoById[id] = (
+            code: (row['code'] as String?) ?? 'DEPT',
+            name: (row['name'] as String?) ?? 'Department Council',
+          );
         }
       } catch (_) {}
     }
 
-    return DrScopeInfo(
-      departmentId: deptId,
-      departmentCode: deptCode ?? 'DEPT',
-      departmentName: deptName ?? 'Department Council',
-      post: post,
-      canPost: canPost,
-      canManageMembers: canManage,
+    return [
+      for (final entry in leadRoles.entries)
+        DrScopeInfo(
+          departmentId: entry.key,
+          departmentCode: deptInfoById[entry.key]?.code ?? 'DEPT',
+          departmentName:
+              deptInfoById[entry.key]?.name ?? 'Department Council',
+          post: entry.value.post as String,
+          canPost: entry.value.canPost as bool,
+          canManageMembers: entry.value.canManageMembers as bool,
+        ),
+    ];
+  }
+
+  Future<DrScopeInfo?> resolveDrScope({
+    required ProfileModel? profile,
+    required UserRolesState? rolesState,
+    bool isDev = false,
+    String? selectedDepartmentId,
+  }) async {
+    final scopes = await resolveAllDrScopes(
+      profile: profile,
+      rolesState: rolesState,
+      isDev: isDev,
     );
+    if (scopes.isEmpty) return null;
+    if (selectedDepartmentId != null) {
+      final selected =
+          scopes.where((s) => s.departmentId == selectedDepartmentId).firstOrNull;
+      if (selected != null) return selected;
+    }
+    return scopes.first;
   }
 
   Future<List<ClassModel>> getDepartmentClasses(

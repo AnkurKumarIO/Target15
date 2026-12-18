@@ -11,6 +11,7 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
+import '../widgets/dept_switcher_bar.dart';
 import '../widgets/group_feed.dart';
 
 /// Full-screen TNP feed for TNP Representatives.
@@ -27,12 +28,25 @@ class TnpFeedScreen extends ConsumerWidget {
     final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
-    // Resolve the department: prefer profile, fall back to the role assignment.
-    final departmentId = profile?.departmentId ??
-        rolesState?.deptCouncilRoles
-            .where((r) => r.isTnpRep)
-            .firstOrNull
-            ?.departmentId;
+    // Resolve the department: support multi-dept TNP reps with switcher.
+    final availableDeptIds = rolesState?.deptCouncilRoles
+            .where((r) => r.isTnpRep && r.departmentId.isNotEmpty)
+            .map((r) => r.departmentId)
+            .toSet()
+            .toList() ??
+        const <String>[];
+    final departmentId = resolveActiveDeptId(
+      availableDeptIds: availableDeptIds,
+      selectedDeptId: ref.watch(selectedTnpDeptIdProvider),
+      profileDeptId: profile?.departmentId,
+    );
+    final deptCodeMap =
+        ref.watch(departmentCodeMapProvider).valueOrNull ?? const {};
+    final deptCode = (departmentId != null ? deptCodeMap[departmentId] : null) ??
+        (profile?.department?.id == departmentId
+            ? profile?.department?.code
+            : null) ??
+        '';
 
     final postsAsync = ref.watch(tnpPostsProvider(departmentId));
     ref.watch(hasUnreadAcademicsTnpProvider);
@@ -60,7 +74,7 @@ class TnpFeedScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'TNP Rep · ${profile?.department?.code ?? ''}',
+              'TNP Rep · $deptCode',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
@@ -118,22 +132,36 @@ class TnpFeedScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: GroupFeed(
-        postsAsync: postsAsync,
-        canPost: canPost,
-        showMarkAsRead: false,
-        showReadCount: true,
-        groupType: GroupType.tnp,
-        scopeId: departmentId,
-        emptyTitle: 'No TNP Notices',
-        emptySubtitle:
-            'Campus recruitment and placement notices will appear here.',
-        emptyIcon: Icons.work_outline,
-        headerWidget: const CampusHeader(
-            margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
-            icon: Icons.work_outline,
-            title: 'Training & Placement',
-            subtitle: 'Campus drives · PPTs · Placement notices'),
+      body: Column(
+        children: [
+          DeptSwitcherBar(
+            departmentIds: availableDeptIds,
+            activeDepartmentId: departmentId,
+            deptCodeById: deptCodeMap,
+            onSelected: (id) {
+              ref.read(selectedTnpDeptIdProvider.notifier).state = id;
+            },
+          ),
+          Expanded(
+            child: GroupFeed(
+              postsAsync: postsAsync,
+              canPost: canPost,
+              showMarkAsRead: false,
+              showReadCount: true,
+              groupType: GroupType.tnp,
+              scopeId: departmentId,
+              emptyTitle: 'No TNP Notices',
+              emptySubtitle:
+                  'Campus recruitment and placement notices will appear here.',
+              emptyIcon: Icons.work_outline,
+              headerWidget: const CampusHeader(
+                  margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  icon: Icons.work_outline,
+                  title: 'Training & Placement',
+                  subtitle: 'Campus drives · PPTs · Placement notices'),
+            ),
+          ),
+        ],
       ),
     );
   }

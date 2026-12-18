@@ -11,6 +11,7 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/group_post_model.dart';
+import '../widgets/dept_switcher_bar.dart';
 import '../widgets/group_feed.dart';
 
 /// Full-screen Sports feed for Sports Secretaries.
@@ -27,14 +28,25 @@ class SportsFeedScreen extends ConsumerWidget {
     final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
-    // Resolve department: prefer profile, fall back to the role assignment.
-    final departmentId = profile?.departmentId ??
-        rolesState?.deptCouncilRoles
-            .where((r) => r.isSportsSec)
-            .firstOrNull
-            ?.departmentId;
-
-    final deptCode = profile?.department?.code ?? '';
+    // Resolve department: support multi-dept Sports Secs with switcher.
+    final availableDeptIds = rolesState?.deptCouncilRoles
+            .where((r) => r.isSportsSec && r.departmentId.isNotEmpty)
+            .map((r) => r.departmentId)
+            .toSet()
+            .toList() ??
+        const <String>[];
+    final departmentId = resolveActiveDeptId(
+      availableDeptIds: availableDeptIds,
+      selectedDeptId: ref.watch(selectedSportsDeptIdProvider),
+      profileDeptId: profile?.departmentId,
+    );
+    final deptCodeMap =
+        ref.watch(departmentCodeMapProvider).valueOrNull ?? const {};
+    final deptCode = (departmentId != null ? deptCodeMap[departmentId] : null) ??
+        (profile?.department?.id == departmentId
+            ? profile?.department?.code
+            : null) ??
+        '';
 
     final postsAsync = ref.watch(sportsPostsProvider(departmentId));
     ref.watch(hasUnreadSportsMainProvider);
@@ -119,22 +131,37 @@ class SportsFeedScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: GroupFeed(
-        postsAsync: postsAsync,
-        canPost: canPost,
-        showMarkAsRead: false,
-        showReadCount: true,
-        groupType: GroupType.sports,
-        scopeId: departmentId,
-        emptyTitle: 'No Sports Notices',
-        emptySubtitle:
-            'Trials, selections and inter-college events will appear here.',
-        emptyIcon: Icons.sports_outlined,
-        headerWidget: const CampusHeader(
-            margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
-            icon: Icons.sports_score_outlined,
-            title: 'Sports Noticeboard',
-            subtitle: 'Selections · Trials · Inter-college · Inter-department'),
+      body: Column(
+        children: [
+          DeptSwitcherBar(
+            departmentIds: availableDeptIds,
+            activeDepartmentId: departmentId,
+            deptCodeById: deptCodeMap,
+            onSelected: (id) {
+              ref.read(selectedSportsDeptIdProvider.notifier).state = id;
+            },
+          ),
+          Expanded(
+            child: GroupFeed(
+              postsAsync: postsAsync,
+              canPost: canPost,
+              showMarkAsRead: false,
+              showReadCount: true,
+              groupType: GroupType.sports,
+              scopeId: departmentId,
+              emptyTitle: 'No Sports Notices',
+              emptySubtitle:
+                  'Trials, selections and inter-college events will appear here.',
+              emptyIcon: Icons.sports_outlined,
+              headerWidget: const CampusHeader(
+                  margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  icon: Icons.sports_score_outlined,
+                  title: 'Sports Noticeboard',
+                  subtitle:
+                      'Selections · Trials · Inter-college · Inter-department'),
+            ),
+          ),
+        ],
       ),
     );
   }
