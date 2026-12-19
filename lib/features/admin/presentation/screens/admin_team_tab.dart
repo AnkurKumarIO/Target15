@@ -5,6 +5,7 @@ import '../../../../core/errors/app_error_handler.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../about/team_credits.dart';
 import '../../../roles/presentation/role_provider.dart';
+import '../widgets/admin_confirm_dialog.dart';
 
 final _canManage = Provider<bool>((ref) =>
     ref.watch(effectiveUserRolesProvider).asData?.value.isAdmin == true &&
@@ -122,6 +123,15 @@ class _CreditEditorState extends ConsumerState<_CreditEditor> {
     if (!remove) {
       if (!_form.currentState!.validate()) return;
       _form.currentState!.save();
+      final confirmed = await confirmAdminAction(
+        context,
+        title: widget.item == null ? 'Confirm Add Credit' : 'Confirm Update Credit',
+        message: widget.item == null
+            ? 'Publish "$_name" to the public Development Team page?'
+            : 'Save changes for "$_name" on the public Development Team page?',
+        confirmLabel: 'Confirm',
+      );
+      if (!confirmed || !mounted) return;
     }
     setState(() {
       _busy = true;

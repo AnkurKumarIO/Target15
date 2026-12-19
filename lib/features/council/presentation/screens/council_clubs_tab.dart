@@ -8,10 +8,16 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/council_providers.dart';
 import '../../data/council_repository.dart';
+import '../../../admin/presentation/widgets/admin_confirm_dialog.dart';
 import '../widgets/user_search_delegate.dart';
 
 class CouncilClubsTab extends ConsumerWidget {
-  const CouncilClubsTab({super.key});
+  const CouncilClubsTab({
+    super.key,
+    this.confirmActions = false,
+  });
+
+  final bool confirmActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,7 +64,10 @@ class CouncilClubsTab extends ConsumerWidget {
                 sliver: SliverList.separated(
                   itemCount: sorted.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) => _ClubHeadCard(club: sorted[i]),
+                  itemBuilder: (context, i) => _ClubHeadCard(
+                    club: sorted[i],
+                    confirmActions: confirmActions,
+                  ),
                 ),
               ),
             ],
@@ -134,10 +143,20 @@ class CouncilClubsTab extends ConsumerWidget {
               ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
-                Navigator.pop(dialogCtx);
+                final clubName = nameCtrl.text.trim();
+                if (confirmActions) {
+                  final confirmed = await confirmAdminAction(
+                    dialogCtx,
+                    title: 'Confirm Create Club',
+                    message: 'Create new campus club "$clubName"?',
+                    confirmLabel: 'Confirm Create',
+                  );
+                  if (!confirmed) return;
+                }
+                if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 try {
                   await ref.read(councilRepositoryProvider).createClub(
-                        name: nameCtrl.text.trim(),
+                        name: clubName,
                         description: descCtrl.text.trim().isEmpty
                             ? null
                             : descCtrl.text.trim(),
@@ -179,8 +198,12 @@ class CouncilClubsTab extends ConsumerWidget {
 // ── Club card ─────────────────────────────────────────────────────────────────
 
 class _ClubHeadCard extends ConsumerStatefulWidget {
-  const _ClubHeadCard({required this.club});
+  const _ClubHeadCard({
+    required this.club,
+    required this.confirmActions,
+  });
   final ClubHeadAssignment club;
+  final bool confirmActions;
 
   @override
   ConsumerState<_ClubHeadCard> createState() => _ClubHeadCardState();
@@ -256,6 +279,21 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
       if (proceed != true || !mounted) return;
     }
 
+    if (widget.confirmActions && existingHeadships.isEmpty && mounted) {
+      final targetName = profile.fullName ?? profile.email;
+      final confirmed = await confirmAdminAction(
+        context,
+        title: widget.club.hasHead
+            ? 'Confirm Replace Club Head'
+            : 'Confirm Assign Club Head',
+        message: widget.club.hasHead
+            ? 'Replace ${widget.club.headName ?? 'current head'} with $targetName as head of ${widget.club.clubName}?'
+            : 'Assign $targetName as head of ${widget.club.clubName}?',
+        confirmLabel: 'Confirm',
+      );
+      if (!confirmed || !mounted) return;
+    }
+
     setState(() => _loading = true);
     try {
       await ref.read(councilRepositoryProvider).assignClubHead(
@@ -290,6 +328,17 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
   }
 
   Future<void> _removeHead() async {
+    if (widget.confirmActions) {
+      final confirmed = await confirmAdminAction(
+        context,
+        title: 'Confirm Remove Club Head',
+        message:
+            'Remove ${widget.club.headName ?? 'this student'} as head of ${widget.club.clubName}?',
+        confirmLabel: 'Remove',
+        isDestructive: true,
+      );
+      if (!confirmed || !mounted) return;
+    }
     setState(() => _loading = true);
     try {
       await ref

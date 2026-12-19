@@ -22,6 +22,7 @@ import '../../../council/presentation/screens/council_overview_tab.dart';
 import '../../../main_page/presentation/screens/council_approvals_screen.dart'
     show CouncilApprovalsBody;
 import '../../data/admin_providers.dart';
+import 'admin_admins_tab.dart';
 import 'admin_announcements_tab.dart';
 import 'admin_feedback_tabs.dart';
 import 'admin_users_tab.dart';
@@ -40,6 +41,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     'Clubs',
     'Announcements',
     'SC Members',
+    'Admins',
     'Users',
     'Structure',
     'Settings',
@@ -58,6 +60,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     Icons.groups_outlined,
     Icons.campaign_outlined,
     Icons.how_to_reg_outlined,
+    Icons.admin_panel_settings_outlined,
     Icons.manage_accounts_outlined,
     Icons.account_tree_outlined,
     Icons.settings_outlined,
@@ -205,10 +208,11 @@ class AdminDashboardScreen extends ConsumerWidget {
             CouncilOverviewTab(),
             MainFeedTab(),
             CouncilApprovalsBody(),
-            CouncilDepartmentsTab(),
-            CouncilClubsTab(),
+            CouncilDepartmentsTab(confirmActions: true),
+            CouncilClubsTab(confirmActions: true),
             AdminAnnouncementsTab(),
             CouncilMembersTab(),
+            AdminAdminsTab(),
             AdminUsersTab(),
             AdminStructureTab(),
             AdminSettingsTab(),

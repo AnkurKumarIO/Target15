@@ -7,6 +7,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/admin_providers.dart';
 import '../../data/admin_repository.dart';
+import '../widgets/admin_confirm_dialog.dart';
 
 class AdminSettingsTab extends ConsumerWidget {
   const AdminSettingsTab({super.key});
@@ -331,11 +332,21 @@ class AdminSettingsTab extends ConsumerWidget {
               ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
-                Navigator.pop(dialogCtx);
+                final vName = versionNameCtrl.text.trim();
+                final vCode = int.parse(versionCodeCtrl.text.trim());
+                final confirmed = await confirmAdminAction(
+                  dialogCtx,
+                  title: 'Confirm Publish Release',
+                  message:
+                      'Publish v$vName (build $vCode)?\n\nAll users on older app builds will be prompted to update.',
+                  confirmLabel: 'Confirm Publish',
+                );
+                if (!confirmed) return;
+                if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 try {
                   await ref.read(adminRepositoryProvider).publishRelease(
-                        versionName: versionNameCtrl.text.trim(),
-                        versionCode: int.parse(versionCodeCtrl.text.trim()),
+                        versionName: vName,
+                        versionCode: vCode,
                         apkUrl: apkUrlCtrl.text.trim(),
                         releaseNotes: releaseNotesCtrl.text.trim(),
                       );

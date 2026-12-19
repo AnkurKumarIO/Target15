@@ -9,7 +9,6 @@ import 'package:college_buddy/core/env/app_env.dart';
 import '../widgets/campus_welcome.dart';
 import '../auth_controller.dart';
 import '../../data/google_sign_in.dart';
-import '../widgets/role_login_form.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -19,9 +18,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  // Admin panel visibility
-  bool _showAdminLogin = false;
-
   @override
   void initState() {
     super.initState();
@@ -58,25 +54,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
-  }
-
-  final _adminPanel = GlobalKey();
-
-  void _toggleAdmin() {
-    FocusScope.of(context).unfocus();
-    setState(() => _showAdminLogin = !_showAdminLogin);
-    if (!_showAdminLogin) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final panel = _adminPanel.currentContext;
-      if (panel != null) {
-        Scrollable.ensureVisible(panel,
-            alignment: .2,
-            duration: MediaQuery.disableAnimationsOf(panel)
-                ? Duration.zero
-                : const Duration(milliseconds: 260),
-            curve: Curves.easeOut);
-      }
-    });
   }
 
   @override
@@ -181,37 +158,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             color: AppColors.accentInk(brightness))),
                   ),
               ]),
-          SizedBox(height: compact ? 4 : 10),
-          Semantics(
-              expanded: _showAdminLogin,
-              child: TextButton(
-                key: const Key('adminLoginToggle'),
-                onPressed: _toggleAdmin,
-                style: TextButton.styleFrom(foregroundColor: secondary),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.admin_panel_settings_outlined, size: 18),
-                  const SizedBox(width: 7),
-                  Flexible(
-                      child: Text(
-                          _showAdminLogin
-                              ? 'Hide system login'
-                              : 'Admin / System login',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w500))),
-                  const SizedBox(width: 4),
-                  Icon(
-                      _showAdminLogin
-                          ? Icons.keyboard_arrow_up
-                          : Icons.keyboard_arrow_down,
-                      size: 18),
-                ]),
-              )),
-          if (_showAdminLogin)
-            Padding(
-                key: _adminPanel,
-                padding: const EdgeInsets.only(top: 8, bottom: 16),
-                child: const RoleLoginForm()),
         ]),
         Column(children: [
           Divider(color: border, height: compact ? 12 : 24),

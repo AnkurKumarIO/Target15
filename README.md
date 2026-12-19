@@ -247,7 +247,7 @@ Every person — student, CR, DR, Club Head, SC member — has **one account** a
 2. That inserts one row in `department_council_members` / `club_members` / `user_roles`.
 3. The app's Realtime streams pick it up instantly — the Compose button, dashboards, and role badges appear without re-login. Removing the row removes the powers just as instantly.
 
-**Role tab (hidden "Admin / System login"):** used only by the ACM VNIT admin system account (`@roles.collegebuddy.vnit`) and the rare SC member who is not an enrolled student. If a teammate asks "should I use the Role tab?" the answer is almost always no.
+**Admin / Role assignment:** All students, CRs, DRs, Club Heads, SC members, and Admins sign in using their official college Google account (`@students.vnit.ac.in` / `@vnit.ac.in`). The legacy standalone Admin / System login has been removed.
 
 A **Student** view toggle on role dashboards (and the Roles sheet in the app bar) lets position holders browse the app as a plain student with no elevated post or delete controls (local UI only, no server change).
 

@@ -445,8 +445,7 @@ VALUES ('<acm-club-uuid>', '<core-user-uuid>', 'core_member', true, false, '<hea
 
 Every person has **one account** (see `AUTH_AND_ROLES_GUIDE.md` — the single source of truth for auth):
 
-- **Student** (the only tab for humans): everyone — students, CRs, DRs, TNP Reps, Sports Secretaries, Club Heads, SC members — signs in or registers with their `@students.vnit.ac.in` / `@vnit.ac.in` email via OTP + password. Position powers are attached to this same identity after onboarding by an admin/SC/DR via the Council Dashboard; they appear instantly via Realtime and vanish when the role row is removed.
-- **Admin / System login** (hidden link on the login screen): only for the ACM VNIT admin system account (`<id>@roles.collegebuddy.vnit`, via `RoleIdMapper` + `AuthController.signInWithRoleId`) and the rare SC member who is not an enrolled student. If a teammate asks "should I use the Role tab?" — the answer is almost always **no**.
+- **College Google Sign-In**: everyone — students, CRs, DRs, TNP Reps, Sports Secretaries, Club Heads, SC members, and Admins — signs in with their `@students.vnit.ac.in` / `@vnit.ac.in` Google account. Position powers are attached to this same identity and appear/disappear instantly via Realtime.
 
 No IDs, passwords, or role lists are hardcoded in Flutter; all permissions come from the DB tables below.
 

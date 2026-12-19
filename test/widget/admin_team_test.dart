@@ -51,11 +51,13 @@ void main() {
     await tester.enterText(fields.at(3), 'example-person');
     await tester.enterText(fields.at(4), '12');
     await tap('Save credit');
+    await tap('Confirm');
     expect(find.text('12'), findsOneWidget);
     await tap('Example Person');
     await tap('Development team');
     await tap('Contributors');
     await tap('Save credit');
+    await tap('Confirm');
     final rows = await container.read(teamRepositoryProvider).load();
     expect(rows.single.section, CreditSection.contributors);
     expect(rows.single.github, 'example-user');

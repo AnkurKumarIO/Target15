@@ -7,10 +7,16 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/council_providers.dart';
 import '../../data/council_repository.dart';
+import '../../../admin/presentation/widgets/admin_confirm_dialog.dart';
 import '../widgets/user_search_delegate.dart';
 
 class CouncilDepartmentsTab extends ConsumerWidget {
-  const CouncilDepartmentsTab({super.key});
+  const CouncilDepartmentsTab({
+    super.key,
+    this.confirmActions = false,
+  });
+
+  final bool confirmActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,6 +54,7 @@ class CouncilDepartmentsTab extends ConsumerWidget {
                     departmentId: depts[i - 1].id,
                     deptName: depts[i - 1].name,
                     deptCode: depts[i - 1].code,
+                    confirmActions: confirmActions,
                   ),
           ),
         );
@@ -63,11 +70,13 @@ class _DeptCard extends ConsumerWidget {
     required this.departmentId,
     required this.deptName,
     required this.deptCode,
+    required this.confirmActions,
   });
 
   final String departmentId;
   final String deptName;
   final String deptCode;
+  final bool confirmActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -320,6 +329,21 @@ class _DeptCard extends ConsumerWidget {
       return;
     }
 
+    if (confirmActions && context.mounted) {
+      final targetName = profile.fullName ?? profile.email;
+      final confirmed = await confirmAdminAction(
+        context,
+        title: replacing == null
+            ? 'Confirm Add $label'
+            : 'Confirm Replace $label',
+        message: replacing == null
+            ? 'Assign $targetName as $label of $deptCode?'
+            : 'Replace ${replacing.fullName} with $targetName as $label of $deptCode?',
+        confirmLabel: replacing == null ? 'Confirm Add' : 'Confirm Replace',
+      );
+      if (!confirmed || !context.mounted) return;
+    }
+
     try {
       await ref.read(councilRepositoryProvider).assignDeptLead(
             departmentId: departmentId,
@@ -360,6 +384,17 @@ class _DeptCard extends ConsumerWidget {
     required String label,
     required DeptCouncilAssignment assignment,
   }) async {
+    if (confirmActions) {
+      final confirmed = await confirmAdminAction(
+        context,
+        title: 'Confirm Remove $label',
+        message:
+            'Remove ${assignment.fullName} (${assignment.rollNo}) as $label of $deptCode?',
+        confirmLabel: 'Remove',
+        isDestructive: true,
+      );
+      if (!confirmed || !context.mounted) return;
+    }
     try {
       await ref.read(councilRepositoryProvider).removeDeptLead(assignment.id);
       ref.invalidate(deptLeadsProvider(departmentId));

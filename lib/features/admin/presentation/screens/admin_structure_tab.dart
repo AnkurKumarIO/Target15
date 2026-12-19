@@ -8,6 +8,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/admin_providers.dart';
 import '../../data/admin_repository.dart';
+import '../widgets/admin_confirm_dialog.dart';
 import '../../../../features/profile/domain/department_model.dart';
 import '../../../../features/profile/domain/class_model.dart';
 
@@ -146,18 +147,31 @@ class AdminStructureTab extends ConsumerWidget {
               ),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
-                Navigator.pop(dialogCtx);
+                final deptName = nameCtrl.text.trim();
+                final deptCode = codeCtrl.text.trim().toUpperCase();
+                final confirmed = await confirmAdminAction(
+                  dialogCtx,
+                  title: existing == null
+                      ? 'Confirm Add Department'
+                      : 'Confirm Update Department',
+                  message: existing == null
+                      ? 'Add department "$deptName ($deptCode)" to the institute structure?'
+                      : 'Save changes to "$deptName ($deptCode)"?',
+                  confirmLabel: existing == null ? 'Confirm Add' : 'Confirm Save',
+                );
+                if (!confirmed) return;
+                if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 try {
                   if (existing == null) {
                     await ref.read(adminRepositoryProvider).createDepartment(
-                          name: nameCtrl.text,
-                          code: codeCtrl.text,
+                          name: deptName,
+                          code: deptCode,
                         );
                   } else {
                     await ref.read(adminRepositoryProvider).updateDepartment(
                           id: existing.id,
-                          name: nameCtrl.text,
-                          code: codeCtrl.text,
+                          name: deptName,
+                          code: deptCode,
                         );
                   }
                   ref.invalidate(adminDepartmentsProvider);
@@ -165,7 +179,7 @@ class AdminStructureTab extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(existing == null
-                            ? '${nameCtrl.text.trim()} created.'
+                            ? '$deptName created.'
                             : 'Department updated.'),
                         backgroundColor: AppColors.success,
                       ),
@@ -415,12 +429,21 @@ class _DeptStructureCard extends ConsumerWidget {
                 ),
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
-                  Navigator.pop(dialogCtx);
+                  final sec = sectionCtrl.text.trim().toUpperCase();
+                  final confirmed = await confirmAdminAction(
+                    dialogCtx,
+                    title: 'Confirm Add Section',
+                    message:
+                        'Add Year $selectedYear Section $sec under ${dept.code}?',
+                    confirmLabel: 'Confirm Add',
+                  );
+                  if (!confirmed) return;
+                  if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                   try {
                     await ref.read(adminRepositoryProvider).createClass(
                           departmentId: deptId,
                           year: selectedYear,
-                          section: sectionCtrl.text,
+                          section: sec,
                         );
                     ref.invalidate(adminClassesProvider(deptId));
                     if (context.mounted) {

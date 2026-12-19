@@ -11,7 +11,6 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/features/auth/data/auth_repository.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
 import 'package:college_buddy/features/auth/presentation/screens/create_password_screen.dart';
-import 'package:college_buddy/features/auth/presentation/widgets/role_login_form.dart';
 import 'package:college_buddy/features/auth/presentation/mobile_auth_links.dart';
 import 'package:college_buddy/features/profile/data/profile_repository.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -361,7 +360,7 @@ void main() {
     expect(find.byType(CreatePasswordScreen), findsNothing);
   });
 
-  testWidgets('Compact login scrolls to admin fields with the keyboard open',
+  testWidgets('Compact login keeps Continue with Google reachable',
       (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
@@ -382,18 +381,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Continue with Google').hitTestable(), findsOneWidget);
-    final admin = find.byKey(const Key('adminLoginToggle'));
-    await tester.ensureVisible(admin);
-    await tester.tap(admin);
-    await tester.pumpAndSettle();
-    expect(find.byType(TextField).first.hitTestable(), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'example');
-    tester.view.viewInsets = const FakeViewPadding(bottom: 236);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Login'));
-    await tester.pumpAndSettle();
-    expect(find.text('Login').hitTestable(), findsOneWidget);
-    expect(find.text('example'), findsOneWidget);
+    expect(find.byKey(const Key('adminLoginToggle')), findsNothing);
+    expect(find.text('Admin / System login'), findsNothing);
   });
 
   testWidgets('Unauthenticated user is redirected to LoginScreen',
@@ -416,24 +405,14 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Verify LoginScreen is shown
+    // Verify LoginScreen is shown without Admin / System login
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('College Buddy'), findsOneWidget);
     expect(find.widgetWithText(AppButton, 'Sign In'), findsNothing);
     expect(find.text('Sign Up'), findsNothing);
     expect(
         find.widgetWithText(AppButton, 'Continue with Google'), findsOneWidget);
-    // Admin / System login and ACM credit are anchored at the bottom.
-    final screenHeight =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    expect(
-      tester.getTopLeft(find.byKey(const Key('adminLoginToggle'))).dy,
-      greaterThan(screenHeight * 0.7),
-    );
-    // The role/admin tab never offers OAuth: role accounts stay password-only.
-    expect(find.byType(RoleLoginForm), findsNothing);
-    await tester.tap(find.byKey(const Key('adminLoginToggle')));
-    await tester.pumpAndSettle();
-    expect(find.byType(RoleLoginForm), findsOneWidget);
+    expect(find.byKey(const Key('adminLoginToggle')), findsNothing);
+    expect(find.text('Admin / System login'), findsNothing);
   });
 }

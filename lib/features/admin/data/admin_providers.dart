@@ -7,6 +7,10 @@ final adminStatsProvider = FutureProvider<AdminStats>((ref) {
   return ref.watch(adminRepositoryProvider).getStats();
 });
 
+final adminUsersProvider = FutureProvider<List<AdminUserRecord>>((ref) {
+  return ref.watch(adminRepositoryProvider).getAdminUsers();
+});
+
 final adminElevatedUsersProvider = FutureProvider<List<AdminUserRecord>>((ref) {
   return ref.watch(adminRepositoryProvider).getElevatedUsers();
 });

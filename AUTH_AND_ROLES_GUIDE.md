@@ -144,16 +144,9 @@ Instant, reversible, no re-registration.
 
 ---
 
-## The Role Tab on the Login Screen
+## Unified Google Sign-In
 
-The Role tab on the login screen is **not for students with positions**. It exists for two cases only:
-
-| Who | Why |
-|---|---|
-| **Admin** | Has a system account (`admin@roles.collegebuddy.vnit`) with no student identity — needs the role tab to sign in |
-| **SC members who are not currently enrolled students** | Edge case — alumni or external coordinators |
-
-If a teammate asks "should I use the Role tab?" — the answer is almost always **no**. Sign in as a student.
+Everyone — students, CRs, DRs, TNP Reps, Sports Secretaries, Club Heads, Student Council members, and Admins — signs in with their official VNIT Google account (`@students.vnit.ac.in` / `@vnit.ac.in`). There is no separate Admin / System login form on the login screen.
 
 ---
 

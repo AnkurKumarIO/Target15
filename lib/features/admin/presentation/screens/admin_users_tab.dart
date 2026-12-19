@@ -1,4 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
+import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -7,6 +8,7 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../data/admin_providers.dart';
 import '../../data/admin_repository.dart';
+import '../widgets/admin_confirm_dialog.dart';
 import '../../../council/presentation/widgets/sc_profile_helpers.dart';
 
 class AdminUsersTab extends ConsumerStatefulWidget {
@@ -199,6 +201,7 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
           scrollController: controller,
           onRolesChanged: () {
             ref.invalidate(adminElevatedUsersProvider);
+            ref.invalidate(adminUsersProvider);
             ref.invalidate(adminStatsProvider);
             if (_query.trim().isNotEmpty) _runSearch(_query);
           },
@@ -467,7 +470,10 @@ class _UserDetailSheet extends ConsumerWidget {
               ...user.roles.map((role) => _RoleManageRow(
                     role: role,
                     userId: user.id,
-                    canRemove: role != 'student',
+                    userName: user.fullName ?? user.email,
+                    canRemove: role != 'student' &&
+                        !(role == 'admin' &&
+                            user.id == ref.watch(currentUserProvider)?.id),
                     onRemoved: onRolesChanged,
                   )),
               const SizedBox(height: 20),
@@ -490,6 +496,8 @@ class _UserDetailSheet extends ConsumerWidget {
                     .map((r) => _GrantRoleChip(
                           role: r,
                           userId: user.id,
+                          userName: user.fullName ?? user.email,
+                          rollNo: user.rollNo,
                           onGranted: onRolesChanged,
                         ))
                     .toList(),
@@ -540,12 +548,14 @@ class _RoleManageRow extends ConsumerWidget {
   const _RoleManageRow({
     required this.role,
     required this.userId,
+    required this.userName,
     required this.canRemove,
     required this.onRemoved,
   });
 
   final String role;
   final String userId;
+  final String userName;
   final bool canRemove;
   final VoidCallback onRemoved;
 
@@ -582,11 +592,45 @@ class _RoleManageRow extends ConsumerWidget {
               tooltip: 'Remove role',
               visualDensity: VisualDensity.compact,
               onPressed: () async {
-                await ref
-                    .read(adminRepositoryProvider)
-                    .removeUserRole(userId, role);
-                onRemoved();
-                if (context.mounted) Navigator.pop(context);
+                final confirmed = await confirmAdminAction(
+                  context,
+                  title: 'Remove Role?',
+                  message:
+                      'Are you sure you want to remove ${_roleLabel(role)} from $userName?',
+                  confirmLabel: 'Remove Role',
+                  isDestructive: true,
+                );
+                if (!confirmed || !context.mounted) return;
+                try {
+                  await ref
+                      .read(adminRepositoryProvider)
+                      .removeUserRole(userId, role);
+                  onRemoved();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                            'Removed ${_roleLabel(role)} from $userName.'),
+                        backgroundColor: AppColors.warning,
+                      ),
+                    );
+                    Navigator.pop(context);
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          AppErrorHandler.message(
+                            e,
+                            'Could not remove role. Please try again.',
+                          ),
+                        ),
+                        backgroundColor: AppColors.danger,
+                      ),
+                    );
+                  }
+                }
               },
             ),
         ],
@@ -618,11 +662,15 @@ class _GrantRoleChip extends ConsumerWidget {
   const _GrantRoleChip({
     required this.role,
     required this.userId,
+    required this.userName,
+    required this.rollNo,
     required this.onGranted,
   });
 
   final String role;
   final String userId;
+  final String userName;
+  final String? rollNo;
   final VoidCallback onGranted;
 
   @override
@@ -648,22 +696,51 @@ class _GrantRoleChip extends ConsumerWidget {
           );
           if (scPost == null || !context.mounted) return;
         }
-        await ref
-            .read(adminRepositoryProvider)
-            .grantUserRole(userId, role, portfolio: scPost);
-        onGranted();
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                scPost != null
-                    ? 'Student Council ($scPost) granted.'
-                    : '${_label()} role granted.',
+        final rollInfo = (rollNo?.trim().isNotEmpty ?? false)
+            ? ' (${rollNo!.trim()})'
+            : '';
+        final postInfo = scPost != null ? ' ($scPost)' : '';
+        final confirmed = await confirmAdminAction(
+          context,
+          title: 'Confirm Role Assignment',
+          message:
+              'Grant ${_label()}$postInfo role to $userName$rollInfo?'
+              '${role == 'admin' ? '\n\nWarning: Admin access grants full control over the entire platform.' : ''}',
+          confirmLabel: 'Confirm Grant',
+        );
+        if (!confirmed || !context.mounted) return;
+        try {
+          await ref
+              .read(adminRepositoryProvider)
+              .grantUserRole(userId, role, portfolio: scPost);
+          onGranted();
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  scPost != null
+                      ? 'Student Council ($scPost) granted.'
+                      : '${_label()} role granted.',
+                ),
+                backgroundColor: AppColors.success,
               ),
-              backgroundColor: AppColors.success,
-            ),
-          );
-          Navigator.pop(context);
+            );
+            Navigator.pop(context);
+          }
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  AppErrorHandler.message(
+                    e,
+                    'Could not grant role. Please try again.',
+                  ),
+                ),
+                backgroundColor: AppColors.danger,
+              ),
+            );
+          }
         }
       },
     );
