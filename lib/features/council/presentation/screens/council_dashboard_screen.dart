@@ -75,8 +75,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
   Widget build(BuildContext context) {
     final isStudentView = ref.watch(studentViewModeProvider);
     final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
-    if (rolesState != null &&
-        (isStudentView || !rolesState.isCouncilMember || rolesState.isAdmin)) {
+    if (rolesState != null && (isStudentView || !rolesState.isCouncilMember)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go(AppRoutes.mainPage);
       });
@@ -102,7 +101,6 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
     final needsScPhoto = rolesState != null &&
         !isStudentView &&
         rolesState.isCouncilMember &&
-        !rolesState.isAdmin &&
         (effectivePhotoUrl == null || effectivePhotoUrl.trim().isEmpty);
 
     if (needsScPhoto &&

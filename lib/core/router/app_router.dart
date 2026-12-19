@@ -127,11 +127,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return null;
         }
         if (rolesState != null) {
-          // Admin always goes straight to admin console — no picker
-          if (rolesState.isAdmin) return AppRoutes.adminDashboard;
-
-          // Check if user holds multiple dashboard-worthy roles
-          final hasMultiple = ref.read(hasMultipleDashboardsProvider);
+          // Check if user holds multiple dashboard-worthy roles (including Admin + another role)
+          final hasMultiple = hasMultipleDashboardsFor(rolesState);
           final chosenDashboard = ref.read(activeDashboardProvider);
 
           if (hasMultiple && chosenDashboard == null) {
@@ -139,8 +136,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             return AppRoutes.rolePicker;
           }
 
-          // Single elevated role — go directly
+          // Chosen or single elevated role — go directly
           if (chosenDashboard != null) return chosenDashboard;
+          if (rolesState.isAdmin) return AppRoutes.adminDashboard;
           if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
           if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
           if (rolesState.isCr) return AppRoutes.crDashboard;
@@ -185,17 +183,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return AppRoutes.mainPage;
         }
 
-        // /council/dashboard — SC only. Admin has their own dashboard.
+        // /council/dashboard — SC members only (allowed when also Admin).
         if (currentLoc == AppRoutes.councilDashboard &&
-            (!rolesState.isCouncilMember || rolesState.isAdmin)) {
+            !rolesState.isCouncilMember) {
           return rolesState.isAdmin
               ? AppRoutes.adminDashboard
               : AppRoutes.mainPage;
         }
 
-        // /council/approvals — SC only. Admin does not review campus posts.
+        // /council/approvals — SC members only (allowed when also Admin).
         if (currentLoc == AppRoutes.councilApprovals &&
-            (!rolesState.isCouncilMember || rolesState.isAdmin)) {
+            !rolesState.isCouncilMember) {
           return rolesState.isAdmin
               ? AppRoutes.adminDashboard
               : AppRoutes.mainPage;
@@ -217,7 +215,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // /role-picker — only for multi-role users who haven't chosen yet.
         // If a single-role user somehow lands here, redirect them home.
         if (currentLoc == AppRoutes.rolePicker) {
-          final hasMultiple = ref.read(hasMultipleDashboardsProvider);
+          final hasMultiple = hasMultipleDashboardsFor(rolesState);
           if (!hasMultiple) return AppRoutes.mainPage;
         }
 

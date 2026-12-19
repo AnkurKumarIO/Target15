@@ -44,10 +44,8 @@ class ProfileScreen extends ConsumerWidget {
               .toUpperCase();
 
           final rolesState = rolesAsync.asData?.value;
-          final isScProfile = !embeddedInShell &&
-              rolesState != null &&
-              rolesState.isCouncilMember &&
-              !rolesState.isAdmin;
+          final isScProfile =
+              !embeddedInShell && (rolesState?.isCouncilMember ?? false);
           final photoOverride =
               isScProfile ? ref.watch(scPhotoUrlOverrideProvider) : null;
           final scPhotoUrl = (photoOverride?.trim().isNotEmpty ?? false)

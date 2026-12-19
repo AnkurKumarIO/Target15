@@ -66,53 +66,51 @@ class _AppShellState extends ConsumerState<AppShell> {
   ) {
     final entries = <_RoleEntry>[];
 
+    void openStandardDashboard(String route, {bool push = false}) {
+      ref.read(studentViewModeProvider.notifier).state = false;
+      ref.read(clubHeadViewModeProvider.notifier).state = false;
+      ref.read(activeClubRoleTypeProvider.notifier).state = '';
+      ref.read(activeDashboardProvider.notifier).state = route;
+      if (push) {
+        context.push(route);
+      } else {
+        context.go(route);
+      }
+    }
+
     if (rolesState?.isAdmin ?? false) {
       entries.add(_RoleEntry(
         icon: Icons.admin_panel_settings,
         label: 'Admin Console',
         color: AppColors.danger,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.go(AppRoutes.adminDashboard);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.adminDashboard),
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) &&
-        (rolesState?.isCouncilMember ?? false)) {
+    if (rolesState?.isCouncilMember ?? false) {
       entries.add(_RoleEntry(
         icon: Icons.groups,
         label: 'Council Dashboard',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.go(AppRoutes.councilDashboard);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.councilDashboard),
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) &&
-        (rolesState?.isDeptCouncilLead ?? false)) {
+    if (rolesState?.isDeptCouncilLead ?? false) {
       entries.add(_RoleEntry(
         icon: Icons.business_rounded,
         label: 'DR Dashboard',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.go(AppRoutes.drDashboard);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.drDashboard),
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) && (rolesState?.isCr ?? false)) {
+    if (rolesState?.isCr ?? false) {
       entries.add(_RoleEntry(
         icon: Icons.assignment_ind_rounded,
         label: 'CR Dashboard',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.go(AppRoutes.crDashboard);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.crDashboard),
       ));
     }
 
@@ -121,10 +119,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         icon: Icons.work_outline,
         label: 'TNP Feed',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.push(AppRoutes.tnpFeed);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.tnpFeed, push: true),
       ));
     }
 
@@ -133,36 +128,26 @@ class _AppShellState extends ConsumerState<AppShell> {
         icon: Icons.sports_outlined,
         label: 'Sports Feed',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.push(AppRoutes.sportsFeed);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.sportsFeed, push: true),
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) &&
-        (rolesState?.canOpenDeptNoticesDashboard ?? false)) {
+    if (rolesState?.canOpenDeptNoticesDashboard ?? false) {
       entries.add(_RoleEntry(
         icon: Icons.campaign_outlined,
         label: 'Dept Notices',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.push(AppRoutes.deptNoticesFeed);
-        },
+        onTap: () =>
+            openStandardDashboard(AppRoutes.deptNoticesFeed, push: true),
       ));
     }
 
-    if (!(rolesState?.isAdmin ?? false) &&
-        (rolesState?.isStudentMentor ?? false)) {
+    if (rolesState?.isStudentMentor ?? false) {
       entries.add(_RoleEntry(
         icon: Icons.supervisor_account_outlined,
         label: 'Mentor Dashboard',
         color: colorScheme.primary,
-        onTap: () {
-          ref.read(studentViewModeProvider.notifier).state = false;
-          context.go(AppRoutes.mentorDashboard);
-        },
+        onTap: () => openStandardDashboard(AppRoutes.mentorDashboard),
       ));
     }
 
@@ -201,64 +186,73 @@ class _AppShellState extends ConsumerState<AppShell> {
     final entries = _buildRoleEntries(context, ref, rolesState, colorScheme);
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetCtx) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Handle
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 12, bottom: 8),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: borderColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Text('Your Roles', style: AppTextStyles.titleMedium),
-              ),
-              ...entries.map((e) => ListTile(
-                    leading: Container(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.78,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Handle
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 12, bottom: 8),
                       width: 36,
-                      height: 36,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: e.color.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+                        color: borderColor,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                      child: Icon(e.icon, size: 18, color: e.color),
                     ),
-                    title: Text(e.label,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface)),
-                    trailing: Icon(Icons.chevron_right,
-                        color: AppColors.adaptiveTextSecondary(
-                            Theme.of(context).brightness)),
-                    onTap: () {
-                      Navigator.of(sheetCtx).pop();
-                      e.onTap();
-                    },
-                  )),
-              // Student view toggle
-              if (hasAnyRole && !isStudentView) ...[
-                const Divider(height: 24),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: StudentViewButton(),
-                ),
-              ],
-              const SizedBox(height: 12),
-            ],
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Text('Your Roles', style: AppTextStyles.titleMedium),
+                  ),
+                  ...entries.map((e) => ListTile(
+                        leading: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: e.color.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(e.icon, size: 18, color: e.color),
+                        ),
+                        title: Text(e.label,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: colorScheme.onSurface)),
+                        trailing: Icon(Icons.chevron_right,
+                            color: AppColors.adaptiveTextSecondary(
+                                Theme.of(context).brightness)),
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          e.onTap();
+                        },
+                      )),
+                  // Student view toggle
+                  if (hasAnyRole && !isStudentView) ...[
+                    const Divider(height: 24),
+                    const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      child: StudentViewButton(),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
           ),
         );
       },

@@ -338,9 +338,7 @@ String resolveNotificationNavigationRoute(
     case '/sports':
       return '/sports?tab=intramural';
     case '/council/dashboard':
-      if (rolesState != null &&
-          rolesState.isCouncilMember &&
-          !rolesState.isAdmin) {
+      if (rolesState != null && rolesState.isCouncilMember) {
         return '/council/dashboard';
       }
       return '/main-page';

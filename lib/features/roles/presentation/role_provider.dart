@@ -342,7 +342,6 @@ class UserRolesState {
   /// True when an appointed SC member still needs to upload their SC photo.
   bool get needsScPhotoUpload =>
       isCouncilMember &&
-      !isAdmin &&
       (scPhotoUrl == null || scPhotoUrl!.trim().isEmpty);
 
   bool hasRole(AppRole role) {
@@ -733,24 +732,29 @@ final activeClubRoleTypeProvider = StateProvider<String>((ref) => '');
 /// role picker if they hold more than one elevated role.
 final activeDashboardProvider = StateProvider<String?>((ref) => null);
 
+/// Counts distinct elevated role dashboards held in [rolesState].
+bool hasMultipleDashboardsFor(UserRolesState rolesState) {
+  var count = 0;
+  if (rolesState.isAdmin) count++;
+  if (rolesState.isCouncilMember) count++;
+  if (rolesState.isCr) count++;
+  if (rolesState.isDeptCouncilLead) count++;
+  if (rolesState.canOpenDeptNoticesDashboard) count++;
+  if (rolesState.isTnpRep) count++;
+  if (rolesState.isSportsSec) count++;
+  if (rolesState.isStudentMentor) count++;
+  if (rolesState.isClubHeadAnywhere) count++;
+  if (rolesState.coreManagedClubIds.isNotEmpty) count++;
+  return count > 1;
+}
+
 /// True when the current user holds more than one elevated role that maps
 /// to a distinct dashboard — meaning the router should show the role picker
 /// rather than auto-redirecting.
 final hasMultipleDashboardsProvider = Provider<bool>((ref) {
   final rolesState = ref.watch(currentUserRolesProvider).asData?.value;
   if (rolesState == null) return false;
-
-  int count = 0;
-  if (rolesState.isAdmin)          count++;
-  if (rolesState.isCouncilMember)  count++;
-  if (rolesState.isCr)             count++;
-  if (rolesState.isDeptCouncilLead) count++;
-  if (rolesState.canOpenDeptNoticesDashboard) count++;
-  if (rolesState.isStudentMentor) count++;
-  if (rolesState.isClubHeadAnywhere) count++;
-  if (rolesState.coreManagedClubIds.isNotEmpty) count++;
-
-  return count > 1;
+  return hasMultipleDashboardsFor(rolesState);
 });
 
 /// Active roles used by UI, navigation guards, and permission providers.

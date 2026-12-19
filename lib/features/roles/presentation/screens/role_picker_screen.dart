@@ -150,6 +150,24 @@ class RolePickerScreen extends ConsumerWidget {
       ));
     }
 
+    if (rolesState.isTnpRep) {
+      opts.add(const _DashboardOption(
+        route: AppRoutes.tnpFeed,
+        icon: Icons.work_outline,
+        label: 'TNP Feed',
+        subtitle: 'Publish and manage training & placement updates',
+      ));
+    }
+
+    if (rolesState.isSportsSec) {
+      opts.add(const _DashboardOption(
+        route: AppRoutes.sportsFeed,
+        icon: Icons.sports_outlined,
+        label: 'Sports Feed',
+        subtitle: 'Publish and manage department sports notices',
+      ));
+    }
+
     if (rolesState.isStudentMentor) {
       opts.add(const _DashboardOption(
         route: AppRoutes.mentorDashboard,
