@@ -143,8 +143,119 @@ class AdoptionRepository {
 
   Future<List<ClassAdoptionSummary>> getAllClassSummaries() async {
     if (preview) return _sampleClassSummaries;
-    final rows = await _supabase.from('classes').select('id');
-    return [for (final row in rows) await getClassSummary(row['id'] as String)];
+    try {
+      final result =
+          await _supabase.rpc<dynamic>('get_all_class_adoption_summaries');
+      if (result is List) {
+        return result
+            .whereType<Map<dynamic, dynamic>>()
+            .map((e) => ClassAdoptionSummary.fromJson(
+                  Map<String, dynamic>.from(e),
+                ))
+            .toList();
+      }
+    } on PostgrestException catch (e) {
+      // Fall back to direct aggregated queries if the batch RPC is not yet
+      // deployed on Supabase (PGRST202 / undefined_function 42883).
+      final isMissingRpc = e.code == 'PGRST202' ||
+          e.code == '42883' ||
+          e.message.contains('get_all_class_adoption_summaries');
+      if (!isMissingRpc) rethrow;
+    }
+
+    return _getAllClassSummariesDirect();
+  }
+
+  /// Aggregates registration stats across all classes using paginated table
+  /// queries rather than N+1 sequential per-class RPC round-trips.
+  Future<List<ClassAdoptionSummary>> _getAllClassSummariesDirect() async {
+    final classRows = await _supabase
+        .from('classes')
+        .select('id, year, section, departments(code)')
+        .order('year')
+        .order('section') as List<dynamic>;
+
+    if (classRows.isEmpty) return [];
+
+    final now = DateTime.now().toUtc();
+    final weekAgo = now.subtract(const Duration(days: 7));
+    final monthAgo = now.subtract(const Duration(days: 30));
+
+    final totalByClass = <String, int>{};
+    final weekByClass = <String, int>{};
+    final monthByClass = <String, int>{};
+    final latestByClass = <String, DateTime>{};
+
+    const pageSize = 1000;
+    var offset = 0;
+    while (true) {
+      final page = await _supabase
+          .from('profiles')
+          .select('class_id, created_at')
+          .eq('is_onboarded', true)
+          .not('class_id', 'is', null)
+          .range(offset, offset + pageSize - 1) as List<dynamic>;
+
+      for (final raw in page) {
+        final row = raw as Map<String, dynamic>;
+        final classId = row['class_id'] as String?;
+        if (classId == null) continue;
+
+        totalByClass[classId] = (totalByClass[classId] ?? 0) + 1;
+
+        final createdStr = row['created_at'] as String?;
+        final createdAt =
+            createdStr != null ? DateTime.tryParse(createdStr)?.toUtc() : null;
+        if (createdAt != null) {
+          if (!createdAt.isBefore(weekAgo)) {
+            weekByClass[classId] = (weekByClass[classId] ?? 0) + 1;
+          }
+          if (!createdAt.isBefore(monthAgo)) {
+            monthByClass[classId] = (monthByClass[classId] ?? 0) + 1;
+          }
+          final prevLatest = latestByClass[classId];
+          if (prevLatest == null || createdAt.isAfter(prevLatest)) {
+            latestByClass[classId] = createdAt;
+          }
+        }
+      }
+
+      if (page.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    final summaries = classRows.map((raw) {
+      final row = raw as Map<String, dynamic>;
+      final classId = row['id'] as String;
+      final dept = row['departments'] as Map<String, dynamic>?;
+      final deptCode = (dept?['code'] as String?) ?? '';
+      final year = (row['year'] as num?)?.toInt() ?? 1;
+      final section = (row['section'] as String?) ?? 'A';
+      final className = deptCode.isNotEmpty
+          ? '$deptCode $year-$section'
+          : 'Year $year - Sec $section';
+
+      return ClassAdoptionSummary(
+        classId: classId,
+        className: className,
+        departmentCode: deptCode,
+        year: year,
+        section: section,
+        totalRegistered: totalByClass[classId] ?? 0,
+        joinedThisWeek: weekByClass[classId] ?? 0,
+        joinedThisMonth: monthByClass[classId] ?? 0,
+        latestJoin: latestByClass[classId],
+      );
+    }).toList()
+      ..sort((a, b) {
+        final d = a.departmentCode.compareTo(b.departmentCode);
+        if (d != 0) return d;
+        final y = a.year.compareTo(b.year);
+        if (y != 0) return y;
+        return a.section.compareTo(b.section);
+      });
+
+    return summaries;
   }
 
   Future<List<StudentRosterItem>> getClassStudents(String classId) async {

@@ -130,6 +130,57 @@ class AdminRepository {
 
   // ─── Users ────────────────────────────────────────────────────────────────
 
+  /// Shared helper to attach `user_roles` to raw `profiles` rows
+  /// (including nested `departments(code)`). Batches `inFilter` calls to stay
+  /// within PostgREST URL length limits.
+  Future<List<AdminUserRecord>> _mapProfilesWithRoles(
+    List<dynamic> profiles, {
+    List<String> fallbackRoles = const ['student'],
+  }) async {
+    if (profiles.isEmpty) return [];
+
+    final userIds = profiles.map((p) => p['id'] as String).toList();
+    final rolesByUser = <String, List<String>>{};
+
+    const batchSize = 200;
+    for (var i = 0; i < userIds.length; i += batchSize) {
+      final chunk = userIds.sublist(
+        i,
+        i + batchSize > userIds.length ? userIds.length : i + batchSize,
+      );
+      final roles = await _supabase
+          .from('user_roles')
+          .select('user_id, role')
+          .inFilter('user_id', chunk) as List<dynamic>;
+
+      for (final r in roles) {
+        final row = r as Map<String, dynamic>;
+        rolesByUser
+            .putIfAbsent(row['user_id'] as String, () => [])
+            .add(row['role'] as String);
+      }
+    }
+
+    return profiles.map((raw) {
+      final p = raw as Map<String, dynamic>;
+      final dept = p['departments'] as Map<String, dynamic>?;
+      final id = p['id'] as String;
+      return AdminUserRecord(
+        id:             id,
+        email:          (p['email'] as String?) ?? '',
+        fullName:       p['full_name'] as String?,
+        rollNo:         p['roll_no'] as String?,
+        departmentCode: dept?['code'] as String?,
+        year:           p['year'] as int?,
+        isOnboarded:    (p['is_onboarded'] as bool?) ?? false,
+        roles:          rolesByUser[id] ?? fallbackRoles,
+        createdAt:      p['created_at'] != null
+            ? DateTime.tryParse(p['created_at'] as String)
+            : null,
+      );
+    }).toList();
+  }
+
   /// Search users by name, roll number, or email. Returns up to 30.
   Future<List<AdminUserRecord>> searchUsers(String query) async {
     if (query.trim().isEmpty) return [];
@@ -139,39 +190,9 @@ class AdminRepository {
         .from('profiles')
         .select('id, email, full_name, roll_no, year, is_onboarded, created_at, departments(code)')
         .or('full_name.ilike.%$q%,roll_no.ilike.%$q%,email.ilike.%$q%')
-        .limit(30) as List;
+        .limit(30) as List<dynamic>;
 
-    if (profiles.isEmpty) return [];
-
-    final userIds = profiles.map((p) => p['id'] as String).toList();
-    final roles = await _supabase
-        .from('user_roles')
-        .select('user_id, role')
-        .inFilter('user_id', userIds) as List;
-
-    final rolesByUser = <String, List<String>>{};
-    for (final r in roles) {
-      rolesByUser
-          .putIfAbsent(r['user_id'] as String, () => [])
-          .add(r['role'] as String);
-    }
-
-    return profiles.map((p) {
-      final dept = p['departments'] as Map<String, dynamic>?;
-      return AdminUserRecord(
-        id:             p['id'] as String,
-        email:          (p['email'] as String?) ?? '',
-        fullName:       p['full_name'] as String?,
-        rollNo:         p['roll_no'] as String?,
-        departmentCode: dept?['code'] as String?,
-        year:           p['year'] as int?,
-        isOnboarded:    (p['is_onboarded'] as bool?) ?? false,
-        roles:          rolesByUser[p['id'] as String] ?? ['student'],
-        createdAt:      p['created_at'] != null
-            ? DateTime.tryParse(p['created_at'] as String)
-            : null,
-      );
-    }).toList();
+    return _mapProfilesWithRoles(profiles);
   }
 
   /// Load all users who currently hold the 'admin' role, including any other
@@ -180,7 +201,7 @@ class AdminRepository {
     final adminRoles = await _supabase
         .from('user_roles')
         .select('user_id')
-        .eq('role', 'admin') as List;
+        .eq('role', 'admin') as List<dynamic>;
 
     if (adminRoles.isEmpty) return [];
     final userIds =
@@ -190,38 +211,14 @@ class AdminRepository {
         .from('profiles')
         .select(
             'id, email, full_name, roll_no, year, is_onboarded, created_at, departments(code)')
-        .inFilter('id', userIds) as List;
+        .inFilter('id', userIds) as List<dynamic>;
 
-    final allRoles = await _supabase
-        .from('user_roles')
-        .select('user_id, role')
-        .inFilter('user_id', userIds) as List;
-
-    final rolesByUser = <String, List<String>>{};
-    for (final r in allRoles) {
-      rolesByUser
-          .putIfAbsent(r['user_id'] as String, () => [])
-          .add(r['role'] as String);
-    }
-
-    final admins = profiles.map((p) {
-      final dept = p['departments'] as Map<String, dynamic>?;
-      return AdminUserRecord(
-        id: p['id'] as String,
-        email: (p['email'] as String?) ?? '',
-        fullName: p['full_name'] as String?,
-        rollNo: p['roll_no'] as String?,
-        departmentCode: dept?['code'] as String?,
-        year: p['year'] as int?,
-        isOnboarded: (p['is_onboarded'] as bool?) ?? false,
-        roles: rolesByUser[p['id'] as String] ?? ['admin'],
-        createdAt: p['created_at'] != null
-            ? DateTime.tryParse(p['created_at'] as String)
-            : null,
-      );
-    }).toList()
-      ..sort((a, b) => (a.rollNo ?? a.fullName ?? a.email)
-          .compareTo(b.rollNo ?? b.fullName ?? b.email));
+    final admins = await _mapProfilesWithRoles(
+      profiles,
+      fallbackRoles: const ['admin'],
+    );
+    admins.sort((a, b) => (a.rollNo ?? a.fullName ?? a.email)
+        .compareTo(b.rollNo ?? b.fullName ?? b.email));
     return admins;
   }
 
@@ -230,44 +227,64 @@ class AdminRepository {
     final roles = await _supabase
         .from('user_roles')
         .select('user_id, role')
-        .neq('role', 'student') as List;
+        .neq('role', 'student') as List<dynamic>;
 
     if (roles.isEmpty) return [];
     final userIds = roles.map((r) => r['user_id'] as String).toSet().toList();
 
-    final profiles = await _supabase
-        .from('profiles')
-        .select('id, email, full_name, roll_no, year, is_onboarded, created_at, departments(code)')
-        .inFilter('id', userIds) as List;
-
-    final allRoles = await _supabase
-        .from('user_roles')
-        .select('user_id, role')
-        .inFilter('user_id', userIds) as List;
-
-    final rolesByUser = <String, List<String>>{};
-    for (final r in allRoles) {
-      rolesByUser
-          .putIfAbsent(r['user_id'] as String, () => [])
-          .add(r['role'] as String);
+    final profiles = <dynamic>[];
+    const batchSize = 200;
+    for (var i = 0; i < userIds.length; i += batchSize) {
+      final chunk = userIds.sublist(
+        i,
+        i + batchSize > userIds.length ? userIds.length : i + batchSize,
+      );
+      final batch = await _supabase
+          .from('profiles')
+          .select('id, email, full_name, roll_no, year, is_onboarded, created_at, departments(code)')
+          .inFilter('id', chunk) as List<dynamic>;
+      profiles.addAll(batch);
     }
 
-    return profiles.map((p) {
-      final dept = p['departments'] as Map<String, dynamic>?;
-      return AdminUserRecord(
-        id:             p['id'] as String,
-        email:          (p['email'] as String?) ?? '',
-        fullName:       p['full_name'] as String?,
-        rollNo:         p['roll_no'] as String?,
-        departmentCode: dept?['code'] as String?,
-        year:           p['year'] as int?,
-        isOnboarded:    (p['is_onboarded'] as bool?) ?? false,
-        roles:          rolesByUser[p['id'] as String] ?? ['student'],
-        createdAt: p['created_at'] != null
-            ? DateTime.tryParse(p['created_at'] as String)
-            : null,
-      );
-    }).toList();
+    final users = await _mapProfilesWithRoles(profiles);
+    users.sort((a, b) => (a.fullName ?? a.rollNo ?? a.email)
+        .toLowerCase()
+        .compareTo((b.fullName ?? b.rollNo ?? b.email).toLowerCase()));
+    return users;
+  }
+
+  /// Load all users belonging to [departmentId] and optionally filtered by [year].
+  Future<List<AdminUserRecord>> getUsersByBranchAndYear({
+    required String departmentId,
+    int? year,
+  }) async {
+    final profiles = <dynamic>[];
+    const pageSize = 1000;
+    var offset = 0;
+
+    while (true) {
+      var query = _supabase
+          .from('profiles')
+          .select('id, email, full_name, roll_no, year, is_onboarded, created_at, departments(code)')
+          .eq('department_id', departmentId);
+      if (year != null) {
+        query = query.eq('year', year);
+      }
+      final page = await query
+          .order('roll_no', ascending: true)
+          .order('full_name', ascending: true)
+          .range(offset, offset + pageSize - 1) as List<dynamic>;
+
+      profiles.addAll(page);
+      if (page.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    final users = await _mapProfilesWithRoles(profiles);
+    users.sort((a, b) => (a.rollNo ?? a.fullName ?? a.email)
+        .toLowerCase()
+        .compareTo((b.rollNo ?? b.fullName ?? b.email).toLowerCase()));
+    return users;
   }
 
   /// Remove a specific role from a user (by user_id + role string).

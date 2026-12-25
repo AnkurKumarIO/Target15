@@ -26,26 +26,42 @@ class _MockSupabaseClient extends Mock implements SupabaseClient {}
 class _MockGoTrueClient extends Mock implements GoTrueClient {}
 
 class _FakeAdminRepository extends Fake implements AdminRepository {
-  _FakeAdminRepository({
-    List<AdminUserRecord>? initialAdmins,
-    List<AdminUserRecord>? initialElevated,
-    List<DepartmentModel>? initialDepts,
-  })  : admins = List.of(initialAdmins ?? const []),
-        elevated = List.of(initialElevated ?? const []),
-        depts = List.of(initialDepts ?? const []);
-
   final List<AdminUserRecord> admins;
   final List<AdminUserRecord> elevated;
+  final List<AdminUserRecord> allStudents;
   final List<DepartmentModel> depts;
   final List<ClassModel> classes = [];
   final List<(String userId, String role)> granted = [];
   final List<(String userId, String role)> removed = [];
+
+  _FakeAdminRepository({
+    List<AdminUserRecord>? initialAdmins,
+    List<AdminUserRecord>? initialElevated,
+    List<AdminUserRecord>? initialStudents,
+    List<DepartmentModel>? initialDepts,
+  })  : admins = List.of(initialAdmins ?? const []),
+        elevated = List.of(initialElevated ?? const []),
+        allStudents = List.of(initialStudents ?? const []),
+        depts = List.of(initialDepts ?? const []);
 
   @override
   Future<List<AdminUserRecord>> getAdminUsers() async => List.of(admins);
 
   @override
   Future<List<AdminUserRecord>> getElevatedUsers() async => List.of(elevated);
+
+  @override
+  Future<List<AdminUserRecord>> getUsersByBranchAndYear({
+    required String departmentId,
+    int? year,
+  }) async {
+    final dept = depts.where((d) => d.id == departmentId).firstOrNull;
+    return allStudents
+        .where((u) =>
+            (dept == null || u.departmentCode == dept.code) &&
+            (year == null || u.year == year))
+        .toList();
+  }
 
   @override
   Future<List<DepartmentModel>> getDepartments() async => List.of(depts);
@@ -348,6 +364,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Elevated Roles'), findsOneWidget);
+    expect(find.text('Branchwise'), findsOneWidget);
+    await tester.tap(find.text('Elevated Roles'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Target Student'));
     await tester.pumpAndSettle();
 
@@ -392,6 +413,74 @@ void main() {
     await tester.tap(find.text('Remove Role'));
     await tester.pumpAndSettle();
     expect(repo.removed, [('u-2', 'student_mentor')]);
+  });
+
+  testWidgets(
+      'AdminUsersTab shows Branchwise dropdown with year-wise student lists',
+      (tester) async {
+    final repo = _FakeAdminRepository(
+      initialElevated: const [
+        AdminUserRecord(
+          id: 'u-elev',
+          email: 'bt24cse001@students.vnit.ac.in',
+          fullName: 'Council Member',
+          rollNo: 'BT24CSE001',
+          departmentCode: 'CSE',
+          year: 3,
+          isOnboarded: true,
+          roles: ['student', 'council_member'],
+        ),
+      ],
+      initialDepts: const [
+        DepartmentModel(
+          id: 'dept-cse',
+          name: 'Computer Science and Engineering',
+          code: 'CSE',
+        ),
+      ],
+      initialStudents: const [
+        AdminUserRecord(
+          id: 'u-cse-2',
+          email: 'bt25cse010@students.vnit.ac.in',
+          fullName: 'Regular CSE Student',
+          rollNo: 'BT25CSE010',
+          departmentCode: 'CSE',
+          year: 2,
+          isOnboarded: true,
+          roles: ['student'],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(mockSupabase),
+          adminRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(home: Scaffold(body: AdminUsersTab())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Elevated Roles'), findsOneWidget);
+    expect(find.text('Branchwise'), findsOneWidget);
+    expect(find.text('Regular CSE Student'), findsNothing);
+
+    await tester.tap(find.text('Branchwise'));
+    await tester.pumpAndSettle();
+    expect(find.text('CSE'), findsOneWidget);
+
+    await tester.tap(find.text('CSE'));
+    await tester.pumpAndSettle();
+    expect(find.text('1st Year'), findsOneWidget);
+    expect(find.text('2nd Year'), findsOneWidget);
+    expect(find.text('3rd Year'), findsOneWidget);
+    expect(find.text('4th Year'), findsOneWidget);
+
+    await tester.tap(find.text('2nd Year'));
+    await tester.pumpAndSettle();
+    expect(find.text('Regular CSE Student'), findsOneWidget);
   });
 
   testWidgets(

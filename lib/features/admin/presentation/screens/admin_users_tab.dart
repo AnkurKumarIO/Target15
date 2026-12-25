@@ -10,6 +10,7 @@ import '../../data/admin_providers.dart';
 import '../../data/admin_repository.dart';
 import '../widgets/admin_confirm_dialog.dart';
 import '../../../council/presentation/widgets/sc_profile_helpers.dart';
+import '../../../profile/domain/department_model.dart';
 
 class AdminUsersTab extends ConsumerStatefulWidget {
   const AdminUsersTab({super.key});
@@ -54,7 +55,6 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
 
   @override
   Widget build(BuildContext context) {
-    final elevatedAsync = ref.watch(adminElevatedUsersProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -118,32 +118,23 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
                       emptySubtitle:
                           'Try a different name, roll number or email.',
                     )
-                  : elevatedAsync.when(
-                      loading: () => const LoadingView(),
-                      error: (e, _) => ErrorView(
-                          message: AppErrorHandler.message(
-                              e, 'We couldn’t load the user list.'),
-                          onRetry: () =>
-                              ref.invalidate(adminElevatedUsersProvider)),
-                      data: (users) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  : RefreshIndicator(
+                      color: colorScheme.primary,
+                      onRefresh: () async {
+                        ref.invalidate(adminElevatedUsersProvider);
+                        ref.invalidate(adminDepartmentsProvider);
+                        ref.invalidate(adminBranchYearUsersProvider);
+                        setState(() => _searchResults = null);
+                      },
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            child: Text(
-                              'Users with elevated roles  •  ${users.length}',
-                              style:
-                                  TextStyle(fontSize: 12, color: textSecondary),
-                            ),
+                          _ElevatedRolesDropdown(
+                            onSelectUser: (u) => _showUserDetail(context, u),
                           ),
-                          Expanded(
-                            child: _buildUserList(
-                              context,
-                              users,
-                              emptyTitle: 'No elevated users',
-                              emptySubtitle:
-                                  'No one has been assigned a council, admin or club role yet.',
-                            ),
+                          const SizedBox(height: 12),
+                          _BranchwiseDropdown(
+                            onSelectUser: (u) => _showUserDetail(context, u),
                           ),
                         ],
                       ),
@@ -169,6 +160,8 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
       color: Theme.of(context).colorScheme.primary,
       onRefresh: () async {
         ref.invalidate(adminElevatedUsersProvider);
+        ref.invalidate(adminDepartmentsProvider);
+        ref.invalidate(adminBranchYearUsersProvider);
         setState(() => _searchResults = null);
       },
       child: ListView.separated(
@@ -203,8 +196,497 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
             ref.invalidate(adminElevatedUsersProvider);
             ref.invalidate(adminUsersProvider);
             ref.invalidate(adminStatsProvider);
+            ref.invalidate(adminBranchYearUsersProvider);
             if (_query.trim().isNotEmpty) _runSearch(_query);
           },
+        ),
+      ),
+    );
+  }
+}
+
+// ── Top-level Users Dropdowns ─────────────────────────────────────────────────
+
+class _DropdownSectionCard extends StatelessWidget {
+  const _DropdownSectionCard({
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    this.countLabel,
+    required this.children,
+  });
+
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final String? countLabel;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
+    return Material(
+      color: AppColors.adaptiveCard(brightness),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            0,
+            AppSpacing.sm,
+            AppSpacing.sm,
+          ),
+          leading: Container(
+            padding: AppSpacing.paddingXs,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            ),
+            child: Icon(icon, size: 20, color: accentColor),
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.titleSmall.copyWith(
+                    color: textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (countLabel != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                  ),
+                  child: Text(
+                    countLabel!,
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: accentColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(fontSize: 11, color: textSecondary),
+          ),
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
+class _ElevatedRolesDropdown extends ConsumerWidget {
+  const _ElevatedRolesDropdown({required this.onSelectUser});
+  final ValueChanged<AdminUserRecord> onSelectUser;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final elevatedAsync = ref.watch(adminElevatedUsersProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textSecondary = AppColors.adaptiveTextSecondary(theme.brightness);
+
+    return _DropdownSectionCard(
+      icon: Icons.verified_user_outlined,
+      accentColor: colorScheme.primary,
+      title: 'Elevated Roles',
+      subtitle: 'Admins, Student Council, Mentors, Clubs & Reps',
+      countLabel: elevatedAsync.maybeWhen(
+        data: (users) => '${users.length}',
+        orElse: () => null,
+      ),
+      children: [
+        elevatedAsync.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          ),
+          error: (e, _) => Padding(
+            padding: const EdgeInsets.all(12),
+            child: InlineFailure(
+              message: AppErrorHandler.message(
+                  e, 'We couldn’t load elevated users.'),
+              onRetry: () => ref.invalidate(adminElevatedUsersProvider),
+            ),
+          ),
+          data: (users) {
+            if (users.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No one has been assigned a council, admin or club role yet.',
+                  style: TextStyle(fontSize: 12, color: textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (int i = 0; i < users.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  _UserCard(
+                    user: users[i],
+                    onRoleTap: () => onSelectUser(users[i]),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _BranchwiseDropdown extends ConsumerWidget {
+  const _BranchwiseDropdown({required this.onSelectUser});
+  final ValueChanged<AdminUserRecord> onSelectUser;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final deptsAsync = ref.watch(adminDepartmentsProvider);
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final infoColor = AppColors.adaptiveInfo(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
+    return _DropdownSectionCard(
+      icon: Icons.account_tree_outlined,
+      accentColor: infoColor,
+      title: 'Branchwise',
+      subtitle: 'Select a branch and year to browse all students',
+      countLabel: deptsAsync.maybeWhen(
+        data: (depts) => '${depts.length} branches',
+        orElse: () => null,
+      ),
+      children: [
+        deptsAsync.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          ),
+          error: (e, _) => Padding(
+            padding: const EdgeInsets.all(12),
+            child: InlineFailure(
+              message:
+                  AppErrorHandler.message(e, 'We couldn’t load departments.'),
+              onRetry: () => ref.invalidate(adminDepartmentsProvider),
+            ),
+          ),
+          data: (depts) {
+            if (depts.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No departments configured yet.',
+                  style: TextStyle(fontSize: 12, color: textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              );
+            }
+            final sorted = List<DepartmentModel>.from(depts)
+              ..sort((a, b) => a.code.compareTo(b.code));
+            return Column(
+              children: [
+                for (int i = 0; i < sorted.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  _BranchDropdownTile(
+                    dept: sorted[i],
+                    onSelectUser: onSelectUser,
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _BranchDropdownTile extends ConsumerStatefulWidget {
+  const _BranchDropdownTile({
+    required this.dept,
+    required this.onSelectUser,
+  });
+
+  final DepartmentModel dept;
+  final ValueChanged<AdminUserRecord> onSelectUser;
+
+  @override
+  ConsumerState<_BranchDropdownTile> createState() =>
+      _BranchDropdownTileState();
+}
+
+class _BranchDropdownTileState extends ConsumerState<_BranchDropdownTile> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+
+    final yearsSet = <int>{
+      1,
+      2,
+      3,
+      4,
+      if (widget.dept.code.toUpperCase() == 'ARCH') 5,
+    };
+    if (_expanded) {
+      final classes =
+          ref.watch(adminClassesProvider(widget.dept.id)).valueOrNull;
+      if (classes != null) {
+        for (final c in classes) {
+          yearsSet.add(c.year);
+        }
+      }
+    }
+    final years = yearsSet.toList()..sort();
+
+    return Material(
+      color: colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          onExpansionChanged: (v) => setState(() => _expanded = v),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          leading: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: colorScheme.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              widget.dept.code,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: colorScheme.primary,
+              ),
+            ),
+          ),
+          title: Text(
+            widget.dept.name,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: textPrimary,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          children: [
+            for (int i = 0; i < years.length; i++) ...[
+              if (i > 0) const SizedBox(height: 6),
+              _YearDropdownTile(
+                dept: widget.dept,
+                year: years[i],
+                onSelectUser: widget.onSelectUser,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _YearDropdownTile extends ConsumerStatefulWidget {
+  const _YearDropdownTile({
+    required this.dept,
+    required this.year,
+    required this.onSelectUser,
+  });
+
+  final DepartmentModel dept;
+  final int year;
+  final ValueChanged<AdminUserRecord> onSelectUser;
+
+  @override
+  ConsumerState<_YearDropdownTile> createState() => _YearDropdownTileState();
+}
+
+class _YearDropdownTileState extends ConsumerState<_YearDropdownTile> {
+  bool _expanded = false;
+
+  String _yearLabel(int year) {
+    return switch (year) {
+      1 => '1st Year',
+      2 => '2nd Year',
+      3 => '3rd Year',
+      4 => '4th Year',
+      5 => '5th Year',
+      _ => 'Year $year',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+
+    final query = BranchYearQuery(
+      departmentId: widget.dept.id,
+      year: widget.year,
+    );
+    final usersAsync =
+        _expanded ? ref.watch(adminBranchYearUsersProvider(query)) : null;
+
+    return Material(
+      color: AppColors.adaptiveCard(brightness),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          onExpansionChanged: (v) => setState(() => _expanded = v),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+          childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          leading: Icon(Icons.school_outlined, size: 17, color: textSecondary),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _yearLabel(widget.year),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: textPrimary,
+                  ),
+                ),
+              ),
+              if (usersAsync != null)
+                usersAsync.maybeWhen(
+                  data: (users) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary.withValues(alpha: 0.1),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusFull),
+                    ),
+                    child: Text(
+                      '${users.length}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  loading: () => const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 1.8),
+                  ),
+                  orElse: () => const SizedBox.shrink(),
+                ),
+            ],
+          ),
+          children: [
+            if (usersAsync != null)
+              usersAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                ),
+                error: (e, _) => Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: InlineFailure(
+                    message: AppErrorHandler.message(
+                        e, 'We couldn’t load students for this year.'),
+                    onRetry: () =>
+                        ref.invalidate(adminBranchYearUsersProvider(query)),
+                  ),
+                ),
+                data: (users) {
+                  if (users.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'No students found in ${widget.dept.code} • ${_yearLabel(widget.year)}.',
+                        style: TextStyle(fontSize: 11.5, color: textSecondary),
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (int i = 0; i < users.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        _UserCard(
+                          user: users[i],
+                          onRoleTap: () => widget.onSelectUser(users[i]),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+          ],
         ),
       ),
     );

@@ -146,9 +146,11 @@ class CouncilOverviewTab extends ConsumerWidget {
               for (final c in classes) {
                 byDept.putIfAbsent(c.departmentCode, () => []).add(c);
               }
+              final deptEntries = byDept.entries.toList()
+                ..sort((a, b) => a.key.compareTo(b.key));
 
               return Column(
-                children: byDept.entries.map((entry) {
+                children: deptEntries.map((entry) {
                   final deptClasses = entry.value;
                   final totalReg = deptClasses.fold<int>(
                       0, (sum, c) => sum + (c.totalRegistered as int));
