@@ -1,8 +1,14 @@
+const clubCategories = [
+  'Technical', 'Cultural', 'Literary', 'Sports', 'Creative & Media',
+  'Entrepreneurship', 'Social & Community', 'Academic', 'Others',
+];
+
 class ClubModel {
   const ClubModel({
     required this.id,
     required this.name,
     this.description,
+    this.category = 'Others',
     this.logoUrl,
     this.coverUrl,
     this.instagramUrl,
@@ -16,6 +22,12 @@ class ClubModel {
   final String id;
   final String name;
   final String? description;
+  final String category;
+
+  bool matches(String query) {
+    final text = '$name ${description ?? ''} $category'.toLowerCase();
+    return query.toLowerCase().trim().split(RegExp(r'\s+')).every(text.contains);
+  }
   final String? logoUrl;
   final String? coverUrl;
   final String? instagramUrl;
@@ -96,6 +108,7 @@ class ClubModel {
     return ClubModel(
       id: id,
       name: name,
+      category: category,
       description: description ?? this.description,
       logoUrl: logoUrl ?? this.logoUrl,
       coverUrl: coverUrl ?? this.coverUrl,
@@ -129,6 +142,7 @@ class ClubModel {
     return ClubModel(
       id: json['id'] as String,
       name: json['name'] as String,
+      category: json['category'] as String? ?? 'Others',
       description: json['description'] as String?,
       logoUrl: json['logo_url'] as String?,
       coverUrl: json['cover_url'] as String?,

@@ -179,6 +179,8 @@ void main() {
       findsOneWidget,
     );
 
+    expect(find.text('Saved Items'), findsNothing);
+
     // No edit actions anywhere on ProfileScreen
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
     expect(find.byTooltip('Edit Profile'), findsNothing);

@@ -1,3 +1,4 @@
+import '../saved/saved_items.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -98,7 +99,20 @@ Future<void> _remove(
           .read(supabaseClientProvider)
           .rpc<int>('recall_admin_announcement', params: {'p_event_key': id});
       if (count == 0) throw StateError('Announcement unavailable');
+      return;
   }
+  if (dev) {
+    final parent = switch (source) {
+      PostSource.campus => SavedSource.campus,
+      PostSource.group => SavedSource.group,
+      PostSource.lostFound => SavedSource.lost,
+      PostSource.broadcast => null,
+    };
+    scope.read(devSavedProvider.notifier).update((items) => Map.of(items)
+      ..removeWhere((key, _) => key.id == id && key.source == parent));
+  }
+  scope.invalidate(savedKeysProvider);
+  scope.invalidate(savedItemsProvider);
 }
 
 Future<bool> confirmPostDeletion(

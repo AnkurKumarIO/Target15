@@ -1,3 +1,5 @@
+import 'package:college_buddy/features/saved/saved_items.dart';
+import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -122,7 +124,8 @@ class GroupPostCard extends ConsumerWidget {
                     ),
                     if (parsed.category != null) ...[
                       AppSpacing.gapW8,
-                      Container(
+                      Flexible(
+                          child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.xs,
                           vertical: 3,
@@ -134,13 +137,14 @@ class GroupPostCard extends ConsumerWidget {
                         ),
                         child: Text(
                           parsed.category!.toUpperCase(),
+                          overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.labelSmall.copyWith(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: infoColor,
                           ),
                         ),
-                      ),
+                      )),
                     ],
                     const SizedBox(width: 8),
                     const Spacer(),
@@ -151,6 +155,7 @@ class GroupPostCard extends ConsumerWidget {
                         color: textMuted,
                       ),
                     ),
+                    if (post.isApproved) SaveButton(post),
                     // Delete option for authors or CR moderation
                     if (canDelete) ...[
                       const SizedBox(width: 4),
@@ -204,11 +209,21 @@ class GroupPostCard extends ConsumerWidget {
                 ],
                 if (post.attachments.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  PostAttachmentsList(attachments: post.attachments),
+                  PostAttachmentsList(
+                      attachments: post.attachments,
+                      trailing: post.isApproved
+                          ? (item) => SaveButton(post,
+                              kind: SavedKind.document, url: item.url)
+                          : null),
                 ],
                 if (post.links.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  PostLinksList(links: post.links),
+                  PostLinksList(
+                      links: post.links,
+                      trailing: post.isApproved
+                          ? (item) => SaveButton(post,
+                              kind: SavedKind.link, url: item.url)
+                          : null),
                 ],
                 AppSpacing.gapH8,
                 SizedBox(

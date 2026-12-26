@@ -1,3 +1,5 @@
+import 'package:college_buddy/features/saved/saved_items.dart';
+import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
@@ -114,6 +116,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         elevation: 0,
         title: const Text('Post Details'),
         actions: [
+          if (postAsync.valueOrNull case final p?)
+            if (p.status == PostStatus.approved) SaveButton(p),
           if (postAsync.valueOrNull case final post?)
             if (widget.allowModeration &&
                 !isStudentView &&
@@ -407,7 +411,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        PostAttachmentsList(attachments: post.attachments),
+                        PostAttachmentsList(
+                            attachments: post.attachments,
+                            trailing: post.status == PostStatus.approved
+                                ? (item) => SaveButton(post,
+                                    kind: SavedKind.document, url: item.url)
+                                : null),
                       ],
 
                       if (post.links.isNotEmpty) ...[
@@ -421,7 +430,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        PostLinksList(links: post.links),
+                        PostLinksList(
+                            links: post.links,
+                            trailing: post.status == PostStatus.approved
+                                ? (item) => SaveButton(post,
+                                    kind: SavedKind.link, url: item.url)
+                                : null),
                       ],
 
                       // RSVP action for events
@@ -481,7 +495,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                 icon: Icon(
                                   post.isRsvped
                                       ? Icons.check
-                                      : Icons.bookmark_add_outlined,
+                                      : Icons.event_outlined,
                                   size: 16,
                                 ),
                                 label: Text(

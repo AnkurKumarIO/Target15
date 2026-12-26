@@ -70,7 +70,8 @@ Every registered user starts here. Auto-assigned on signup.
 - Read department news for their own department
 - Read TNP and Sports notices for their own department
 - Read intramural notices (first-year students only)
-- Browse all clubs, follow/unfollow clubs
+- Search clubs by name, description or category. Combine **Following** with a category to narrow the alphabetical list.
+- Bookmark a post, attached file or link. Open **Saved Items** from the student drawer and filter by type, source or date saved. Only the owner can see their bookmarks. Access follows the original post, and deleting a post removes its bookmarks. Files still require an internet connection.
 - Read posts from clubs they follow
 - Submit a post to the campus feed — lands in `pending`, awaits SC approval
 - View own submitted posts and their approval status ("My Posts")
@@ -311,6 +312,7 @@ Stored in: `user_roles` with `role = 'council_member'`.
 - Remove or reassign DR/ADR if needed
 
 **Club heads and mentor directory**
+- SC and Admin can choose a category when creating a club or tap the category under a club name to change it. Existing clubs start in **Others**.
 - Assign club heads to `club_members` (clubs report directly to SC)
 - SC and Admin can view mentor names by department on the **Mentors** tab. They cannot see rosters or make assignments through these roles.
 - SC owns this — no department is involved

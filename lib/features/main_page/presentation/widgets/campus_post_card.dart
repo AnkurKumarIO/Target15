@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
@@ -290,6 +291,7 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                           ),
                         ),
                       ],
+                      if (post.status == PostStatus.approved) SaveButton(post),
                       if (widget.allowDelete &&
                           watchCanDelete(ref, PostSource.campus, post.authorId))
                         IconButton(
@@ -522,8 +524,8 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
                                   children: [
                                     Icon(
                                       _isRsvped
-                                          ? Icons.bookmark
-                                          : Icons.bookmark_border,
+                                          ? Icons.event_available
+                                          : Icons.event_outlined,
                                       size: 14,
                                       color: _isRsvped
                                           ? colorScheme.onPrimary

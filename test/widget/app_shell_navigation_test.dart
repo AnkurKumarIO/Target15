@@ -244,6 +244,8 @@ void main() {
           findsNothing);
       expect(find.descendant(of: drawer, matching: find.text('Sports')),
           findsNothing);
+      expect(find.descendant(of: drawer, matching: find.text('Saved Items')),
+          findsOneWidget);
       expect(find.descendant(of: drawer, matching: find.text('Lost & Found')),
           findsOneWidget);
       expect(

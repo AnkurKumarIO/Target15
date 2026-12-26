@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import '../../core/constants/design_tokens.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
@@ -76,6 +77,7 @@ class FeedCard extends ConsumerWidget {
                         fontWeight: FontWeight.w700),
                   ),
                 ),
+                SaveButton(post),
                 if (watchCanDelete(ref, PostSource.lostFound, post.userId))
                   PopupMenuButton<String>(
                     tooltip: 'Post actions',

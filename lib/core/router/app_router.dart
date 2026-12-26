@@ -1,3 +1,4 @@
+import '../../features/saved/saved_screen.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -272,6 +273,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.savedItems,
+        builder: (context, state) => const SavedScreen(),
       ),
       GoRoute(
         path: AppRoutes.lostFound,

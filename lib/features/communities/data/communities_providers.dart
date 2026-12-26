@@ -92,6 +92,7 @@ final devClubMembersProvider = StateProvider<List<ClubMemberModel>>((ref) => [
 const _devClubs = [
   ClubModel(
     id: 'club-acm',
+    category: 'Technical',
     name: 'Club A',
     description: 'Advancing computing as a science & profession at VNIT.',
     instagramUrl: 'https://www.instagram.com/example_club_a/',
@@ -102,6 +103,7 @@ const _devClubs = [
   ),
   ClubModel(
     id: 'club-ieee',
+    category: 'Technical',
     name: 'Club B',
     description: 'Empowering engineers to drive innovation.',
     status: 'active',
@@ -111,6 +113,7 @@ const _devClubs = [
   ),
   ClubModel(
     id: 'club-lit',
+    category: 'Literary',
     name: 'Club C',
     description: 'Celebrating literature, debates and creative writing.',
     status: 'active',
@@ -120,6 +123,7 @@ const _devClubs = [
   ),
   ClubModel(
     id: 'club-music',
+    category: 'Cultural',
     name: 'Club D',
     description: 'The heartbeat of VNIT – classical, western and fusion.',
     status: 'active',
@@ -270,6 +274,7 @@ final _devPosts = [
 // --- Club providers -----------------------------------------------------------
 
 final clubsListProvider = FutureProvider<List<ClubModel>>((ref) async {
+  ref.watch(currentUserProvider);
   if (ref.watch(devModeProvider)) {
     final overrides = ref.watch(devClubOverridesProvider);
     final clubs = _devClubs.map((c) => overrides[c.id] ?? c).toList()
@@ -285,8 +290,29 @@ final clubsListProvider = FutureProvider<List<ClubModel>>((ref) async {
     ..sort((a, b) => ClubModel.compareNames(a.name, b.name));
 });
 
+Future<void> updateClubFollow(WidgetRef ref, ClubModel club, bool follow) async {
+  if (ref.read(devModeProvider)) {
+    ref.read(devClubOverridesProvider.notifier).update((clubs) =>
+      {...clubs, club.id: club.copyWith(isFollowing: follow)});
+    return;
+  }
+  final scope = ProviderScope.containerOf(ref.context, listen: false);
+  final repo = ref.read(communitiesRepositoryProvider);
+  if (follow) {
+    await repo.followClub(club.id);
+  } else {
+    await repo.unfollowClub(club.id);
+  }
+  scope.invalidate(clubFollowedIdsProvider);
+  scope.invalidate(clubsListProvider);
+}
+
 final clubFollowedIdsProvider = FutureProvider<Set<String>>((ref) async {
-  if (ref.watch(devModeProvider)) return {'club-acm', 'club-music'};
+  ref.watch(currentUserProvider);
+  if (ref.watch(devModeProvider)) {
+    final clubs = await ref.watch(clubsListProvider.future);
+    return clubs.where((c) => c.isFollowing).map((c) => c.id).toSet();
+  }
   return ref.watch(communitiesRepositoryProvider).getFollowedClubIds();
 });
 

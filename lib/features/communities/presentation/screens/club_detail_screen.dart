@@ -39,22 +39,14 @@ class ClubDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
-  bool? _isFollowing;
   bool _followLoading = false;
 
   Future<void> _toggleFollow(ClubModel club) async {
     setState(() => _followLoading = true);
     try {
-      final repo = ref.read(communitiesRepositoryProvider);
-      final following = _isFollowing ?? club.isFollowing;
-      if (!ref.read(devModeProvider)) {
-        if (following) {
-          await repo.unfollowClub(club.id);
-        } else {
-          await repo.followClub(club.id);
-        }
-      }
-      setState(() => _isFollowing = !following);
+      final followed = ref.read(clubFollowedIdsProvider).valueOrNull;
+      await updateClubFollow(
+          ref, club, !(followed?.contains(club.id) ?? club.isFollowing));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -119,7 +111,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
             onRetry: () => ref.invalidate(clubFollowedIdsProvider)),
         data: (followedIds) {
           final isFollowing =
-              _isFollowing ?? followedIds.contains(widget.clubId);
+              followedIds.contains(widget.clubId);
           return GroupFeed(
             postsAsync: postsAsync,
             canPost: false,

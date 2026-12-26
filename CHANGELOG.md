@@ -1,5 +1,9 @@
 # College Buddy
 
+## 1.0.45
+- Browse clubs by category, search names and descriptions, or filter by Following. SC and Admin can set categories from the Clubs tab.
+- Bookmark posts, documents and links privately. Open **Saved Items** from the student drawer to search and filter by source, type or date saved. Event RSVP now uses a calendar icon.
+
 ## 1.0.44
 - First- and second-year students can read updates from their year’s mentors across departments under **Mentorship → Common Feed**, even before getting a personal mentor.
 

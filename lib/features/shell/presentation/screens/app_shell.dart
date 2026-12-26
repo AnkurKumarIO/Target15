@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/saved/saved_items.dart';
 import 'package:college_buddy/core/widgets/app_logo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -533,6 +534,21 @@ class _AppShellState extends ConsumerState<AppShell> {
                       child: Column(
                         children: [
                           _DrawerNavTile(
+                            icon: Icons.bookmark_outline,
+                            label: 'Saved Items',
+                            trailing: Consumer(builder: (context, ref, _) {
+                              final count = ref.watch(savedKeysProvider)
+                                  .valueOrNull?.length ?? 0;
+                              return count == 0
+                                  ? const SizedBox.shrink()
+                                  : Text('$count');
+                            }),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              context.push(AppRoutes.savedItems);
+                            },
+                          ),
+                          _DrawerNavTile(
                             icon: Icons.find_in_page_outlined,
                             label: 'Lost & Found',
                             showDot: hasUnreadLostFound,
@@ -723,12 +739,14 @@ class _DrawerNavTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.showDot = false,
+    this.trailing,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool showDot;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -747,6 +765,7 @@ class _DrawerNavTile extends StatelessWidget {
           fontWeight: FontWeight.w500,
         ),
       ),
+      trailing: trailing,
       onTap: onTap,
     );
   }

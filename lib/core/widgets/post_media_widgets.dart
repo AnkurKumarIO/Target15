@@ -508,8 +508,10 @@ class PostAttachmentsList extends StatelessWidget {
   const PostAttachmentsList({
     super.key,
     required this.attachments,
+    this.trailing,
   });
 
+  final Widget Function(PostAttachment)? trailing;
   final List<PostAttachment> attachments;
 
   IconData _iconFor(PostAttachment attachment) {
@@ -616,11 +618,14 @@ class PostAttachmentsList extends StatelessWidget {
                     mimeType: attachment.mimeType,
                   ),
                   const SizedBox(width: 4),
-                  Icon(
-                    Icons.open_in_new,
-                    size: 16,
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
+                  if (trailing != null)
+                    trailing!(attachment)
+                  else
+                    Icon(
+                      Icons.open_in_new,
+                      size: 16,
+                      color: AppColors.adaptiveTextSecondary(brightness),
+                    ),
                 ],
               ),
             ),
@@ -769,8 +774,10 @@ class PostLinksList extends StatelessWidget {
   const PostLinksList({
     super.key,
     required this.links,
+    this.trailing,
   });
 
+  final Widget Function(PostLink)? trailing;
   final List<PostLink> links;
 
   @override
@@ -831,11 +838,14 @@ class PostLinksList extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Icon(
-                    Icons.arrow_outward,
-                    size: 16,
-                    color: infoColor,
-                  ),
+                  if (trailing != null)
+                    trailing!(link)
+                  else
+                    Icon(
+                      Icons.arrow_outward,
+                      size: 16,
+                      color: infoColor,
+                    ),
                 ],
               ),
             ),

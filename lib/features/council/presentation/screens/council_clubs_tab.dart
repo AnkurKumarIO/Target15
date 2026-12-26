@@ -1,3 +1,5 @@
+import '../../../communities/domain/club_model.dart';
+import '../../../communities/data/communities_providers.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,6 +82,7 @@ class CouncilClubsTab extends ConsumerWidget {
   // ── Create club dialog ──────────────────────────────────────────────────────
 
   void _showCreateDialog(BuildContext context, WidgetRef ref) {
+    var category = 'Others';
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -89,6 +92,7 @@ class CouncilClubsTab extends ConsumerWidget {
       builder: (dialogCtx) {
         final brightness = Theme.of(dialogCtx).brightness;
         return AlertDialog(
+          scrollable: true,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
@@ -124,6 +128,18 @@ class CouncilClubsTab extends ConsumerWidget {
                   prefixIcon: const Icon(Icons.description_outlined),
                   maxLines: 2,
                 ),
+                DropdownButtonFormField<String>(
+                  initialValue: category,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: [
+                    for (final c in clubCategories)
+                      DropdownMenuItem(value: c, child: Text(c))
+                  ],
+                  onChanged: (value) {
+                    if (value != null) category = value;
+                  },
+                ),
               ],
             ),
           ),
@@ -157,12 +173,14 @@ class CouncilClubsTab extends ConsumerWidget {
                 try {
                   await ref.read(councilRepositoryProvider).createClub(
                         name: clubName,
+                        category: category,
                         description: descCtrl.text.trim().isEmpty
                             ? null
                             : descCtrl.text.trim(),
                       );
                   ref.invalidate(clubsWithHeadsProvider);
                   ref.invalidate(overviewStatsProvider);
+                  ref.invalidate(clubsListProvider);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -211,6 +229,34 @@ class _ClubHeadCard extends ConsumerStatefulWidget {
 
 class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
   bool _loading = false;
+
+  Future<void> _setCategory(String category) async {
+    if (category == widget.club.category) return;
+    if (widget.confirmActions) {
+      final ok = await confirmAdminAction(context,
+          title: 'Change category?',
+          message: 'Move ${widget.club.clubName} to $category?',
+          confirmLabel: 'Move club');
+      if (!mounted || !ok) return;
+    }
+    setState(() => _loading = true);
+    try {
+      final scope = ProviderScope.containerOf(context, listen: false);
+      await ref
+          .read(councilRepositoryProvider)
+          .setClubCategory(widget.club.clubId, category);
+      scope.invalidate(clubsWithHeadsProvider);
+      scope.invalidate(clubsListProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppErrorHandler.message(
+                e, 'Couldn’t change the category. Try again.'))));
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   Future<void> _assignHead() async {
     final profile = await showSearch(
@@ -433,7 +479,25 @@ class _ClubHeadCardState extends ConsumerState<_ClubHeadCard> {
                     color: textPrimary,
                   ),
                 ),
-                const SizedBox(height: 3),
+                PopupMenuButton<String>(
+                  tooltip: 'Change category',
+                  enabled: !_loading,
+                  initialValue: widget.club.category,
+                  onSelected: _setCategory,
+                  itemBuilder: (_) => [
+                    for (final c in clubCategories)
+                      PopupMenuItem(value: c, child: Text(c))
+                  ],
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(children: [
+                        Flexible(
+                            child: Text(widget.club.category,
+                                style: TextStyle(
+                                    fontSize: 12, color: colorScheme.primary))),
+                        const Icon(Icons.arrow_drop_down, size: 18),
+                      ])),
+                ),
                 if (hasHead)
                   Row(
                     children: [

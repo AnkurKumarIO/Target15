@@ -1,3 +1,5 @@
+import 'package:college_buddy/features/saved/saved_items.dart';
+import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/post_author.dart';
 import 'package:college_buddy/features/posts/post_read_receipts.dart';
@@ -65,6 +67,7 @@ class GroupPostDetailScreen extends ConsumerWidget {
           style: AppTextStyles.titleMedium,
         ),
         actions: [
+          if (post.isApproved) SaveButton(post),
           if (parsed.category != null)
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.md),
@@ -223,10 +226,21 @@ class GroupPostDetailScreen extends ConsumerWidget {
                     AppSpacing.gapH12,
                   ],
                   if (post.attachments.isNotEmpty) ...[
-                    PostAttachmentsList(attachments: post.attachments),
+                    PostAttachmentsList(
+                        attachments: post.attachments,
+                        trailing: post.isApproved
+                            ? (item) => SaveButton(post,
+                                kind: SavedKind.document, url: item.url)
+                            : null),
                     AppSpacing.gapH12,
                   ],
-                  if (post.links.isNotEmpty) PostLinksList(links: post.links),
+                  if (post.links.isNotEmpty)
+                    PostLinksList(
+                        links: post.links,
+                        trailing: post.isApproved
+                            ? (item) => SaveButton(post,
+                                kind: SavedKind.link, url: item.url)
+                            : null),
                 ],
               ],
             ),

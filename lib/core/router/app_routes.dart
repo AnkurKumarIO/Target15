@@ -18,6 +18,7 @@ abstract final class AppRoutes {
   static const String sportsFeed = '/sports-feed';
   static const String deptNoticesFeed = '/dept-notices';
   static const String mainPage = '/main-page';
+  static const String savedItems = '/saved-items';
   static const String lostFound = '/lost-found';
   static const String sports = '/sports';
   static const String communities = '/communities';

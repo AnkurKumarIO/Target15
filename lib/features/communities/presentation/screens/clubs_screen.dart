@@ -8,12 +8,10 @@ import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/core/widgets/unread_red_dot.dart';
-import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import '../../data/communities_providers.dart';
-import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
 import 'club_detail_screen.dart';
 
@@ -41,6 +39,7 @@ class ClubsScreen extends ConsumerWidget {
       }
     }
     return clubsAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(
           message: AppErrorHandler.message(
@@ -82,25 +81,118 @@ class ClubsScreen extends ConsumerWidget {
             },
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: visibleClubs.length + 1,
-          itemBuilder: (context, i) {
-            if (i == 0) {
-              return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                  child: Text(
-                      '${visibleClubs.length} ${visibleClubs.length == 1 ? 'club' : 'clubs'} on campus',
-                      style: AppTextStyles.labelMedium.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)));
-            }
-            final club = visibleClubs[i - 1];
-            return _ClubCard(key: ValueKey(club.id), club: club);
-          },
-        );
+        return Material(
+            type: MaterialType.transparency,
+            child: _Directory(clubs: visibleClubs));
       },
     );
+  }
+}
+
+class _Directory extends ConsumerStatefulWidget {
+  const _Directory({required this.clubs});
+  final List<ClubModel> clubs;
+  @override
+  ConsumerState<_Directory> createState() => _DirectoryState();
+}
+
+class _DirectoryState extends ConsumerState<_Directory> {
+  final search = TextEditingController();
+  bool following = false;
+  String? category;
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String, List<ClubModel>>{};
+    for (final club in widget.clubs) {
+      if (following && !club.isFollowing) continue;
+      if (category != null && category != club.category) continue;
+      if (club.matches(search.text)) (groups[club.category] ??= []).add(club);
+    }
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: TextField(
+          controller: search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Search clubs',
+            prefixIcon: const Icon(Icons.search),
+            isDense: true,
+            border: const OutlineInputBorder(),
+            suffixIcon: search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(search.clear)),
+          ),
+        ),
+      ),
+      SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(children: [
+            FilterChip(
+                label: const Text('Following'),
+                selected: following,
+                onSelected: (v) => setState(() => following = v)),
+            const SizedBox(width: 8),
+            for (final c in [
+              'All categories',
+              ...clubCategories.where((category) =>
+                  widget.clubs.any((club) => club.category == category))
+            ])
+              Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                      label: Text(c),
+                      showCheckmark: false,
+                      selected: (category ?? 'All categories') == c,
+                      onSelected: (yes) => setState(() =>
+                          category = yes && c != 'All categories' ? c : null))),
+          ])),
+      Expanded(
+          child: RefreshIndicator(
+        onRefresh: () => ref.refresh(clubsListProvider.future),
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            if (groups.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(children: [
+                    Text(following && search.text.isEmpty && category == null
+                        ? 'Follow clubs to see them here.'
+                        : 'No clubs match these filters.'),
+                    TextButton(
+                        onPressed: () => setState(() {
+                              search.clear();
+                              category = null;
+                              following = false;
+                            }),
+                        child: const Text('Show all clubs')),
+                  ])),
+            for (final name in clubCategories)
+              if (groups[name] case final clubs?) ...[
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+                    child: Text('$name · ${clubs.length}',
+                        style: Theme.of(context).textTheme.titleSmall)),
+                for (final club in clubs)
+                  _ClubCard(key: ValueKey(club.id), club: club),
+              ],
+          ],
+        ),
+      )),
+    ]);
   }
 }
 
@@ -113,27 +205,13 @@ class _ClubCard extends ConsumerStatefulWidget {
 }
 
 class _ClubCardState extends ConsumerState<_ClubCard> {
-  late bool _isFollowing;
+  bool get _isFollowing => widget.club.isFollowing;
   bool _loading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _isFollowing = widget.club.isFollowing;
-  }
 
   Future<void> _toggle() async {
     setState(() => _loading = true);
     try {
-      if (!ref.read(devModeProvider)) {
-        final repo = ref.read(communitiesRepositoryProvider);
-        if (_isFollowing) {
-          await repo.unfollowClub(widget.club.id);
-        } else {
-          await repo.followClub(widget.club.id);
-        }
-      }
-      setState(() => _isFollowing = !_isFollowing);
+      await updateClubFollow(ref, widget.club, !_isFollowing);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -156,6 +156,7 @@ class ClubHeadAssignment {
     required this.clubMemberId,
     required this.clubId,
     required this.clubName,
+    this.category = 'Others',
     this.logoUrl,
     this.headUserId,
     this.headName,
@@ -165,6 +166,7 @@ class ClubHeadAssignment {
   final String clubMemberId;
   final String clubId;
   final String clubName;
+  final String category;
   final String? logoUrl;
   final String? headUserId;
   final String? headName;
@@ -312,7 +314,7 @@ class CouncilRepository {
     // Get all active clubs
     final clubs = await _supabase
         .from('clubs')
-        .select('id, name, logo_url')
+        .select('id, name, logo_url, category')
         .eq('status', 'active')
         .order('name') as List;
 
@@ -335,6 +337,7 @@ class CouncilRepository {
         clubMemberId: head?['id'] as String? ?? '',
         clubId:       clubId,
         clubName:     c['name'] as String,
+        category: c['category'] as String? ?? 'Others',
         logoUrl:      c['logo_url'] as String?,
         headUserId:   head?['user_id'] as String?,
         headName:     profile?['full_name'] as String?,
@@ -468,9 +471,19 @@ class CouncilRepository {
 
   // ─── Club management ──────────────────────────────────────────────────────
 
-  /// Creates a new club.
-  Future<void> createClub({required String name, String? description}) async {
+  Future<void> setClubCategory(String id, String category) async {
+    await _supabase
+        .from('clubs')
+        .update({'category': category})
+        .eq('id', id)
+        .select('id')
+        .single();
+  }
+
+  Future<void> createClub(
+      {required String name, String? description, String category = 'Others'}) async {
     await _supabase.from('clubs').insert({
+      'category': category,
       'name':        name,
       'description': description,
       'status':      'active',
