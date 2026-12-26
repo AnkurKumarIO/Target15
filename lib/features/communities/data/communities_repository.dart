@@ -366,6 +366,40 @@ class CommunitiesRepository {
     return result;
   }
 
+  Future<List<GroupPostModel>> searchPosts({
+    required String query,
+    required GroupType type,
+    String? scope,
+    int? year,
+    required bool Function() cancelled,
+  }) async {
+    const size = 100;
+    final result = <GroupPostModel>[];
+    GroupPostModel? after;
+    while (!cancelled()) {
+      var request = _supabase.rpc<PostgrestList>('search_group_posts', params: {
+        'p_query': query,
+        'p_channel': type.apiValue,
+        'p_scope': scope,
+        'p_year': year,
+      });
+      if (after != null) {
+        final stamp = after.createdAt.toUtc().toIso8601String();
+        request = request.or(
+            'created_at.lt.$stamp,and(created_at.eq.$stamp,id.lt.${after.id})');
+      }
+      final rows = await request
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .limit(size)
+          .timeout(const Duration(seconds: 12));
+      result.addAll(rows.map(GroupPostModel.fromJson));
+      if (rows.length < size) break;
+      after = result.last;
+    }
+    return result;
+  }
+
   Stream<List<GroupPostModel>> watchClubPosts(String clubId) => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])

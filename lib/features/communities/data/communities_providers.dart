@@ -1,3 +1,4 @@
+import '../../posts/feed_terms.dart';
 import 'dart:async';
 import '../../../core/supabase/supabase_client.dart';
 import 'academic_cache.dart';
@@ -317,6 +318,32 @@ final clubFollowedIdsProvider = FutureProvider<Set<String>>((ref) async {
 });
 
 // --- Group post providers -----------------------------------------------------
+
+// The source list changes on a realtime event, refreshing an active search.
+// Auto-dispose also prevents an old query from replacing a newer one.
+typedef GroupSearch = ({
+  GroupType type,
+  String? scope,
+  int? year,
+  String query,
+  List<GroupPostModel> source
+});
+final groupSearchProvider = FutureProvider.autoDispose
+    .family<List<GroupPostModel>, GroupSearch>((ref, search) async {
+  if (ref.watch(devModeProvider)) {
+    return search.source.where(FeedTerms(search.query).group).toList();
+  }
+  if (ref.watch(currentUserProvider) == null) return [];
+  var cancelled = false;
+  ref.onDispose(() => cancelled = true);
+  return ref.watch(communitiesRepositoryProvider).searchPosts(
+        query: search.query,
+        type: search.type,
+        scope: search.scope,
+        year: search.year,
+        cancelled: () => cancelled,
+      );
+});
 
 List<GroupPostModel> _devFilteredPosts(
   Ref ref,

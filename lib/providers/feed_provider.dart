@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/feed_terms.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -190,21 +191,18 @@ final feedProvider = StateNotifierProvider<FeedController, FeedState>((ref) {
 });
 
 final selectedPostTypeProvider = StateProvider<PostType?>((ref) => null);
-final feedSearchProvider = StateProvider<String>((ref) => '');
+final feedSearchProvider = StateProvider.autoDispose<String>((ref) => '');
 
-final filteredPostsProvider = Provider<List<PostModel>>((ref) {
+final filteredPostsProvider = Provider.autoDispose<List<PostModel>>((ref) {
   final feed = ref.watch(feedProvider).posts;
   final type = ref.watch(selectedPostTypeProvider);
-  final query = ref.watch(feedSearchProvider).trim().toLowerCase();
+  final query = ref.watch(feedSearchProvider);
+  final terms = FeedTerms(query);
   return feed.where((post) {
     if (post.status != PostStatus.open) return false;
     if (type != null && post.type != type) return false;
-    if (query.isNotEmpty &&
-        !'${post.title} ${post.description} ${post.category} ${post.location}'
-            .toLowerCase()
-            .contains(query)) {
-      return false;
-    }
-    return true;
+    return query.isEmpty ||
+        terms.matches(
+            [post.title, post.description, post.category, post.location]);
   }).toList();
 });

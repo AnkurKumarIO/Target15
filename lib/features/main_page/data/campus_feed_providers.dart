@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/feed_terms.dart';
 import '../../../core/services/retry_read.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
@@ -47,6 +48,15 @@ class FeedFilter {
   @override
   int get hashCode => Object.hash(clubId, kind, date);
 }
+
+final campusSearchProvider = StateProvider<String>((ref) {
+  ref.watch(currentUserProvider.select((user) => user?.id));
+  return '';
+});
+final dashboardSearchProvider = StateProvider.autoDispose<String>((ref) {
+  ref.watch(currentUserProvider.select((user) => user?.id));
+  return '';
+});
 
 final campusFeedFilterProvider = StateProvider<FeedFilter>((ref) {
   return const FeedFilter();
@@ -275,7 +285,7 @@ final _feedChanges = StreamProvider.autoDispose<int>(
     (ref) => ref.watch(campusFeedRepositoryProvider).changes());
 
 Future<List<CampusPostModel>> Function(CampusPostModel?) pageLoader(Ref ref,
-    {bool dashboard = false, bool upcoming = false}) {
+    {bool dashboard = false, bool upcoming = false, String search = ''}) {
   final repo = ref.watch(campusFeedRepositoryProvider);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
   final uid = ref.watch(currentUserProvider)?.id;
@@ -286,6 +296,7 @@ Future<List<CampusPostModel>> Function(CampusPostModel?) pageLoader(Ref ref,
   return (after) => retryRead(() => repo
       .getApprovedPosts(
           after: after,
+          search: search,
           currentUserId: uid,
           clubId: filter.clubId,
           kind: upcoming ? PostKind.event : filter.kind,
@@ -313,7 +324,16 @@ Stream<List<CampusPostModel>> _approvedPosts(Ref ref) {
 }
 
 final dashboardFeedProvider =
-    StreamProvider.autoDispose<List<CampusPostModel>>(_approvedPosts);
+    StreamProvider.autoDispose<List<CampusPostModel>>((ref) {
+  final search = ref.watch(dashboardSearchProvider);
+  if (search.isEmpty) return _approvedPosts(ref);
+  if (ref.watch(devModeProvider)) {
+    final terms = FeedTerms(search);
+    return _approvedPosts(ref)
+        .map((posts) => posts.where(terms.campus).toList());
+  }
+  return pageLoader(ref, dashboard: true, search: search)(null).asStream();
+});
 
 bool isCampusPostVisibleInStudentFeed(CampusPostModel post, int? viewerYear) {
   switch (post.audience) {
@@ -332,9 +352,10 @@ bool isCampusPostVisibleInStudentFeed(CampusPostModel post, int? viewerYear) {
 }
 
 final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
+  final search = ref.watch(campusSearchProvider);
   if (!ref.watch(devModeProvider)) {
     if (ref.watch(currentUserProvider) == null) return Stream.value([]);
-    return pageLoader(ref)(null).asStream();
+    return pageLoader(ref, search: search)(null).asStream();
   }
   final filter = ref.watch(campusFeedFilterProvider);
   final profile = ref.watch(currentProfileProvider).valueOrNull;
@@ -343,6 +364,9 @@ final campusFeedProvider = StreamProvider<List<CampusPostModel>>((ref) {
     posts = posts
         .where((post) => isCampusPostVisibleInStudentFeed(post, viewerYear))
         .toList();
+    if (search.isNotEmpty) {
+      posts = posts.where(FeedTerms(search).campus).toList();
+    }
     if (filter.clubId != null && filter.clubId!.isNotEmpty) {
       posts = posts.where((p) => p.clubId == filter.clubId).toList();
     }

@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/feed_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +24,7 @@ class MainFeedTab extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final feed = ref.watch(dashboardFeedProvider);
+    final search = ref.watch(dashboardSearchProvider);
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -47,6 +49,11 @@ class MainFeedTab extends ConsumerWidget {
               child: const Text('My Posts'),
             ),
           ]),
+          FeedSearch(
+              hint: 'Search published posts',
+              initialQuery: search,
+              onChanged: (value) =>
+                  ref.read(dashboardSearchProvider.notifier).state = value),
           if (!roles.isTrustedCampusPoster)
             Text('New posts go to Student Council for approval.',
                 style: Theme.of(context).textTheme.bodySmall),
@@ -67,7 +74,13 @@ class MainFeedTab extends ConsumerWidget {
           child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                if (posts.isEmpty)
+                if (posts.isEmpty && search.isNotEmpty)
+                  const SliverFillRemaining(
+                      child: EmptyView(
+                          icon: Icons.search_off,
+                          title: 'No matching posts',
+                          subtitle: 'Try another search.'))
+                else if (posts.isEmpty)
                   const SliverFillRemaining(
                       child: EmptyView(
                           icon: Icons.dynamic_feed_outlined,

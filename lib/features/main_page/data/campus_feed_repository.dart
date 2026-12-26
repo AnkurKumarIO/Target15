@@ -56,12 +56,15 @@ class CampusFeedRepository {
     int? studentYear,
     bool dashboard = false,
     bool upcoming = false,
+    String search = '',
   }) async {
-    var query = _supabase
-        .from('posts')
-        .select(
-          '*, clubs(name), profiles!posts_author_id_fkey(full_name), totals:rsvps(count), mine:rsvps(user_id)',
-        )
+    const columns =
+        '*, clubs(name), profiles!posts_author_id_fkey(full_name), totals:rsvps(count), mine:rsvps(user_id)';
+    final searching = search.trim().isNotEmpty;
+    var query = (searching
+            ? _supabase.rpc<PostgrestList>('search_campus_posts',
+                params: {'p_query': search.trim()})
+            : _supabase.from('posts').select(columns))
         .eq('status', 'approved');
 
     if (currentUserId != null) query = query.eq('mine.user_id', currentUserId);
@@ -97,7 +100,7 @@ class CampusFeedRepository {
       query = query.gte('starts_at', startOfDay).lt('starts_at', endOfDay);
     }
 
-    final resp = await query
+    final resp = await (searching ? query.select(columns) : query)
         .order(upcoming ? 'starts_at' : 'created_at', ascending: upcoming)
         .order('id', ascending: false)
         .limit(upcoming ? 100 : pageSize);

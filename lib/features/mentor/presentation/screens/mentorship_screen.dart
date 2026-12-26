@@ -119,6 +119,7 @@ class _PersonalFeed extends ConsumerWidget {
           showMarkAsRead: true,
           showReadCount: false,
           groupType: GroupType.mentor,
+          scopeId: mentors.first.mentorId,
           emptyTitle: 'No Mentor Updates Yet',
           emptySubtitle:
               'Guidance, resources, and updates from your Student Mentor will appear here.',

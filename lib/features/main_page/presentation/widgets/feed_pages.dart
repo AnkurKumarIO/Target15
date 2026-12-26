@@ -5,8 +5,12 @@ import '../../data/campus_feed_repository.dart';
 import '../../domain/campus_post_model.dart';
 import 'campus_post_card.dart';
 
-final _loader = Provider.autoDispose
-    .family((ref, bool dashboard) => pageLoader(ref, dashboard: dashboard));
+final _loader = Provider.autoDispose.family((ref, bool dashboard) => pageLoader(
+    ref,
+    dashboard: dashboard,
+    search: dashboard
+        ? ref.watch(dashboardSearchProvider)
+        : ref.watch(campusSearchProvider)));
 
 class FeedPages extends ConsumerStatefulWidget {
   const FeedPages(this.first, {super.key, this.dashboard = false});

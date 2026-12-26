@@ -64,7 +64,8 @@ Every registered user starts here. Auto-assigned on signup.
 - Choose a department, year and section during onboarding. A single section is preselected. If none are configured, the student can continue temporarily. Returning students with a missing or mismatched section must confirm a valid section when choices are available.
 - Use **Profile → Request section change** to request another section within the same department and year. Students keep their current section until approved, can withdraw a pending request and receive the decision in their inbox.
 - Browse the campus feed — approved events, notices, recruitment drives
-- Filter campus feed by kind (Event / Notice / Recruitment), club, or date
+- Search campus announcements by keyword, club, author or venue. Combine search with filters for event, notice, recruitment, club or date.
+- Search within each academic, TNP, sports, club or mentor feed. Words can match across titles, messages, authors, filenames and links. Search covers filenames only for attached documents.
 - RSVP to events and get notified of venue/time changes
 - Read class announcements for their own class
 - Read department news for their own department

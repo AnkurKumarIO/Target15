@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/feed_search.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/features/posts/post_read_receipts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +14,7 @@ import 'compose_post_sheet.dart';
 
 /// Reusable feed used by class, department, TNP, sports, intramural, and club sections.
 /// Configuration via parameters; no subclassing needed.
-class GroupFeed extends ConsumerWidget {
+class GroupFeed extends ConsumerStatefulWidget {
   const GroupFeed({
     super.key,
     required this.postsAsync,
@@ -52,17 +53,75 @@ class GroupFeed extends ConsumerWidget {
   final bool showReadCount;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GroupFeed> createState() => _GroupFeedState();
+}
+
+class _GroupFeedState extends ConsumerState<GroupFeed> {
+  String query = '';
+  @override
+  void didUpdateWidget(GroupFeed old) {
+    super.didUpdateWidget(old);
+    if (old.groupType != widget.groupType ||
+        old.scopeId != widget.scopeId ||
+        old.mentorYear != widget.mentorYear) {
+      query = '';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final type = widget.groupType;
+    final hint = switch (type) {
+      GroupType.club => 'Search club posts',
+      GroupType.classGroup => 'Search class notices',
+      GroupType.department => 'Search department notices',
+      GroupType.tnp => 'Search companies and opportunities',
+      GroupType.sports => 'Search sports notices',
+      GroupType.intramural => 'Search intramural events',
+      GroupType.mentor => 'Search mentor updates',
+      GroupType.mentorYear => 'Search common feed',
+    };
+    final source = widget.postsAsync.asData?.value;
+    final search = (
+      type: type,
+      scope: widget.scopeId,
+      year: widget.mentorYear,
+      query: query,
+      source: source ?? const <GroupPostModel>[]
+    );
+    final searching = query.isNotEmpty && source != null;
+    final postsAsync =
+        searching ? ref.watch(groupSearchProvider(search)) : widget.postsAsync;
+    return Column(children: [
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: FeedSearch(
+              key: ValueKey((type, widget.scopeId, widget.mentorYear)),
+              hint: hint,
+              onChanged: (value) => setState(() => query = value))),
+      Expanded(child: _body(postsAsync, searching ? search : null)),
+    ]);
+  }
+
+  Widget _body(
+      AsyncValue<List<GroupPostModel>> postsAsync, GroupSearch? search) {
+    final groupType = widget.groupType;
+    final scopeId = widget.scopeId;
+    final headerWidget = search == null ? widget.headerWidget : null;
     return postsAsync.when(
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(
           message:
               AppErrorHandler.message(e, 'We couldn’t load announcements.'),
           onRetry: () {
+            if (search != null) {
+              ref.invalidate(groupSearchProvider(search));
+              return;
+            }
             switch (groupType) {
               case GroupType.club:
                 if (scopeId != null) {
-                  ref.invalidate(clubPostsProvider(scopeId!));
+                  ref.invalidate(clubPostsProvider(scopeId));
                 }
               case GroupType.classGroup:
                 ref.invalidate(classPostsProvider(scopeId));
@@ -82,7 +141,7 @@ class GroupFeed extends ConsumerWidget {
             }
           }),
       data: (posts) {
-        final showPost = !readOnly && canPost;
+        final showPost = !widget.readOnly && widget.canPost;
         return Stack(
           children: [
             posts.isEmpty
@@ -93,9 +152,15 @@ class GroupFeed extends ConsumerWidget {
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: EmptyView(
-                          icon: emptyIcon,
-                          title: emptyTitle,
-                          subtitle: emptySubtitle,
+                          icon: search == null
+                              ? widget.emptyIcon
+                              : Icons.search_off,
+                          title: search == null
+                              ? widget.emptyTitle
+                              : 'No matching posts',
+                          subtitle: search == null
+                              ? widget.emptySubtitle
+                              : 'Try another keyword or filename.',
                         ),
                       ),
                     ],
@@ -103,6 +168,9 @@ class GroupFeed extends ConsumerWidget {
                 : RefreshIndicator(
                     onRefresh: () async {
                       ref.invalidate(groupPostReadStatsProvider);
+                      if (search != null) {
+                        ref.invalidate(groupSearchProvider(search));
+                      }
                       if (groupType == GroupType.mentorYear) {
                         ref.invalidate(commonMentorPostsProvider);
                       }
@@ -113,16 +181,19 @@ class GroupFeed extends ConsumerWidget {
                       itemCount: posts.length + (headerWidget != null ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (headerWidget != null && index == 0) {
-                          return headerWidget!;
+                          return headerWidget;
                         }
                         final post =
                             posts[headerWidget != null ? index - 1 : index];
                         return GroupPostCard(
+                          key: ValueKey(post.id),
                           post: post,
-                          allowDelete: !readOnly && allowDelete,
-                          canDeleteAny: !readOnly && allowDelete && canDeleteAny,
-                          showMarkAsRead: showMarkAsRead,
-                          showReadCount: showReadCount,
+                          allowDelete: !widget.readOnly && widget.allowDelete,
+                          canDeleteAny: !widget.readOnly &&
+                              widget.allowDelete &&
+                              widget.canDeleteAny,
+                          showMarkAsRead: widget.showMarkAsRead,
+                          showReadCount: widget.showReadCount,
                         );
                       },
                     ),
@@ -149,7 +220,7 @@ class GroupFeed extends ConsumerWidget {
                       builder: (_) => ComposePostSheet(
                         groupType: groupType,
                         scopeId: scopeId,
-                        mentorYear: mentorYear,
+                        mentorYear: widget.mentorYear,
                       ),
                     );
                   },

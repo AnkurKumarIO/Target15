@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/feed_search.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,16 +70,19 @@ class LostFoundFeedScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               CampusHeader(
-                                  icon: Icons.manage_search_rounded,
-                                  title: 'Find what’s missing',
-                                  subtitle:
-                                      '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
-                                  action: IconButton(
-                                      tooltip: 'Search posts',
-                                      onPressed: () => showSearch<void>(
-                                          context: context,
-                                          delegate: _PostSearchDelegate(ref)),
-                                      icon: const Icon(Icons.search))),
+                                icon: Icons.manage_search_rounded,
+                                title: 'Find what’s missing',
+                                subtitle:
+                                    '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
+                              ),
+                              const SizedBox(height: 12),
+                              FeedSearch(
+                                  alwaysVisible: true,
+                                  hint: 'Search items, categories or locations',
+                                  initialQuery: ref.watch(feedSearchProvider),
+                                  onChanged: (value) => ref
+                                      .read(feedSearchProvider.notifier)
+                                      .state = value),
                               const SizedBox(height: 12),
                               SegmentedButton<PostType?>(
                                 expandedInsets: EdgeInsets.zero,
@@ -149,44 +153,4 @@ class LostFoundFeedScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _PostSearchDelegate extends SearchDelegate<void> {
-  _PostSearchDelegate(this.ref);
-
-  final WidgetRef ref;
-
-  @override
-  List<Widget>? buildActions(BuildContext context) => [
-        IconButton(
-          tooltip: 'Clear search',
-          onPressed: () => query = '',
-          icon: const Icon(Icons.clear),
-        ),
-      ];
-
-  @override
-  Widget? buildLeading(BuildContext context) => IconButton(
-        tooltip: 'Back',
-        onPressed: () => close(context, null),
-        icon: const Icon(Icons.arrow_back),
-      );
-
-  @override
-  Widget buildResults(BuildContext context) {
-    ref.read(feedSearchProvider.notifier).state = query;
-    close(context, null);
-    return const SizedBox.shrink();
-  }
-
-  @override
-  Widget buildSuggestions(BuildContext context) => ListTile(
-        leading: const Icon(Icons.search),
-        title:
-            Text(query.isEmpty ? 'Search title, category, or location' : query),
-        onTap: () {
-          ref.read(feedSearchProvider.notifier).state = query;
-          close(context, null);
-        },
-      );
 }

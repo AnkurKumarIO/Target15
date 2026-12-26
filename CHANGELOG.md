@@ -1,5 +1,9 @@
 # College Buddy
 
+## 1.0.46
+- Search campus announcements, class and department notices, TNP, sports, club posts and both mentor feeds. Home search works with club, date and post-type filters.
+- Search Lost & Found by item, description, category or location while keeping the selected Lost or Found filter.
+
 ## 1.0.45
 - Browse clubs by category, search names and descriptions, or filter by Following. SC and Admin can set categories from the Clubs tab.
 - Bookmark posts, documents and links privately. Open **Saved Items** from the student drawer to search and filter by source, type or date saved. Event RSVP now uses a calendar icon.
