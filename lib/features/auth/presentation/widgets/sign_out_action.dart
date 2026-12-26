@@ -41,7 +41,7 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Compact AppBar action icon for signing out directly from any role dashboard.
+/// Sign out when profile details are unavailable or onboarding is incomplete.
 class SignOutIconButton extends ConsumerWidget {
   const SignOutIconButton({super.key});
 

@@ -52,7 +52,8 @@ class _FakeProfileRepository implements ProfileRepository {
   Future<List<ClassModel>> getClassesByDepartmentAndYear({
     required String departmentId,
     required int year,
-  }) async => const [];
+  }) async =>
+      const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -217,6 +218,13 @@ void main() {
           .toList();
       expect(navLabels, ['Clubs', 'Academics', 'Home', 'Sports', 'Profile']);
 
+      await tester
+          .tap(find.descendant(of: navBar, matching: find.text('Clubs')));
+      await tester.pumpAndSettle();
+      expect(
+          find.descendant(
+              of: find.byType(AppBar), matching: find.textContaining('·  0')),
+          findsOneWidget);
       // Tap Sports (4th tab)
       await tester
           .tap(find.descendant(of: navBar, matching: find.text('Sports')));
@@ -292,6 +300,7 @@ void main() {
           of: find.byType(Drawer), matching: find.text('Student Council')));
       await tester.pumpAndSettle();
       expect(find.byType(StudentCouncilDirectoryScreen), findsOneWidget);
+      expect(find.text('Student Council'), findsOneWidget);
       expect(find.text('Aarav Sharma'), findsOneWidget);
 
       // Navigate back, open drawer -> Attendance Tracker opens local attendance tracker

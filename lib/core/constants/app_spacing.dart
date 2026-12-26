@@ -13,10 +13,13 @@ abstract final class AppSpacing {
   static const double xxxl = 40.0;
   static const double huge = 48.0;
 
+  static const double buttonHeight = 48;
+  static const double cardGap = 10;
+
   // Corner Radii
   static const double radiusXs = 4.0;
   static const double radiusSm = 8.0;
-  static const double radiusMd = 12.0;
+  static const double radiusMd = 14.0;
   static const double radiusLg = 16.0;
   static const double radiusXl = 24.0;
   static const double radiusFull = 999.0;
@@ -30,7 +33,7 @@ abstract final class AppSpacing {
 
   static const EdgeInsets screenPadding = EdgeInsets.symmetric(
     horizontal: md,
-    vertical: lg,
+    vertical: md,
   );
 
   // Vertical Gaps

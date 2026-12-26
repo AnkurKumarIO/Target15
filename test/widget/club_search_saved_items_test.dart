@@ -42,6 +42,8 @@ void main() {
           child: MaterialApp(
               home: Scaffold(body: CouncilClubsTab(confirmActions: admin)))));
       await tester.pumpAndSettle();
+      expect(find.text('Clubs (1)'), findsOneWidget);
+      expect(find.text('New Club'), findsOneWidget);
       await tester.tap(find.byTooltip('Change category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Literary'));
@@ -69,8 +71,9 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
         container: scope, child: const MaterialApp(home: ClubsScreen())));
     await tester.pumpAndSettle();
-    expect(tester.getBottomLeft(find.text('Explore clubs')).dy,
-        lessThan(tester.getTopLeft(find.byType(TextField)).dy));
+    expect(find.text('Explore clubs'), findsNothing);
+    expect(tester.getBottomLeft(find.byType(TextField)).dy,
+        lessThan(tester.getTopLeft(find.text('Technical · 2')).dy));
     expect(find.text('Technical · 2'), findsOneWidget);
     await tester.tap(find.text('Technical'));
     await tester.enterText(find.byType(TextField), 'ENGINEERS technical');
@@ -126,6 +129,19 @@ void main() {
     await tester.pumpWidget(wrap(const SavedScreen()));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Remove from Saved Items'), findsNWidgets(3));
+    final filters = find.byTooltip('Filter by source or date');
+    expect(find.text('Date saved'), findsNothing);
+    await tester.tap(filters);
+    await tester.pumpAndSettle();
+    expect(find.text('Date saved'), findsOneWidget);
+    await tester.tap(find.text('All sources'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+        find.text(scope.read(devSavedProvider).values.first.sourceLabel).last);
+    await tester.pumpAndSettle();
+    await tester.tap(filters);
+    await tester.pumpAndSettle();
+    expect(find.text('Date saved'), findsNothing);
     await tester.tap(find.text('Documents'));
     await tester.enterText(find.byType(TextField), 'may.PDF');
     await tester.pumpAndSettle();

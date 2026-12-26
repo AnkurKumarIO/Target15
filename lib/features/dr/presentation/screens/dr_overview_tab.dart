@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/dashboard_grid.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/core/widgets/dashboard_cards.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,86 +53,56 @@ class DrOverviewTab extends ConsumerWidget {
         children: [
           _AdoptionBanner(scope.departmentName, stats),
           AppSpacing.gapH16,
-          const SectionTitle('Department overview'), AppSpacing.gapH12,
-          Row(
-            children: [
-              Expanded(
-                child: DashboardMetric(
-                  icon: Icons.groups_outlined,
-                  accentColor: infoColor,
-                  value: rosterAsync.hasError
-                      ? '—'
-                      : rosterAsync.isLoading
-                          ? '...'
-                          : '$crCount',
-                  label: 'CRs & ACRs',
-                  onTap: () => onSwitchTab(1),
-                ),
-              ),
-              AppSpacing.gapW12,
-              Expanded(
-                child: DashboardMetric(
-                  icon: Icons.work_outline,
-                  accentColor: placement,
-                  value: rosterAsync.hasError
-                      ? '—'
-                      : rosterAsync.isLoading
-                          ? '...'
-                          : '$tnpCount',
-                  label: 'T&P representatives',
-                  onTap: () => onSwitchTab(1),
-                ),
-              ),
-            ],
-          ),
-          AppSpacing.gapH12,
-          Row(
-            children: [
-              Expanded(
-                child: DashboardMetric(
-                  icon: Icons.sports_basketball_outlined,
-                  accentColor: AppColors.accentInk(brightness),
-                  value: rosterAsync.hasError
-                      ? '—'
-                      : rosterAsync.isLoading
-                          ? '...'
-                          : '$sportsCount',
-                  label: 'Sports secretaries',
-                  onTap: () => onSwitchTab(1),
-                ),
-              ),
-              AppSpacing.gapW12,
-              Expanded(
-                child: DashboardMetric(
-                  icon: Icons.campaign_outlined,
-                  accentColor: CampusAccent.announcement.ink(brightness),
-                  value: postsAsync.hasError
-                      ? '—'
-                      : postsAsync.isLoading
-                          ? '...'
-                          : '$noticesCount',
-                  label: 'Department notices',
-                  onTap: () => onSwitchTab(2),
-                ),
-              ),
-            ],
-          ),
+          DashboardGrid(metrics: true, children: [
+            DashboardMetric(
+              icon: Icons.groups_outlined,
+              accentColor: infoColor,
+              value: rosterAsync.hasError
+                  ? '—'
+                  : rosterAsync.isLoading
+                      ? '...'
+                      : '$crCount',
+              label: 'CRs & ACRs',
+              onTap: () => onSwitchTab(1),
+            ),
+            DashboardMetric(
+              icon: Icons.work_outline,
+              accentColor: placement,
+              value: rosterAsync.hasError
+                  ? '—'
+                  : rosterAsync.isLoading
+                      ? '...'
+                      : '$tnpCount',
+              label: 'T&P representatives',
+              onTap: () => onSwitchTab(1),
+            ),
+            DashboardMetric(
+              icon: Icons.sports_basketball_outlined,
+              accentColor: AppColors.accentInk(brightness),
+              value: rosterAsync.hasError
+                  ? '—'
+                  : rosterAsync.isLoading
+                      ? '...'
+                      : '$sportsCount',
+              label: 'Sports secretaries',
+              onTap: () => onSwitchTab(1),
+            ),
+            DashboardMetric(
+              icon: Icons.campaign_outlined,
+              accentColor: CampusAccent.announcement.ink(brightness),
+              value: postsAsync.hasError
+                  ? '—'
+                  : postsAsync.isLoading
+                      ? '...'
+                      : '$noticesCount',
+              label: 'Department notices',
+              onTap: () => onSwitchTab(2),
+            ),
+          ]),
           AppSpacing.gapH16,
 
-          // Primary CTAs: Main Feed Request (via SC approval) & Department Notice
+          // Department notices publish directly. Campus posts need SC approval.
           if (scope.canPost) ...[
-            _DrActionButton(
-              label: 'Post in main feed',
-              onPressed: () {
-                if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-                showCampusPostComposer(
-                  context,
-                  requireApproval: true,
-                  defaultAuthorRole: scope.post.toUpperCase(),
-                );
-              },
-            ),
-            AppSpacing.gapH12,
             _DrActionButton(
               label: 'Post department notice',
               onPressed: () {
@@ -147,6 +118,18 @@ class DrOverviewTab extends ConsumerWidget {
                 );
               },
             ),
+            AppSpacing.gapH12,
+            _DrActionButton(
+              label: 'Post in main feed',
+              onPressed: () {
+                if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+                showCampusPostComposer(
+                  context,
+                  requireApproval: true,
+                  defaultAuthorRole: scope.post.toUpperCase(),
+                );
+              },
+            ),
             AppSpacing.gapH16,
           ],
 
@@ -155,18 +138,18 @@ class DrOverviewTab extends ConsumerWidget {
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
                 ListTile(
-                    leading: Icon(Icons.badge_outlined, color: infoColor),
-                    title: const Text('Manage department council',
+                    leading: Icon(Icons.school_outlined, color: infoColor),
+                    title: const Text('Mentorship',
                         style: AppTextStyles.titleSmall),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => onSwitchTab(1)),
+                    onTap: () => onSwitchTab(4)),
                 const Divider(indent: 56),
                 ListTile(
-                    leading: Icon(Icons.bar_chart_rounded, color: placement),
-                    title: const Text('Student statistics',
+                    leading: Icon(Icons.forum_outlined, color: placement),
+                    title: const Text('Council messages',
                         style: AppTextStyles.titleSmall),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push(AppRoutes.drStudentStats))
+                    onTap: () => onSwitchTab(3))
               ])),
         ],
       ),
@@ -184,59 +167,63 @@ class _AdoptionBanner extends StatelessWidget {
     final total = data?.totalCount ?? 0;
     final count = data?.allStudents.where((s) => s.isOnboarded).length ?? 0;
     final fraction = total > 0 ? count / total : null;
-    return CampusBanner(
-        child: Row(children: [
-      Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(department.toUpperCase(),
-            style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: .7,
-                color: AppColors.bannerGold(Theme.of(context).brightness))),
-        const SizedBox(height: 10),
-        const Text('Student adoption', style: AppTextStyles.titleLarge),
-        const SizedBox(height: 4),
-        Text(stats.hasError
-            ? 'Statistics unavailable'
-            : data == null
-                ? 'Loading statistics…'
-                : total == 0
-                    ? 'No students listed'
-                    : '$count of $total students'),
-        const SizedBox(height: 8),
-        TextButton.icon(
-            style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                foregroundColor:
-                    AppColors.bannerGold(Theme.of(context).brightness)),
-            onPressed: () => context.push(AppRoutes.drStudentStats),
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(Icons.arrow_forward, size: 16),
-            label: const Text('View statistics'))
-      ])),
-      const SizedBox(width: 10),
-      SizedBox.square(
-          dimension: MediaQuery.sizeOf(context).width < 360 ? 78 : 98,
-          child: Stack(fit: StackFit.expand, children: [
-            CircularProgressIndicator(
-                value: stats.isLoading && data == null ? null : fraction ?? 0,
-                strokeWidth: 8,
-                strokeCap: StrokeCap.round,
-                color: AppColors.bannerGold(Theme.of(context).brightness),
-                backgroundColor: Colors.white24),
-            Center(
-                child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: FittedBox(
-                        child: Text(
-                            fraction == null
-                                ? '—'
-                                : '${(fraction * 100).round()}%',
-                            style: AppTextStyles.displayMedium))))
-          ]))
-    ]));
+    return Semantics(
+        button: true,
+        label: 'View student statistics',
+        child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => context.push(AppRoutes.drStudentStats),
+            child: CampusBanner(
+                child: Row(children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(department.toUpperCase(),
+                        style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .7,
+                            color: AppColors.bannerGold(
+                                Theme.of(context).brightness))),
+                    const SizedBox(height: 6),
+                    const Text('Student registration',
+                        style: AppTextStyles.titleLarge),
+                    const SizedBox(height: 4),
+                    Text(stats.hasError
+                        ? 'Statistics unavailable'
+                        : data == null
+                            ? 'Loading statistics…'
+                            : total == 0
+                                ? 'No students listed'
+                                : '$count of $total students'),
+                  ])),
+              const SizedBox(width: 10),
+              SizedBox.square(
+                  dimension: MediaQuery.sizeOf(context).width < 360 ? 58 : 70,
+                  child: Stack(fit: StackFit.expand, children: [
+                    CircularProgressIndicator(
+                        value: stats.isLoading && data == null
+                            ? null
+                            : fraction ?? 0,
+                        strokeWidth: 6,
+                        strokeCap: StrokeCap.round,
+                        color:
+                            AppColors.bannerGold(Theme.of(context).brightness),
+                        backgroundColor: Colors.white24),
+                    Center(
+                        child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: FittedBox(
+                                child: Text(
+                                    fraction == null
+                                        ? '—'
+                                        : '${(fraction * 100).round()}%',
+                                    style: AppTextStyles.displayMedium))))
+                  ])),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: Colors.white),
+            ]))));
   }
 }
 
@@ -254,8 +241,9 @@ class _DrActionButton extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     return FilledButton.icon(
       style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
         backgroundColor:
             brightness == Brightness.dark ? AppColors.gold : AppColors.primary,
         foregroundColor: brightness == Brightness.dark

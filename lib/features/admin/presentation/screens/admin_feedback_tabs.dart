@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -61,7 +62,7 @@ class AdminReviewsTab extends ConsumerWidget {
 
     return reviewsAsync.when(
       skipLoadingOnRefresh: false,
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingView(),
       error: (e, _) => ErrorView(
         message: AppErrorHandler.message(e, 'We couldn’t load app reviews.'),
         onRetry: () => ref.invalidate(adminReviewsProvider),
@@ -318,7 +319,7 @@ class _AdminProblemReportsTabState
 
     return reportsAsync.when(
       skipLoadingOnRefresh: false,
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingView(),
       error: (e, _) => ErrorView(
         message:
             AppErrorHandler.message(e, 'We couldn’t load problem reports.'),
@@ -495,33 +496,31 @@ class _StudentIdentityFooter extends StatelessWidget {
         AppColors.adaptiveTextSecondary(Theme.of(context).brightness);
     final nameText =
         (fullName?.trim().isNotEmpty ?? false) ? fullName!.trim() : 'Unknown';
-    final rollText =
-        (rollNo?.trim().isNotEmpty ?? false) ? rollNo!.trim() : 'Not provided';
-    final emailText =
-        (email?.trim().isNotEmpty ?? false) ? email!.trim() : 'Not provided';
-
+    final roll = rollNo?.trim();
+    final address = email?.trim();
+    final detailStyle = AppTextStyles.bodySmall.copyWith(color: secondary);
+    final submitted = _formatDate(createdAt);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Name: $nameText',
-          style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w600),
-        ),
+        Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(nameText,
+                  style: AppTextStyles.bodySmall
+                      .copyWith(fontWeight: FontWeight.w600)),
+              if (roll != null && roll.isNotEmpty)
+                Text(roll,
+                    semanticsLabel: 'Enrolment number $roll',
+                    style: detailStyle),
+            ]),
+        if (address != null && address.isNotEmpty)
+          Text(address, style: detailStyle),
         AppSpacing.gapH4,
-        Text(
-          'Enrolment No: $rollText',
-          style: AppTextStyles.bodySmall.copyWith(color: secondary),
-        ),
-        AppSpacing.gapH4,
-        Text(
-          'Email: $emailText',
-          style: AppTextStyles.bodySmall.copyWith(color: secondary),
-        ),
-        AppSpacing.gapH4,
-        Text(
-          'Submitted: ${_formatDate(createdAt)}',
-          style: AppTextStyles.labelSmall.copyWith(color: secondary),
-        ),
+        Text(submitted,
+            semanticsLabel: 'Submitted $submitted',
+            style: AppTextStyles.labelSmall.copyWith(color: secondary)),
       ],
     );
   }

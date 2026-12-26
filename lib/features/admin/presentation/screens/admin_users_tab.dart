@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,7 +36,7 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
 
   Future<void> _runSearch(String q) async {
     final trimmed = q.trim();
-    if (trimmed.isEmpty) {
+    if (trimmed.length < 2) {
       setState(() {
         _searchResults = null;
         _searching = false;
@@ -45,7 +46,7 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
     setState(() => _searching = true);
     final results =
         await ref.read(adminRepositoryProvider).searchUsers(trimmed);
-    if (mounted) {
+    if (mounted && _query.trim() == trimmed) {
       setState(() {
         _searchResults = results;
         _searching = false;
@@ -57,56 +58,20 @@ class _AdminUsersTabState extends ConsumerState<AdminUsersTab> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final brightness = theme.brightness;
-    final borderColor = AppColors.adaptiveBorder(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-
     return Column(
       children: [
         // ── Search bar ───────────────────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          child: TextField(
-            controller: _searchCtrl,
-            decoration: InputDecoration(
-              hintText: 'Search by name, roll number or email…',
-              hintStyle: TextStyle(fontSize: 13, color: textSecondary),
-              prefixIcon: Icon(Icons.person_search_outlined,
-                  size: 22, color: colorScheme.primary),
-              suffixIcon: _query.isNotEmpty
-                  ? IconButton(
-                      icon: Icon(Icons.clear, size: 16, color: textSecondary),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() {
-                          _query = '';
-                          _searchResults = null;
-                        });
-                      },
-                    )
-                  : null,
-              filled: true,
-              fillColor: colorScheme.surface,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                borderSide: BorderSide(color: borderColor),
-              ),
-            ),
-            onChanged: (v) {
-              setState(() => _query = v);
-              if (v.trim().length >= 2) _runSearch(v);
-              if (v.trim().isEmpty) setState(() => _searchResults = null);
-            },
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: AppSearchField(
+              controller: _searchCtrl,
+              hint: 'Search by name, roll number or email…',
+              onChanged: (v) {
+                _query = v;
+                _runSearch(v);
+              }),
         ),
-
-        // ── Body ─────────────────────────────────────────────────────────
+// ── Body ─────────────────────────────────────────────────────────
         Expanded(
           child: _searching
               ? const LoadingView()
@@ -317,7 +282,7 @@ class _ElevatedRolesDropdown extends ConsumerWidget {
       icon: Icons.verified_user_outlined,
       accentColor: colorScheme.primary,
       title: 'Elevated Roles',
-      subtitle: 'Admins, Student Council, Clubs & Reps',
+      subtitle: 'Users with extra permissions',
       countLabel: elevatedAsync.maybeWhen(
         data: (users) => '${users.length}',
         orElse: () => null,
@@ -387,7 +352,7 @@ class _BranchwiseDropdown extends ConsumerWidget {
       icon: Icons.account_tree_outlined,
       accentColor: infoColor,
       title: 'Branchwise',
-      subtitle: 'Select a branch and year to browse all students',
+      subtitle: 'Browse by branch and year',
       countLabel: deptsAsync.maybeWhen(
         data: (depts) => '${depts.length} branches',
         orElse: () => null,
@@ -952,7 +917,8 @@ class _UserDetailSheet extends ConsumerWidget {
                     role: role,
                     userId: user.id,
                     userName: user.fullName ?? user.email,
-                    canRemove: role != 'student' && role != 'student_mentor' &&
+                    canRemove: role != 'student' &&
+                        role != 'student_mentor' &&
                         !(role == 'admin' &&
                             user.id == ref.watch(currentUserProvider)?.id),
                     onRemoved: onRolesChanged,
@@ -1090,8 +1056,8 @@ class _RoleManageRow extends ConsumerWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(
-                            'Removed ${_roleLabel(role)} from $userName.'),
+                        content:
+                            Text('Removed ${_roleLabel(role)} from $userName.'),
                         backgroundColor: AppColors.warning,
                       ),
                     );
@@ -1177,15 +1143,13 @@ class _GrantRoleChip extends ConsumerWidget {
           );
           if (scPost == null || !context.mounted) return;
         }
-        final rollInfo = (rollNo?.trim().isNotEmpty ?? false)
-            ? ' (${rollNo!.trim()})'
-            : '';
+        final rollInfo =
+            (rollNo?.trim().isNotEmpty ?? false) ? ' (${rollNo!.trim()})' : '';
         final postInfo = scPost != null ? ' ($scPost)' : '';
         final confirmed = await confirmAdminAction(
           context,
           title: 'Confirm Role Assignment',
-          message:
-              'Grant ${_label()}$postInfo role to $userName$rollInfo?'
+          message: 'Grant ${_label()}$postInfo role to $userName$rollInfo?'
               '${role == 'admin' ? '\n\nWarning: Admin access grants full control over the entire platform.' : ''}',
           confirmLabel: 'Confirm Grant',
         );

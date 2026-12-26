@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/features/saved/saved_items.dart';
 import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
@@ -168,7 +169,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           ),
         ],
       ),
-      body: postAsync.when(
+      body: ContentWidth(
+          child: postAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
             message: AppErrorHandler.message(
@@ -578,7 +580,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

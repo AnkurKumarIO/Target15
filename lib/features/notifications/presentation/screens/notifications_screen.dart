@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import '../push_coordinator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -302,7 +303,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   AppSpacing.gapW8,
                 ],
         ),
-        body: Column(children: [
+        body: ContentWidth(
+            child: Column(children: [
           const ReviewPushTile(),
           Expanded(
               child: notificationsAsync.when(
@@ -539,7 +541,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               );
             },
           )),
-        ]),
+        ])),
       ),
     );
   }

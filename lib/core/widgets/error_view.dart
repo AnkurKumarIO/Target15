@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../constants/design_tokens.dart';
-import 'app_button.dart';
+import 'empty_view.dart';
 
 class ErrorView extends StatelessWidget {
   const ErrorView({
@@ -18,56 +17,14 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final errorColor = Theme.of(context).colorScheme.error;
-    return Center(
-      child: SingleChildScrollView(
-        padding: AppSpacing.screenPadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: AppSpacing.paddingMd,
-              decoration: BoxDecoration(
-                color: errorColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.info_outline_rounded,
-                size: 48,
-                color: errorColor,
-              ),
-            ),
-            AppSpacing.gapH16,
-            Text(
-              title,
-              style: AppTextStyles.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            AppSpacing.gapH8,
-            Text(
-              message,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.7),
-              ),
-              textAlign: TextAlign.center,
-            ),
-            if (onRetry != null) ...[
-              AppSpacing.gapH24,
-              AppButton(
-                label: retryLabel,
-                variant: AppButtonVariant.secondary,
-                isFullWidth: false,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                onPressed: onRetry,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    return EmptyView(
+        title: title,
+        subtitle: message,
+        icon: Icons.info_outline_rounded,
+        accent: Theme.of(context).colorScheme.error,
+        actionLabel: retryLabel,
+        actionIcon: Icons.refresh_rounded,
+        onAction: onRetry);
   }
 }
 

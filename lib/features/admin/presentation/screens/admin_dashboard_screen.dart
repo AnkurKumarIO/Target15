@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/features/council/presentation/widgets/institute_destination.dart';
 import 'admin_health_tab.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
@@ -10,12 +11,9 @@ import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
-import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
-import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
-import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_actions.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
-import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../../council/presentation/screens/council_clubs_tab.dart';
 import '../../../council/presentation/screens/council_departments_tab.dart';
 import '../../../council/presentation/screens/council_members_tab.dart';
@@ -78,11 +76,7 @@ class AdminDashboardScreen extends ConsumerWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final brightness = theme.brightness;
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
 
-    final profileAsync = ref.watch(currentProfileProvider);
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final pendingAsync = ref.watch(pendingApprovalsProvider);
     final pendingCount = pendingAsync.valueOrNull?.length ?? 0;
     final statsAsync = ref.watch(adminStatsProvider);
@@ -100,7 +94,8 @@ class AdminDashboardScreen extends ConsumerWidget {
                     .copyWith(fontWeight: FontWeight.w800))),
         actions: [
           // Quick stats pill (shown on wider layouts so mobile AppBar stays roomy)
-          if (MediaQuery.sizeOf(context).width >= 620)
+          if (MediaQuery.sizeOf(context).width >= 620 &&
+              MediaQuery.textScalerOf(context).scale(10) <= 13)
             statsAsync.maybeWhen(
               data: (s) => Container(
                 margin: const EdgeInsets.symmetric(vertical: 10),
@@ -125,61 +120,15 @@ class AdminDashboardScreen extends ConsumerWidget {
               orElse: () => const SizedBox.shrink(),
             ),
 
-          // Switch to normal student view
-          StudentViewButton(compact: MediaQuery.sizeOf(context).width < 430),
-
-          // Notifications
-          IconButton(
-            tooltip: 'Notifications',
-            icon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text('$unreadCount',
-                  style: const TextStyle(
-                      fontSize: 10, fontWeight: FontWeight.bold)),
-              backgroundColor: colorScheme.error,
-              textColor: colorScheme.onError,
-              child: Icon(Icons.notifications_outlined, color: textPrimary),
-            ),
-            onPressed: () => context.push(AppRoutes.notifications),
-          ),
-
-          // Sign Out
-          const SignOutIconButton(),
-
-          // Profile
-          IconButton(
-            tooltip: 'Profile',
-            icon: profileAsync.maybeWhen(
-              data: (profile) {
-                final initial = (profile?.fullName?.isNotEmpty ?? false)
-                    ? profile!.fullName![0].toUpperCase()
-                    : 'A';
-                return CircleAvatar(
-                  radius: 14,
-                  backgroundColor: AppColors.danger,
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                );
-              },
-              orElse: () =>
-                  Icon(Icons.account_circle_outlined, color: textPrimary),
-            ),
-            onPressed: () => context.push(AppRoutes.profileView),
-          ),
-          const SizedBox(width: 8),
+          const DashboardActions(),
         ],
         bottom: CampusTabs(scrollable: true, tabs: [
           for (final destination in _destinations)
             destination.tab(pendingCount),
         ]),
       ),
-      body: DevRoleSwitcher(
+      body: ContentWidth.dashboard(
+          child: DevRoleSwitcher(
         child: TabBarView(
           children: [
             CouncilOverviewTab(
@@ -189,7 +138,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             ..._pages.values,
           ],
         ),
-      ),
+      )),
     );
   }
 }

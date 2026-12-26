@@ -9,6 +9,8 @@ class EmptyView extends StatelessWidget {
     this.subtitle,
     this.icon = Icons.inbox_rounded,
     this.actionLabel,
+    this.accent,
+    this.actionIcon,
     this.onAction,
   });
 
@@ -16,61 +18,69 @@ class EmptyView extends StatelessWidget {
   final String? subtitle;
   final IconData icon;
   final String? actionLabel;
+  final Color? accent;
+  final IconData? actionIcon;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    final color = accent ??
+        (theme.brightness == Brightness.dark
+            ? AppColors.gold
+            : AppColors.bronze);
     return Center(
-      child: Padding(
-        padding: AppSpacing.screenPadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: AppSpacing.paddingMd,
-              decoration: BoxDecoration(
-                color: AppColors.bannerGold(theme.brightness)
-                    .withValues(alpha: .16),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                size: 36,
-                color: theme.brightness == Brightness.dark
-                    ? AppColors.gold
-                    : AppColors.bronze,
-              ),
-            ),
-            AppSpacing.gapH16,
-            Text(
-              title,
-              style: AppTextStyles.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            if (subtitle != null) ...[
-              AppSpacing.gapH8,
-              Text(
-                subtitle!,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+      child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: SingleChildScrollView(
+            primary: false,
+            padding: AppSpacing.screenPadding,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: AppSpacing.paddingMd,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 28,
+                    color: color,
+                  ),
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-            if (actionLabel != null && onAction != null) ...[
-              AppSpacing.gapH24,
-              AppButton(
-                label: actionLabel!,
-                variant: AppButtonVariant.secondary,
-                isFullWidth: false,
-                onPressed: onAction,
-              ),
-            ],
-          ],
-        ),
-      ),
+                AppSpacing.gapH16,
+                Text(
+                  title,
+                  style: AppTextStyles.sectionTitle,
+                  textAlign: TextAlign.center,
+                ),
+                if (subtitle != null) ...[
+                  AppSpacing.gapH8,
+                  Text(
+                    subtitle!,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                if (actionLabel != null && onAction != null) ...[
+                  AppSpacing.gapH16,
+                  AppButton(
+                    label: actionLabel!,
+                    icon:
+                        actionIcon == null ? null : Icon(actionIcon, size: 18),
+                    variant: AppButtonVariant.secondary,
+                    isFullWidth: false,
+                    onPressed: onAction,
+                  ),
+                ],
+              ],
+            ),
+          )),
     );
   }
 }

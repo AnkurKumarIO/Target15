@@ -117,6 +117,13 @@ void main() {
                         post: 'dr'))))));
     await tester.pumpAndSettle();
     expect(find.text('Students 1 · Mentors 1 · Unassigned 1'), findsOneWidget);
+    expect(find.byTooltip('Remove mentor'), findsNothing);
+    await tester.tap(find.text('Appointed mentors'));
+    await tester.pumpAndSettle();
+    expect(find.text('Senior'), findsOneWidget);
+    expect(find.byTooltip('Remove mentor'), findsOneWidget);
+    await tester.tap(find.text('Appointed mentors'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Distribute'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Distribute').last);
@@ -128,6 +135,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls, ['cs:distribute:1:null', 'cs:appoint:1:n']);
   });
+
+  for (final delegated in [false, true]) {
+    testWidgets('ADR mentorship respects DR delegation (delegated=$delegated)',
+        (tester) async {
+      await tester.pumpWidget(ProviderScope(
+          overrides: [
+            departmentRosterProvider('cs').overrideWith((_) async =>
+                delegated ? await _Roster().departmentMentorship('cs') : null),
+          ],
+          child: const MaterialApp(
+              home: Scaffold(
+                  body: DrMentorshipTab(
+                      scope: DrScopeInfo(
+                          departmentId: 'cs',
+                          departmentCode: 'CS',
+                          departmentName: 'Computing',
+                          post: 'adr'))))));
+      await tester.pumpAndSettle();
+      expect(find.text('ADR permissions'), findsNothing);
+      if (!delegated) {
+        expect(
+            find.text('DR delegation required · Check again'), findsOneWidget);
+        expect(find.text('Distribute'), findsNothing);
+        return;
+      }
+      expect(find.text('Appointed mentors'), findsOneWidget);
+      expect(find.byTooltip('Remove mentor'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'missing');
+      await tester.pumpAndSettle();
+      expect(find.text('No students to show'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'junior');
+      await tester.pumpAndSettle();
+      expect(find.text('Junior'), findsOneWidget);
+      await tester.tap(find.text('Second year'));
+      await tester.pumpAndSettle();
+      expect(find.text('Junior'), findsNothing);
+      expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          isEmpty);
+    });
+  }
 
   group('Student Mentor role & student-view toggle', () {
     test('AppRole serialises student_mentor cleanly', () {
@@ -200,7 +251,7 @@ void main() {
 
   group('MentorDashboardScreen', () {
     testWidgets(
-        'renders Overview, Members, and Posts tabs, shows a read-only roster, and creates mentor posts',
+        'renders Overview, Mentees, and Posts tabs, shows a read-only roster, and creates mentor posts',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(420, 860);
@@ -220,15 +271,16 @@ void main() {
 
       // Overview tab
       expect(find.text('Overview'), findsOneWidget);
-      expect(find.text('Members'), findsOneWidget);
+      expect(find.text('View mentees'), findsNothing);
+      expect(find.text('Latest mentor post'), findsNothing);
       expect(find.text('Posts'), findsOneWidget);
       expect(find.text('Mentees'), findsOneWidget);
       expect(find.text('Mentor posts'), findsOneWidget);
       expect(find.text('Post update for mentees'), findsOneWidget);
       expect(find.text('Select mentees'), findsNothing);
 
-      // Switch to Members tab and verify seeded mentees
-      await tester.tap(find.text('Members'));
+      // Open the roster from its overview metric.
+      await tester.tap(find.text('Assigned mentees'));
       await tester.pumpAndSettle();
       expect(find.text('Aarav Sharma'), findsOneWidget);
       expect(find.text('Priya Nair'), findsOneWidget);
@@ -265,6 +317,9 @@ void main() {
       expect(posts.first.title, 'Weekly Mentorship Check-in');
       expect(find.text('Weekly Mentorship Check-in'), findsOneWidget);
 
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest mentor post'), findsOneWidget);
       await tester.tap(find.text('Common Feed'));
       await tester.pumpAndSettle();
       expect(find.text('Weekly Mentorship Check-in'), findsNothing);
@@ -312,6 +367,9 @@ void main() {
         child: const MaterialApp(home: MentorshipScreen(openCommon: true)),
       ));
       await tester.pumpAndSettle();
+      expect(find.text('Year 2 · All departments'), findsOneWidget);
+      expect(find.text('Common updates'), findsNothing);
+      expect(find.byTooltip('Search common feed'), findsOneWidget);
       expect(find.text('Orientation 2'), findsOneWidget);
       expect(find.text('Orientation 1'), findsNothing);
       expect(find.text('Post'), findsNothing);

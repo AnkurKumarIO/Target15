@@ -2,7 +2,7 @@ import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/widgets/app_text_field.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -140,19 +140,9 @@ class _CouncilAdoptionScreenState extends ConsumerState<CouncilAdoptionScreen> {
                 ),
                 const SizedBox(height: 12),
                 // ── Search ─────────────────────────────────────────────
-                AppTextField(
+                AppSearchField(
                   controller: _searchCtrl,
                   hint: 'Search by department, class or section...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _query.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() => _query = '');
-                          },
-                        )
-                      : null,
                   onChanged: (v) => setState(() => _query = v),
                 ),
                 const SizedBox(height: 10),

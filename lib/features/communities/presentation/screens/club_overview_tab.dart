@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/dashboard_grid.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,8 @@ import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import '../../data/communities_providers.dart';
 import '../../domain/club_model.dart';
 import 'club_detail_screen.dart';
+
+enum _PostDestination { club, campus }
 
 class ClubOverviewTab extends ConsumerWidget {
   const ClubOverviewTab(
@@ -27,6 +30,49 @@ class ClubOverviewTab extends ConsumerWidget {
   final bool isHead, canPost;
   final VoidCallback onMembers, onCore, onPosts, onPost, onCampusPost;
   final VoidCallback? onAdd;
+
+  Future<void> _chooseDestination(BuildContext context, WidgetRef ref) async {
+    final destination = await showModalBottomSheet<_PostDestination>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: SectionTitle('Where should this post appear?'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: const Text('Post club update'),
+              subtitle: Text(
+                  'Publish directly for followers of ${club?.name ?? 'this club'}'),
+              onTap: () => Navigator.pop(sheet, _PostDestination.club),
+            ),
+            ListTile(
+              leading: const Icon(Icons.campaign_outlined),
+              title: const Text('Post in main feed'),
+              subtitle: const Text('Send to Student Council for approval'),
+              onTap: () => Navigator.pop(sheet, _PostDestination.campus),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted ||
+        destination == null ||
+        !ref.read(canPostClubProvider(clubId))) {
+      return;
+    }
+    switch (destination) {
+      case _PostDestination.club:
+        onPost();
+      case _PostDestination.campus:
+        onCampusPost();
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,16 +123,8 @@ class ClubOverviewTab extends ConsumerWidget {
                   )),
               AppSpacing.gapW12,
               Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(selected?.name ?? 'Club overview',
-                        style: AppTextStyles.titleLarge),
-                    Text(isHead ? 'Club Head' : 'Core Member',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                            color: AppColors.bannerGold(
-                                Theme.of(context).brightness))),
-                  ])),
+                  child: Text(selected?.name ?? 'Club overview',
+                      style: AppTextStyles.titleLarge)),
               if (selected != null)
                 IconButton(
                     tooltip: 'Edit club profile',
@@ -105,45 +143,33 @@ class ClubOverviewTab extends ConsumerWidget {
                     ?.copyWith(color: colors.onSurfaceVariant)),
           ],
           AppSpacing.gapH16,
-          Row(children: [
-            Expanded(
-                child: DashboardMetric(
-                    icon: Icons.groups_outlined,
-                    accentColor: AppColors.adaptiveInfo(theme.brightness),
-                    value: members?.length.toString() ?? '—',
-                    label: 'Total members',
-                    onTap: onMembers)),
-            AppSpacing.gapW12,
-            Expanded(
-                child: DashboardMetric(
-                    icon: Icons.star_border_rounded,
-                    accentColor: AppColors.accentInk(theme.brightness),
-                    value: members
-                            ?.where((m) => m.isCoreMember)
-                            .length
-                            .toString() ??
+          DashboardGrid(metrics: true, children: [
+            DashboardMetric(
+                icon: Icons.groups_outlined,
+                accentColor: AppColors.adaptiveInfo(theme.brightness),
+                value: members?.length.toString() ?? '—',
+                label: 'Total members',
+                onTap: onMembers),
+            DashboardMetric(
+                icon: Icons.star_border_rounded,
+                accentColor: AppColors.accentInk(theme.brightness),
+                value:
+                    members?.where((m) => m.isCoreMember).length.toString() ??
                         '—',
-                    label: 'Core members',
-                    onTap: onCore)),
-          ]),
-          AppSpacing.gapH12,
-          Row(children: [
-            Expanded(
-                child: DashboardMetric(
-                    icon: Icons.person_add_outlined,
-                    accentColor:
-                        AppColors.adaptiveTextSecondary(theme.brightness),
-                    value: stats.valueOrNull?.followers.toString() ?? '—',
-                    label: 'Followers',
-                    onTap: onAdd)),
-            AppSpacing.gapW12,
-            Expanded(
-                child: DashboardMetric(
-                    icon: Icons.campaign_outlined,
-                    accentColor: primary,
-                    value: posts.valueOrNull?.length.toString() ?? '—',
-                    label: 'Published posts',
-                    onTap: onPosts)),
+                label: 'Core members',
+                onTap: onCore),
+            DashboardMetric(
+                icon: Icons.people_outline,
+                accentColor: AppColors.adaptiveTextSecondary(theme.brightness),
+                value: stats.valueOrNull?.followers.toString() ?? '—',
+                label: 'Followers',
+                onTap: null),
+            DashboardMetric(
+                icon: Icons.campaign_outlined,
+                accentColor: primary,
+                value: posts.valueOrNull?.length.toString() ?? '—',
+                label: 'Published posts',
+                onTap: onPosts),
           ]),
           if (roster.hasError ||
               stats.hasError ||
@@ -156,14 +182,9 @@ class ClubOverviewTab extends ConsumerWidget {
           AppSpacing.gapH16,
           if (canPost) ...[
             AppButton(
-                label: 'Post in main feed',
-                icon: const Icon(Icons.add_circle_outline, size: 18),
-                onPressed: onCampusPost),
-            AppSpacing.gapH8,
-            AppButton(
-                label: 'Post club update',
+                label: 'Create post',
                 icon: const Icon(Icons.post_add_rounded, size: 18),
-                onPressed: onPost),
+                onPressed: () => _chooseDestination(context, ref)),
             AppSpacing.gapH8,
           ],
           AppButton(
@@ -173,28 +194,17 @@ class ClubOverviewTab extends ConsumerWidget {
                   : AppButtonVariant.primary,
               icon: const Icon(Icons.person_add_alt, size: 18),
               onPressed: onAdd),
-          AppSpacing.gapH16,
-          DashboardAction(
-              icon: Icons.manage_accounts_outlined,
-              accentColor: AppColors.adaptiveInfo(theme.brightness),
-              title: isHead ? 'Manage members' : 'View members',
-              subtitle: isHead
-                  ? 'Review roles and posting permissions'
-                  : 'Search the club roster',
-              onTap: onMembers),
-          AppSpacing.gapH8,
-          DashboardAction(
-              icon: Icons.campaign_outlined,
-              accentColor: primary,
-              title: 'Latest club post',
-              subtitle: latest == null
-                  ? (posts.hasValue
-                      ? 'No updates published yet'
-                      : 'Open club posts')
-                  : (latest.title?.trim().isNotEmpty == true
-                      ? latest.title!
-                      : 'View the latest update'),
-              onTap: onPosts),
+          if (latest != null) ...[
+            AppSpacing.gapH12,
+            DashboardAction(
+                icon: Icons.campaign_outlined,
+                accentColor: primary,
+                title: 'Latest club post',
+                subtitle: latest.title?.trim().isNotEmpty == true
+                    ? latest.title!
+                    : 'View the latest update',
+                onTap: onPosts),
+          ],
           if (selected != null && (selected.hasInstagram || isHead)) ...[
             AppSpacing.gapH8,
             _ClubInstagramCard(
@@ -261,7 +271,7 @@ class _ClubInstagramCard extends StatelessWidget {
                       : 'Add your club Instagram link so students can visit it',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: textSecondary),
+                  style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
                 ),
               ],
             ),

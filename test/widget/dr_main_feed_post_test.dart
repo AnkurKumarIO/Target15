@@ -43,7 +43,7 @@ ProviderContainer _buildDrContainer(DevPreviewRole role) {
 
 void main() {
   testWidgets(
-      'DR overview places Post in main feed above Post department notice with same formatting and submits pending request for SC approval',
+      'DR overview places Post department notice above Post in main feed with same formatting and submits pending request for SC approval',
       (tester) async {
     const scope = DrScopeInfo(
       departmentId: 'cse',
@@ -53,6 +53,7 @@ void main() {
       canPost: true,
     );
 
+    final selected = <int>[];
     final container = _buildDrContainer(DevPreviewRole.dr);
     addTearDown(container.dispose);
 
@@ -61,7 +62,7 @@ void main() {
         container: container,
         child: MaterialApp(
           home: Scaffold(
-            body: DrOverviewTab(scope: scope, onSwitchTab: (_) {}),
+            body: DrOverviewTab(scope: scope, onSwitchTab: selected.add),
           ),
         ),
       ),
@@ -80,8 +81,22 @@ void main() {
     final mainFeedRect = tester.getRect(mainFeedBtn);
     final deptNoticeRect = tester.getRect(deptNoticeBtn);
 
-    expect(mainFeedRect.top, lessThan(deptNoticeRect.top));
+    expect(deptNoticeRect.top, lessThan(mainFeedRect.top));
     expect(mainFeedRect.height, deptNoticeRect.height);
+
+    expect(find.text('Manage department council'), findsNothing);
+    expect(find.text('Student statistics'), findsNothing);
+    for (final label in [
+      'CRs & ACRs',
+      'Department notices',
+      'Mentorship',
+      'Council messages'
+    ]) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+    }
+    expect(selected, [1, 2, 4, 3]);
 
     // Scroll into view & open composer
     await tester.ensureVisible(mainFeedBtn);

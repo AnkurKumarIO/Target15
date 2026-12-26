@@ -23,6 +23,9 @@ class MainPagePlaceholder extends ConsumerWidget {
     final profile = ref.watch(currentProfileProvider).valueOrNull;
     final feedAsync = ref.watch(campusFeedProvider);
     final search = ref.watch(campusSearchProvider);
+    final filter = ref.watch(campusFeedFilterProvider);
+    final filtered =
+        filter.kind != null || filter.clubId != null || filter.date != null;
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -75,7 +78,7 @@ class MainPagePlaceholder extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                     Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                         child: Semantics(
                             header: true,
                             child: CampusBanner(
@@ -106,14 +109,14 @@ class MainPagePlaceholder extends ConsumerWidget {
                                                           fontWeight:
                                                               FontWeight.w800,
                                                           letterSpacing: .65)),
-                                                  const SizedBox(height: 12),
+                                                  const SizedBox(height: 5),
                                                   FittedBox(
                                                       fit: BoxFit.scaleDown,
                                                       child: Text('$greeting,',
                                                           style: AppTextStyles
                                                               .titleLarge
                                                               .copyWith(
-                                                                  fontSize: 23,
+                                                                  fontSize: 19,
                                                                   fontWeight:
                                                                       FontWeight
                                                                           .w800))),
@@ -125,12 +128,12 @@ class MainPagePlaceholder extends ConsumerWidget {
                                                       overflow:
                                                           TextOverflow.ellipsis,
                                                       style: AppTextStyles
-                                                          .displayMedium
+                                                          .titleLarge
                                                           .copyWith(
                                                               fontWeight:
                                                                   FontWeight
                                                                       .w800)),
-                                                  const SizedBox(height: 6),
+                                                  const SizedBox(height: 3),
                                                   Text(
                                                       details.isEmpty
                                                           ? profile?.rollNo ??
@@ -169,7 +172,7 @@ class MainPagePlaceholder extends ConsumerWidget {
                         onRetry: () => ref.invalidate(campusFeedProvider))),
                 data: (posts) {
                   if (posts.isEmpty) {
-                    if (search.isNotEmpty) {
+                    if (search.isNotEmpty || filtered) {
                       return const SliverToBoxAdapter(
                           child: EmptyView(
                               icon: Icons.search_off,
@@ -180,9 +183,8 @@ class MainPagePlaceholder extends ConsumerWidget {
                     return const SliverToBoxAdapter(
                         child: EmptyView(
                       icon: Icons.event_note_outlined,
-                      title: 'No Announcements Found',
-                      subtitle:
-                          'No approved posts match your selected filters.',
+                      title: 'No campus posts yet',
+                      subtitle: 'Approved posts will appear here.',
                     ));
                   }
                   return FeedPages(posts);
@@ -210,7 +212,7 @@ class _UpcomingEvents extends StatelessWidget {
       final date = post.startsAt!.toLocal();
       final month = local.formatMonthYear(date).split(' ').first;
       return Card(
-          margin: const EdgeInsets.only(top: 8),
+          margin: const EdgeInsets.only(top: 4),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
               onTap: () {
@@ -218,11 +220,11 @@ class _UpcomingEvents extends StatelessWidget {
                 context.push('/post/${post.id}');
               },
               child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(10),
                   child: Row(children: [
                     Container(
-                        width: 58,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        width: 48,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         decoration: BoxDecoration(
                             color: theme.brightness == Brightness.dark
                                 ? AppColors.gold.withValues(alpha: .16)
@@ -231,7 +233,7 @@ class _UpcomingEvents extends StatelessWidget {
                         child: Column(children: [
                           Text('${date.day}',
                               style: AppTextStyles.titleLarge.copyWith(
-                                  fontSize: 24,
+                                  fontSize: 20,
                                   color: accent,
                                   fontWeight: FontWeight.w800)),
                           Text(
@@ -241,7 +243,7 @@ class _UpcomingEvents extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                   color: accent))
                         ])),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 10),
                     Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,7 +278,7 @@ class _UpcomingEvents extends StatelessWidget {
     }
 
     return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Column(children: [
           Row(children: [
             const Expanded(child: SectionTitle('Upcoming events')),

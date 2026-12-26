@@ -128,11 +128,6 @@ class _SportsTab extends ConsumerWidget {
       emptySubtitle:
           'Trials, selections and inter-college events will appear here.',
       emptyIcon: Icons.sports_outlined,
-      headerWidget: const CampusHeader(
-          margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
-          icon: Icons.sports_score_outlined,
-          title: 'Campus sports',
-          subtitle: 'Selections · Trials · Inter-college · Inter-department'),
     );
   }
 }
@@ -161,11 +156,6 @@ class _IntramuralTab extends ConsumerWidget {
       emptyTitle: 'No Intramural Events',
       emptySubtitle: 'First-year intra-batch tournaments will appear here.',
       emptyIcon: Icons.emoji_events_outlined,
-      headerWidget: const CampusHeader(
-          margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
-          icon: Icons.emoji_events_outlined,
-          title: '1st Year Intramurals',
-          subtitle: 'Intra-batch sports events for first-year students'),
     );
   }
 }

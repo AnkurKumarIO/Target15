@@ -1,3 +1,9 @@
+import 'package:college_buddy/features/posts/feed_search.dart';
+import 'package:college_buddy/core/widgets/content_width.dart';
+import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/widgets/error_view.dart';
+import 'package:college_buddy/core/widgets/loading_view.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/services/attachment_access.dart';
@@ -22,8 +28,10 @@ class SavedScreen extends ConsumerStatefulWidget {
 
 class _SavedScreenState extends ConsumerState<SavedScreen>
     with WidgetsBindingObserver {
+  final _scroll = ScrollController();
   final search = TextEditingController();
   SavedKind? kind;
+  bool filtersOpen = false;
   String? source;
   DateTimeRange? dates;
   SavedKey? opening;
@@ -37,6 +45,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scroll.dispose();
     search.dispose();
     super.dispose();
   }
@@ -102,19 +111,32 @@ class _SavedScreenState extends ConsumerState<SavedScreen>
     return Scaffold(
       appBar: AppBar(title: const Text('Saved Items'), actions: [
         IconButton(
+            tooltip: 'Filter by source or date',
+            isSelected: filtersOpen,
+            onPressed: () {
+              setState(() => filtersOpen = !filtersOpen);
+              if (filtersOpen && _scroll.hasClients) {
+                _scroll.animateTo(0,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut);
+              }
+            },
+            icon: Badge(
+                isLabelVisible: source != null || dates != null,
+                child: const Icon(Icons.tune_rounded))),
+        IconButton(
             tooltip: 'Refresh',
             onPressed: _reload,
             icon: const Icon(Icons.refresh)),
       ]),
-      body: SafeArea(
-          child: items.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
-            child: TextButton(
-                onPressed: _reload,
-                child: const Text('Couldn’t load Saved Items. Retry'))),
+      body: ContentWidth(
+          child: SafeArea(
+              child: items.when(
+        loading: () => const LoadingView(),
+        error: (_, __) =>
+            ErrorView(message: 'Couldn’t load Saved Items.', onRetry: _reload),
         data: _list,
-      )),
+      ))),
     );
   }
 
@@ -136,149 +158,160 @@ class _SavedScreenState extends ConsumerState<SavedScreen>
       SavedKind.document: 'Documents',
       SavedKind.link: 'Links'
     };
-    return Column(children: [
-      Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: TextField(
-            controller: search,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-                hintText: 'Search saved items',
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
-                isDense: true,
-                suffixIcon: search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(search.clear))),
-          )),
-      SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(children: [
-            for (final entry in kinds.entries)
-              Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                      label: Text(entry.value),
-                      showCheckmark: false,
-                      selected: kind == entry.key,
-                      onSelected: (_) => setState(() => kind = entry.key))),
-          ])),
-      Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(children: [
-            Expanded(
-                child: PopupMenuButton<String>(
-                    tooltip: 'Filter by source',
-                    onSelected: (v) =>
-                        setState(() => source = v.isEmpty ? null : v),
-                    itemBuilder: (_) => [
-                          const PopupMenuItem(
-                              value: '', child: Text('All sources')),
-                          for (final s in sources)
-                            PopupMenuItem(value: s, child: Text(s))
-                        ],
+    return RefreshIndicator(
+      onRefresh: () async {
+        _reload();
+        await ref.read(savedItemsProvider.future);
+      },
+      child: CustomScrollView(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          PinnedFeedSearch(
+              child: AppSearchField(
+                  controller: search,
+                  hint: 'Search saved items',
+                  onChanged: (_) => setState(() {}))),
+          SliverToBoxAdapter(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(children: [
-                      Flexible(
-                          child: Text(source ?? 'All sources',
-                              overflow: TextOverflow.ellipsis)),
-                      const Icon(Icons.arrow_drop_down)
-                    ]))),
-            if (dates != null)
-              IconButton(
-                  tooltip: 'Clear dates',
-                  onPressed: () => setState(() => dates = null),
-                  icon: const Icon(Icons.close)),
-            TextButton.icon(
-                icon: const Icon(Icons.date_range_outlined, size: 18),
-                label: Text(dates == null ? 'Date saved' : 'Dates selected'),
-                onPressed: () async {
-                  final range = await showDateRangePicker(
-                      context: context,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime.now(),
-                      initialDateRange: dates);
-                  if (mounted && range != null) setState(() => dates = range);
-                }),
-          ])),
-      Expanded(
-          child: RefreshIndicator(
-        onRefresh: () async {
-          _reload();
-          await ref.read(savedItemsProvider.future);
-        },
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          itemCount: filtered.isEmpty ? 1 : filtered.length,
-          itemBuilder: (context, index) {
-            if (filtered.isEmpty) {
-              return Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(children: [
-                    const Icon(Icons.bookmark_outline, size: 44),
-                    const SizedBox(height: 12),
-                    Text(
-                        items.isEmpty
-                            ? 'Save a post, document or link to find it here. Only you can see your saved items.'
-                            : 'No saved items match your search.',
-                        textAlign: TextAlign.center),
-                    if (items.isNotEmpty)
-                      TextButton(
-                          onPressed: () => setState(() {
+                      for (final entry in kinds.entries)
+                        Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                                label: Text(entry.value),
+                                showCheckmark: false,
+                                selected: kind == entry.key,
+                                onSelected: (_) =>
+                                    setState(() => kind = entry.key))),
+                    ])),
+                if (filtersOpen)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 160),
+                                child: PopupMenuButton<String>(
+                                    tooltip: 'Filter by source',
+                                    onSelected: (v) => setState(
+                                        () => source = v.isEmpty ? null : v),
+                                    itemBuilder: (_) => [
+                                          const PopupMenuItem(
+                                              value: '',
+                                              child: Text('All sources')),
+                                          for (final s in sources)
+                                            PopupMenuItem(
+                                                value: s, child: Text(s))
+                                        ],
+                                    child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                              child: Text(
+                                                  source ?? 'All sources',
+                                                  overflow:
+                                                      TextOverflow.ellipsis)),
+                                          const Icon(Icons.arrow_drop_down)
+                                        ]))),
+                            if (dates != null)
+                              IconButton(
+                                  tooltip: 'Clear dates',
+                                  onPressed: () => setState(() => dates = null),
+                                  icon: const Icon(Icons.close)),
+                            TextButton.icon(
+                                icon: const Icon(Icons.date_range_outlined,
+                                    size: 18),
+                                label: Text(dates == null
+                                    ? 'Date saved'
+                                    : 'Dates selected'),
+                                onPressed: () async {
+                                  final range = await showDateRangePicker(
+                                      context: context,
+                                      firstDate: DateTime(2020),
+                                      lastDate: DateTime.now(),
+                                      initialDateRange: dates);
+                                  if (mounted && range != null) {
+                                    setState(() => dates = range);
+                                  }
+                                }),
+                          ])),
+              ])),
+          SliverList.builder(
+              itemCount: filtered.isEmpty ? 1 : filtered.length,
+              itemBuilder: (context, index) {
+                if (filtered.isEmpty) {
+                  return items.isEmpty
+                      ? const EmptyView(
+                          icon: Icons.bookmark_outline,
+                          title: 'No saved items yet',
+                          subtitle:
+                              'Save a post, document or link to find it here. Only you can see your saved items.')
+                      : EmptyView(
+                          icon: Icons.search_off,
+                          title: 'No saved items match your search.',
+                          actionLabel: 'Clear filters',
+                          onAction: () => setState(() {
                                 search.clear();
                                 kind = null;
                                 source = null;
                                 dates = null;
+                              }));
+                }
+                final item = filtered[index];
+                final day = DateUtils.dateOnly(item.savedAt);
+                final header = index == 0 ||
+                    !DateUtils.isSameDay(day, filtered[index - 1].savedAt);
+                final today = DateUtils.isSameDay(day, DateTime.now());
+                return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (header)
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                            child: Text(
+                                today ? 'Today' : local.formatMediumDate(day),
+                                style: Theme.of(context).textTheme.titleSmall)),
+                      ListTile(
+                        leading: opening == item.key
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(switch (item.key.kind) {
+                                SavedKind.post => Icons.article_outlined,
+                                SavedKind.document =>
+                                  Icons.description_outlined,
+                                SavedKind.link => Icons.link
                               }),
-                          child: const Text('Clear filters')),
-                  ]));
-            }
-            final item = filtered[index];
-            final day = DateUtils.dateOnly(item.savedAt);
-            final header = index == 0 ||
-                !DateUtils.isSameDay(day, filtered[index - 1].savedAt);
-            final today = DateUtils.isSameDay(day, DateTime.now());
-            return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (header)
-                    Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Text(
-                            today ? 'Today' : local.formatMediumDate(day),
-                            style: Theme.of(context).textTheme.titleSmall)),
-                  ListTile(
-                    leading: opening == item.key
-                        ? const SizedBox.square(
-                            dimension: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : Icon(switch (item.key.kind) {
-                            SavedKind.post => Icons.article_outlined,
-                            SavedKind.document => Icons.description_outlined,
-                            SavedKind.link => Icons.link
-                          }),
-                    title: Text(item.title,
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                        [
-                          item.sourceLabel,
-                          if (item.key.kind != SavedKind.post) item.postTitle
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                    trailing: SaveButton(item.post,
-                        key: ValueKey(item.key), savedItem: item),
-                    onTap: () => _open(item),
-                  ),
-                ]);
-          },
-        ),
-      )),
-    ]);
+                        title: Text(item.title,
+                            maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                            [
+                              item.sourceLabel,
+                              if (item.key.kind != SavedKind.post)
+                                item.postTitle
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        trailing: SaveButton(item.post,
+                            key: ValueKey(item.key), savedItem: item),
+                        onTap: () => _open(item),
+                      ),
+                    ]);
+              }),
+        ],
+      ),
+    );
   }
 }
 

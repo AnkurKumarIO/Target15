@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/mentor_providers.dart';
 
 class CommonMentorFeed extends ConsumerWidget {
-  const CommonMentorFeed({super.key, required this.active});
+  const CommonMentorFeed(
+      {super.key, required this.active, this.studentView = false});
+  final bool studentView;
   final bool active;
 
   @override
@@ -39,15 +41,18 @@ class CommonMentorFeed extends ConsumerWidget {
       readOnly: !canPost,
       allowDelete: canPost,
       showMarkAsRead: true,
-      headerWidget: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: CampusHeader(
-          icon: Icons.groups_outlined,
-          title: 'Year $year · All departments',
-          subtitle:
-              'Shared with all Year $year students. Only appointed Year ${year + 2} mentors can post.',
-        ),
-      ),
+      searchTitle: studentView ? 'Year $year · All departments' : null,
+      headerWidget: studentView
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: CampusHeader(
+                icon: Icons.groups_outlined,
+                title: 'Year $year · All departments',
+                subtitle:
+                    'Shared with all Year $year students. Only appointed Year ${year + 2} mentors can post.',
+              ),
+            ),
       emptyTitle: 'No common updates yet',
       emptySubtitle: canPost
           ? 'Tap Post to share an update across departments.'

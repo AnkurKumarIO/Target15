@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
+import '../widgets/management_heading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -70,13 +70,6 @@ class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const CampusHeader(
-                          icon: Icons.groups_outlined,
-                          title: 'Student Council',
-                          subtitle:
-                              'Appoint members with their post and profile picture for the campus directory & complaint portal.'),
-                      const SizedBox(height: 14),
-
                       // ── Exclusive SC Self Photo Card ──────────────────────
                       if (rolesState?.isCouncilMember ?? false) ...[
                         _MyScPhotoCard(
@@ -93,45 +86,23 @@ class _CouncilMembersTabState extends ConsumerState<CouncilMembersTab> {
                       ],
 
                       // ── Count + Add button row ────────────────────────────
-                      Row(
-                        children: [
-                          Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Council Members  ',
-                                    style: AppTextStyles.titleMedium.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.adaptiveTextPrimary(
-                                          brightness),
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: '${members.length}',
-                                    style: AppTextStyles.titleMedium.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorScheme.primary,
-                                    ),
-                                  ),
-                                ],
+                      SizedBox(
+                          width: double.infinity,
+                          child: ManagementHeading(
+                            'Council Members (${members.length})',
+                            action: FilledButton.icon(
+                              onPressed: () => _addMember(context, members),
+                              icon: const Icon(Icons.person_add_outlined,
+                                  size: 16),
+                              label: const Text('Add Member'),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 8),
+                                textStyle: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600),
                               ),
                             ),
-                          ),
-                          FilledButton.icon(
-                            onPressed: () => _addMember(context, members),
-                            icon:
-                                const Icon(Icons.person_add_outlined, size: 16),
-                            label: const Text('Add Member'),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
-                              textStyle: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
+                          )),
                       const SizedBox(height: 10),
                     ],
                   ),

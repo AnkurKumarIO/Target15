@@ -182,6 +182,8 @@ void main() {
     expect(find.text('Upload Your Profile Picture'), findsOneWidget);
     expect(find.text('General Secretary (Male)'), findsOneWidget);
     expect(find.text('Photo pending'), findsOneWidget);
+    expect(find.text('Council Members (1)'), findsOneWidget);
+    expect(find.text('Student Council'), findsNothing);
 
     // Open Add Member sheet
     await tester.tap(find.text('Add Member'));

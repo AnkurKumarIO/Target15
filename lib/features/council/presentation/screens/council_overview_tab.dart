@@ -1,12 +1,10 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/dashboard_shortcuts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
-import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/features/adoption/presentation/adoption_controller.dart';
 import 'package:college_buddy/features/feedback/data/feedback_repository.dart';
@@ -26,7 +24,6 @@ class CouncilOverviewTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(overviewStatsProvider);
-    final allClassesAsync = ref.watch(allClassesSummaryProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
@@ -59,7 +56,6 @@ class CouncilOverviewTab extends ConsumerWidget {
       InstituteDestination.approvals: pending,
       InstituteDestination.departments: missingDr,
       InstituteDestination.clubs: missingHeads,
-      InstituteDestination.reports: reports,
     };
     DashboardShortcuts section(
             String title, List<InstituteDestination> items) =>
@@ -69,7 +65,7 @@ class CouncilOverviewTab extends ConsumerWidget {
               key: ValueKey(item),
               label: item.shortLabel ?? item.label,
               icon: item.icon,
-              count: counts[item] ?? 0,
+              count: item == InstituteDestination.reports ? reports ?? 0 : 0,
               onTap: () => open(item),
             ),
         ]);
@@ -118,13 +114,20 @@ class CouncilOverviewTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          CampusHeader(
-              icon: Icons.account_balance_outlined,
-              title: 'Institute overview',
-              subtitle: total == null
-                  ? 'VNIT Nagpur'
-                  : 'VNIT Nagpur · $total students'),
-          AppSpacing.gapH12,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              const Text('VNIT Nagpur', style: AppTextStyles.sectionTitle),
+              if (total != null)
+                Text('$total registered ${total == 1 ? 'profile' : 'profiles'}',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: textSecondary)),
+            ],
+          ),
+          AppSpacing.gapH8,
           Material(
             color: AppColors.adaptiveCard(brightness),
             shape: RoundedRectangleBorder(
@@ -168,7 +171,6 @@ class CouncilOverviewTab extends ConsumerWidget {
               InstituteDestination.team,
               InstituteDestination.reviews,
               InstituteDestination.reports,
-              InstituteDestination.adoption,
             ]),
             section('System', const [
               InstituteDestination.settings,
@@ -183,73 +185,80 @@ class CouncilOverviewTab extends ConsumerWidget {
               InstituteDestination.clubs,
               InstituteDestination.mentors,
               InstituteDestination.members,
-              InstituteDestination.adoption,
             ]),
-          const SizedBox(height: 20),
-          // ── Institute adoption ───────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Institute Adoption',
-                  style: AppTextStyles.titleMedium.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: textPrimary,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => open(InstituteDestination.adoption),
-                child: Text(
-                  'Full View',
-                  style: TextStyle(fontSize: 12, color: colorScheme.primary),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+          AppSpacing.gapH16,
+          _AdoptionCard(onTap: () => open(InstituteDestination.adoption)),
+        ],
+      ),
+    );
+  }
+}
 
-          allClassesAsync.when(
-            loading: () => const SizedBox(height: 120, child: LoadingView()),
-            error: (e, _) => ErrorView(
-                message: AppErrorHandler.message(
-                    e, 'Registration statistics are unavailable.'),
-                onRetry: () => ref.invalidate(allClassesSummaryProvider)),
-            data: (classes) {
-              if (classes.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    'No class data available.',
-                    style: TextStyle(color: textSecondary),
-                  ),
-                );
-              }
+class _AdoptionCard extends ConsumerWidget {
+  const _AdoptionCard({required this.onTap});
 
-              final totals = <String, ({int sections, int registered})>{};
-              for (final c in classes) {
-                final previous = totals[c.departmentCode];
-                totals[c.departmentCode] = (
-                  sections: (previous?.sections ?? 0) + 1,
-                  registered: (previous?.registered ?? 0) + c.totalRegistered,
-                );
-              }
-              final codes = totals.keys.toList()..sort();
-              return Material(
-                color: AppColors.adaptiveCard(brightness),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  side: BorderSide(color: borderColor),
-                ),
-                child: Column(
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allClassesAsync = ref.watch(allClassesSummaryProvider);
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              key: const ValueKey(InstituteDestination.adoption),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(children: [
+                Icon(InstituteDestination.adoption.icon,
+                    size: 20, color: AppColors.adaptivePrimary(brightness)),
+                AppSpacing.gapW8,
+                const Expanded(
+                    child: Text('Institute Adoption',
+                        style: AppTextStyles.sectionTitle)),
+                const Icon(Icons.chevron_right),
+              ]),
+            ),
+            allClassesAsync.when(
+              loading: () => const LinearProgressIndicator(minHeight: 2),
+              error: (e, _) => InlineFailure(
+                  message: AppErrorHandler.message(
+                      e, 'Registration statistics are unavailable.'),
+                  onRetry: () => ref.invalidate(allClassesSummaryProvider)),
+              data: (classes) {
+                if (classes.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    child: Text('No class data available.',
+                        style: TextStyle(color: textSecondary)),
+                  );
+                }
+                final totals = <String, ({int sections, int registered})>{};
+                for (final c in classes) {
+                  final previous = totals[c.departmentCode];
+                  totals[c.departmentCode] = (
+                    sections: (previous?.sections ?? 0) + 1,
+                    registered: (previous?.registered ?? 0) + c.totalRegistered,
+                  );
+                }
+                final codes = totals.keys.toList()..sort();
+                return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final code in codes) ...[
-                        if (code != codes.first)
-                          Divider(height: 1, color: borderColor),
+                        Divider(height: 1, color: borderColor),
                         Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
+                              horizontal: 14, vertical: 8),
                           child: Wrap(
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -270,11 +279,11 @@ class CouncilOverviewTab extends ConsumerWidget {
                           ),
                         ),
                       ],
-                    ]),
-              );
-            },
-          ),
-        ],
+                    ]);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

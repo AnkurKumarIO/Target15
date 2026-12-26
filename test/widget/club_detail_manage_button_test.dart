@@ -1,3 +1,5 @@
+import 'package:college_buddy/features/communities/data/communities_providers.dart';
+import 'package:college_buddy/features/communities/domain/club_model.dart';
 import 'package:college_buddy/core/widgets/post_media_widgets.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/presentation/screens/club_detail_screen.dart';
@@ -19,6 +21,34 @@ void main() {
       child: MaterialApp(home: ClubDetailScreen(clubId: clubId)),
     );
   }
+
+  testWidgets('Long descriptions expand and collapse above club updates',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+        clubsListProvider.overrideWith((ref) async => const [
+              ClubModel(
+                  id: 'club-acm',
+                  name: 'ACM',
+                  status: 'active',
+                  description:
+                      'Workshops\nTalks\nCompetitions\nMore at https://example.org')
+            ]),
+      ],
+      child: const MaterialApp(home: ClubDetailScreen(clubId: 'club-acm')),
+    ));
+    await tester.pumpAndSettle();
+    final description = find.byType(LinkifiedText).first;
+    expect(tester.widget<LinkifiedText>(description).maxLines, 3);
+    await tester.tap(find.text('Read more'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<LinkifiedText>(description).maxLines, isNull);
+    await tester.tap(find.text('Show less'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<LinkifiedText>(description).maxLines, 3);
+    expect(find.byTooltip('Search club posts'), findsOneWidget);
+  });
 
   testWidgets('Club head sees the Manage button on their club', (tester) async {
     await tester.pumpWidget(buildApp(DevPreviewRole.clubHead));

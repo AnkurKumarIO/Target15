@@ -283,21 +283,24 @@ class _DepartmentTab extends ConsumerWidget {
       emptyTitle: 'No Department News',
       emptySubtitle: 'Council events and department notices will appear here.',
       emptyIcon: Icons.business_outlined,
-      headerWidget: CampusHeader(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-        icon: Icons.business_outlined,
-        title: 'Department Council',
-        subtitle: 'Council members and your year’s CRs',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => DeptCouncilDirectoryScreen(
-              departmentId: departmentId!,
-              departmentCode: departmentCode,
-              studentYear: studentYear,
+      headerWidget: Card(
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            dense: true,
+            leading: const Icon(Icons.business_outlined),
+            title: const Text('Department Council'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DeptCouncilDirectoryScreen(
+                  departmentId: departmentId!,
+                  departmentCode: departmentCode,
+                  studentYear: studentYear,
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
+          )),
     );
   }
 }
@@ -330,12 +333,6 @@ class _TnpTab extends ConsumerWidget {
       emptySubtitle:
           'Campus recruitment and placement notices will appear here.',
       emptyIcon: Icons.work_outline,
-      headerWidget: const CampusHeader(
-        margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
-        icon: Icons.work_outline,
-        title: 'Training & Placement',
-        subtitle: 'Campus drives · PPTs · Placement notices',
-      ),
     );
   }
 }

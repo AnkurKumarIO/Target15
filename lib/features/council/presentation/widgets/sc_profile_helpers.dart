@@ -40,8 +40,9 @@ class ScAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final initial =
-        fullName.trim().isNotEmpty ? fullName.trim()[0].toUpperCase() : 'S';
+    final initial = fullName.trim().isNotEmpty
+        ? fullName.trim().characters.first.toUpperCase()
+        : 'S';
     final trimmedUrl = photoUrl?.trim();
     final hasPhoto = trimmedUrl != null && trimmedUrl.isNotEmpty;
     final diameter = radius * 2;

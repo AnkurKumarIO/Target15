@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:material_ui/material_ui.dart';
 import '../constants/design_tokens.dart';
 import 'logo_reveal.dart';
@@ -96,33 +97,39 @@ class CampusTabs extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-        margin: EdgeInsets.symmetric(horizontal: inset, vertical: 8),
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-            color: dark ? AppColors.surfaceDark : const Color(0xffEFEAE1),
-            borderRadius: BorderRadius.circular(13)),
-        child: TabBar(
-            controller: controller,
-            isScrollable: scrollable,
-            tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
-            dividerHeight: 0,
-            labelPadding: EdgeInsets.symmetric(horizontal: scrollable ? 14 : 4),
-            indicatorSize: TabBarIndicatorSize.tab,
-            indicator: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                color: dark ? AppColors.selectedDark : Colors.white),
-            labelStyle:
-                const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-            labelColor: dark ? AppColors.gold : AppColors.primary,
-            unselectedLabelColor:
-                AppColors.adaptiveTextSecondary(Theme.of(context).brightness),
-            tabs: [
-              for (final tab in tabs)
-                Tab(
-                    height: 36,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: tab))
-            ]));
+    final needsScroll = scrollable ||
+        MediaQuery.sizeOf(context).width - 2 * inset - 8 <
+            tabs.length * MediaQuery.textScalerOf(context).scale(13) * 6.4;
+    return ContentWidth.dashboard(
+        child: Container(
+            margin: EdgeInsets.symmetric(horizontal: inset, vertical: 8),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+                color: dark ? AppColors.surfaceDark : const Color(0xffEFEAE1),
+                borderRadius: BorderRadius.circular(13)),
+            child: TabBar(
+                controller: controller,
+                isScrollable: needsScroll,
+                tabAlignment:
+                    needsScroll ? TabAlignment.start : TabAlignment.fill,
+                dividerHeight: 0,
+                labelPadding:
+                    EdgeInsets.symmetric(horizontal: needsScroll ? 14 : 4),
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    color: dark ? AppColors.selectedDark : Colors.white),
+                labelStyle:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                labelColor: dark ? AppColors.gold : AppColors.primary,
+                unselectedLabelColor: AppColors.adaptiveTextSecondary(
+                    Theme.of(context).brightness),
+                tabs: [
+                  for (final tab in tabs)
+                    Tab(
+                        height: 36,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: tab))
+                ])));
   }
 }
 
@@ -131,11 +138,8 @@ class SectionTitle extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Text(title,
-      style: AppTextStyles.titleLarge.copyWith(
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -.45,
-          color: Theme.of(context).colorScheme.onSurface));
+      style: AppTextStyles.sectionTitle
+          .copyWith(color: Theme.of(context).colorScheme.onSurface));
 }
 
 /// Section heading shared by campus feeds, account screens and role dashboards.

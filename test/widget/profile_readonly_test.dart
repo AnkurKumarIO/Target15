@@ -174,8 +174,12 @@ void main() {
     expect(find.text('2 Year'), findsOneWidget);
     expect(find.text('Year 2 - Sec A'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
+    const message = 'Profile details are locked after onboarding.';
+    expect(find.text(message), findsNothing);
+    await tester.tap(find.byTooltip(message));
+    await tester.pumpAndSettle();
     expect(
-      find.text('Profile details are locked after onboarding.'),
+      find.text(message),
       findsOneWidget,
     );
 

@@ -1,5 +1,4 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -14,23 +13,18 @@ class AdminSettingsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final releasesAsync = ref.watch(adminReleasesProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
     final borderColor = AppColors.adaptiveBorder(brightness);
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
-        // ── Platform section ────────────────────────────────────────────
-        const SectionTitle('Platform'),
-        const SizedBox(height: 10),
-        _InfoCard(
-          brightness: brightness,
-          borderColor: borderColor,
+        _SettingsSection(
+          title: 'Platform',
+          icon: Icons.tune_rounded,
           children: [
             _SettingRow(
               icon: Icons.email_outlined,
@@ -50,24 +44,61 @@ class AdminSettingsTab extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
-
-        // ── App Releases section ────────────────────────────────────────
-        Row(
+        _SettingsSection(
+          title: 'App Releases (Android)',
+          icon: Icons.system_update_outlined,
           children: [
-            const Expanded(child: SectionTitle('App Releases (Android)')),
-            TextButton.icon(
-              onPressed: () => _showPublishDialog(context, ref),
-              icon: Icon(Icons.upload_outlined,
-                  size: 16, color: colorScheme.primary),
-              label: Text('Publish',
-                  style: TextStyle(fontSize: 12, color: colorScheme.primary)),
+            Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _showPublishDialog(context, ref),
+                  icon: Icon(Icons.upload_outlined,
+                      size: 16, color: colorScheme.primary),
+                  label: Text('Publish',
+                      style:
+                          TextStyle(fontSize: 12, color: colorScheme.primary)),
+                )),
+            Consumer(
+                builder: (context, ref, _) => _releaseHistory(context, ref)),
+          ],
+        ),
+        _SettingsSection(
+          title: 'Danger Zone',
+          icon: Icons.warning_amber_rounded,
+          danger: true,
+          children: [
+            Text(
+              'These actions affect the entire platform. '
+              'They cannot be undone from the app.',
+              style: TextStyle(fontSize: 12, color: textSecondary),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                side: const BorderSide(color: AppColors.danger),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              ),
+              icon: const Icon(Icons.event_repeat_outlined, size: 16),
+              label: const Text(
+                  'Year Rollover — Remove All Dept Council Assignments'),
+              onPressed: () => _showYearRolloverWarning(context),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+      ],
+    );
+  }
 
-        releasesAsync.when(
+  Widget _releaseHistory(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
+    final borderColor = AppColors.adaptiveBorder(brightness);
+    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
+    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
+    return ref.watch(adminReleasesProvider).when(
           loading: () => const SizedBox(height: 80, child: LoadingView()),
           error: (e, _) => ErrorView(
               message: AppErrorHandler.message(
@@ -116,7 +147,10 @@ class AdminSettingsTab extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
                               children: [
                                 Text(
                                   'v${release.versionName}',
@@ -126,14 +160,12 @@ class AdminSettingsTab extends ConsumerWidget {
                                     color: textPrimary,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
                                 Text(
                                   'build ${release.versionCode}',
                                   style: TextStyle(
                                       fontSize: 11, color: textSecondary),
                                 ),
                                 if (isLatest) ...[
-                                  const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 6, vertical: 2),
@@ -186,45 +218,7 @@ class AdminSettingsTab extends ConsumerWidget {
               }).toList(),
             );
           },
-        ),
-        const SizedBox(height: 24),
-
-        // ── Danger zone ─────────────────────────────────────────────────
-        const SectionTitle('Danger Zone'),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-            border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'These actions affect the entire platform. '
-                'They cannot be undone from the app.',
-                style: TextStyle(fontSize: 12, color: textSecondary),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  side: const BorderSide(color: AppColors.danger),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                ),
-                icon: const Icon(Icons.warning_amber_rounded, size: 16),
-                label: const Text(
-                    'Year Rollover — Remove All Dept Council Assignments'),
-                onPressed: () => _showYearRolloverWarning(context),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+        );
   }
 
   String _formatDate(DateTime dt) {
@@ -473,28 +467,38 @@ class AdminSettingsTab extends ConsumerWidget {
 
 // ── Shared small widgets ──────────────────────────────────────────────────────
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
-    required this.brightness,
-    required this.borderColor,
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({
+    required this.title,
+    required this.icon,
     required this.children,
+    this.danger = false,
   });
 
-  final Brightness brightness;
-  final Color borderColor;
+  final String title;
+  final IconData icon;
   final List<Widget> children;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    final accent = danger
+        ? theme.colorScheme.error
+        : AppColors.adaptivePrimary(theme.brightness);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        key: PageStorageKey(title),
+        leading: Icon(icon, color: accent),
+        title: Text(title,
+            style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700, color: danger ? accent : null)),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
       ),
     );

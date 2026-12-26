@@ -5,6 +5,7 @@ import 'package:college_buddy/features/communities/domain/group_post_model.dart'
 import 'package:college_buddy/features/communities/presentation/screens/academics_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_feed_screen.dart';
 import 'package:college_buddy/features/communities/presentation/screens/sports_screen.dart';
+import 'package:college_buddy/features/communities/presentation/screens/tnp_feed_screen.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_post_card.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
@@ -106,6 +107,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Campus sports'), findsNothing);
+    expect(find.text('Sports notices'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
 
     await tester.pumpWidget(
@@ -116,6 +119,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.text('Sports Secretary')),
+        findsOneWidget);
+    expect(find.text('Sports notices'), findsOneWidget);
+    expect(find.text('Campus sports'), findsNothing);
+    expect(find.text('Sports Feed'), findsNothing);
+    expect(find.byTooltip('Search sports notices'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
@@ -136,7 +147,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Training & Placement'), findsOneWidget);
+    expect(find.text('Training & Placement'), findsNothing);
+    expect(find.text('Opportunities & Notices'), findsOneWidget);
+    expect(
+        find.byTooltip('Search companies and opportunities'), findsOneWidget);
   });
 
   testWidgets('Sports Secretary publishes to their department Sports feed',
@@ -147,18 +161,15 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: ComposePostSheet(
-              groupType: GroupType.sports,
-              scopeId: 'dept-cse',
-            ),
-          ),
-        ),
+        child: const MaterialApp(home: SportsFeedScreen()),
       ),
     );
     await tester.pumpAndSettle();
-
+    await tester.tap(find.text('Post'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<ComposePostSheet>(find.byType(ComposePostSheet)).scopeId,
+        'dept-cse');
     expect(find.text('Sports Notice'), findsOneWidget);
     await tester.enterText(
       find.byType(TextField).last,
@@ -184,18 +195,21 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: ComposePostSheet(
-              groupType: GroupType.tnp,
-              scopeId: 'dept-cse',
-            ),
-          ),
-        ),
+        child: const MaterialApp(home: TnpFeedScreen()),
       ),
     );
     await tester.pumpAndSettle();
-
+    expect(find.text('TNP Rep'), findsOneWidget);
+    expect(find.text('Opportunities & Notices'), findsOneWidget);
+    expect(find.text('Training & Placement'), findsNothing);
+    expect(find.text('TNP Feed'), findsNothing);
+    expect(
+        find.byTooltip('Search companies and opportunities'), findsOneWidget);
+    await tester.tap(find.text('Post'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<ComposePostSheet>(find.byType(ComposePostSheet)).scopeId,
+        'dept-cse');
     expect(find.text('TNP Notice'), findsOneWidget);
     await tester.enterText(
       find.byType(TextField).last,

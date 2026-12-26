@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'dart:typed_data';
@@ -103,15 +104,15 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
             ),
         ],
       ),
-      body: followedAsync.when(
+      body: ContentWidth(
+          child: followedAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
             message: AppErrorHandler.message(
                 e, 'We couldn’t load your club preferences.'),
             onRetry: () => ref.invalidate(clubFollowedIdsProvider)),
         data: (followedIds) {
-          final isFollowing =
-              followedIds.contains(widget.clubId);
+          final isFollowing = followedIds.contains(widget.clubId);
           return GroupFeed(
             postsAsync: postsAsync,
             canPost: false,
@@ -133,7 +134,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }
@@ -348,21 +349,15 @@ class _ClubHeader extends ConsumerWidget {
                     ),
                     if (resolvedClub.description != null &&
                         resolvedClub.description!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      LinkifiedText(
-                        resolvedClub.description!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: textSecondary,
-                          height: 1.5,
-                        ),
-                      ),
+                      const SizedBox(height: 8),
+                      _ClubDescription(resolvedClub.description!),
                     ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     Builder(
                       builder: (context) {
                         final followBtn = OutlinedButton(
                           style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             foregroundColor: isFollowing
                                 ? textSecondary
                                 : colorScheme.primary,
@@ -395,12 +390,13 @@ class _ClubHeader extends ConsumerWidget {
                                       size: 16,
                                     ),
                                     const SizedBox(width: 6),
-                                    Text(
+                                    Flexible(
+                                        child: Text(
                                       isFollowing ? 'Following' : 'Follow',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                       ),
-                                    ),
+                                    )),
                                   ],
                                 ),
                         );
@@ -413,6 +409,8 @@ class _ClubHeader extends ConsumerWidget {
                             Expanded(
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 8),
                                   foregroundColor: hasInstagram || isHead
                                       ? textPrimary
                                       : textSecondary,
@@ -908,4 +906,50 @@ class _InstagramLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ClubDescription extends StatefulWidget {
+  const _ClubDescription(this.text);
+  final String text;
+
+  @override
+  State<_ClubDescription> createState() => _ClubDescriptionState();
+}
+
+class _ClubDescriptionState extends State<_ClubDescription> {
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+        fontSize: 13,
+        height: 1.5,
+        color: AppColors.adaptiveTextSecondary(Theme.of(context).brightness));
+    return LayoutBuilder(builder: (context, bounds) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: widget.text,
+            style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 3,
+      )..layout(maxWidth: bounds.maxWidth);
+      final long = painter.didExceedMaxLines;
+      painter.dispose();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        LinkifiedText(widget.text,
+            style: style,
+            maxLines: long && !expanded ? 3 : null,
+            overflow:
+                long && !expanded ? TextOverflow.ellipsis : TextOverflow.clip),
+        if (long)
+          TextButton(
+              style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact),
+              onPressed: () => setState(() => expanded = !expanded),
+              child: Text(expanded ? 'Show less' : 'Read more')),
+      ]);
+    });
+  }
 }

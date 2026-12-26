@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,15 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
-import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_actions.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
-import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
-import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
-import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/cr_providers.dart';
 import '../widgets/dept_year_students_view.dart';
 import 'cr_overview_tab.dart';
@@ -60,14 +58,11 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
       );
     }
 
-    final profile = ref.watch(currentProfileProvider).valueOrNull;
     final cohort = ref.watch(crCohortProvider).valueOrNull;
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final classId = cohort?.classId ?? 'cls-cse-3a';
     final classPostsAsync = ref.watch(classPostsProvider(classId));
 
     final theme = Theme.of(context);
-    final brightness = theme.brightness;
 
     return DevRoleSwitcher(
       child: Scaffold(
@@ -84,47 +79,15 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
               child: Text('CR Dashboard',
                   style: AppTextStyles.titleLarge
                       .copyWith(fontWeight: FontWeight.w800))),
-          actions: [
-            StudentViewButton(compact: MediaQuery.sizeOf(context).width < 430),
-            IconButton(
-              icon: Badge(
-                isLabelVisible: unreadCount > 0,
-                label: Text('$unreadCount'),
-                child: Icon(
-                  Icons.notifications_none_rounded,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              onPressed: () => context.push(AppRoutes.notifications),
-            ),
-            const SignOutIconButton(),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: GestureDetector(
-                onTap: () => context.push(AppRoutes.profileView),
-                child: CircleAvatar(
-                  radius: 15,
-                  backgroundColor: AppColors.adaptiveSurfaceVariant(brightness),
-                  child: Text(
-                    (profile?.fullName?.isNotEmpty == true)
-                        ? profile!.fullName![0].toUpperCase()
-                        : 'C',
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          actions: const [DashboardActions()],
           bottom: CampusTabs(controller: _tabController, tabs: const [
             Text('Overview'),
             Text('Announcements'),
             Text('Students')
           ]),
         ),
-        body: TabBarView(
+        body: ContentWidth.dashboard(
+            child: TabBarView(
           controller: _tabController,
           children: [
             CrOverviewTab(
@@ -145,7 +108,7 @@ class _CrDashboardScreenState extends ConsumerState<CrDashboardScreen>
             ),
             const DeptYearStudentsBody(),
           ],
-        ),
+        )),
       ),
     );
   }

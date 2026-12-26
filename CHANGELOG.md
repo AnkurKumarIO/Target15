@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.48
+- Jump to management tabs from the Student Council and Admin overviews. Role dashboards now keep Student View, notifications and Profile together. Sign out from Profile.
+- Student pages and dashboards have fewer repeated headings. Campus posts, group announcements and Lost & Found now share a consistent layout.
+- Search stays within reach while you scroll through Saved Items and rosters. Dashboard cards and tabs adapt to smaller screens and larger text, and feeds stay centered on tablets.
+
 ## 1.0.47
 - Search from the feed heading below each introduction. Search stays within reach as you scroll, and opening it keeps the timetable and other page details available.
 - Class notices now has a single heading. TNP posts appear under **Opportunities & Notices**, and the club directory shows the total number of clubs above search.

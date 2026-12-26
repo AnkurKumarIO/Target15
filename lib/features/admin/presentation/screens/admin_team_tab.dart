@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/loading_view.dart';
+import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,7 +29,7 @@ class AdminTeamTab extends ConsumerWidget {
     final credits = ref.watch(teamCreditsProvider);
     return credits.when(
       skipLoadingOnRefresh: false,
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingView(),
       error: (e, _) => ErrorView(
           message: AppErrorHandler.message(e, 'We couldn’t load team credits.'),
           onRetry: () => _refresh(ref)),
@@ -42,8 +44,7 @@ class AdminTeamTab extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 36),
           children: [
-            Text('Development Team',
-                style: Theme.of(context).textTheme.titleLarge),
+            const Text('Development Team', style: AppTextStyles.sectionTitle),
             const SizedBox(height: 8),
             const Text(
                 'Credits appear in About College Buddy, including before sign-in. Only publish details with permission. These credits do not change account roles.'),
@@ -125,7 +126,9 @@ class _CreditEditorState extends ConsumerState<_CreditEditor> {
       _form.currentState!.save();
       final confirmed = await confirmAdminAction(
         context,
-        title: widget.item == null ? 'Confirm Add Credit' : 'Confirm Update Credit',
+        title: widget.item == null
+            ? 'Confirm Add Credit'
+            : 'Confirm Update Credit',
         message: widget.item == null
             ? 'Publish "$_name" to the public Development Team page?'
             : 'Save changes for "$_name" on the public Development Team page?',

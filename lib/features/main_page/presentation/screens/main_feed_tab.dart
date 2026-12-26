@@ -25,74 +25,82 @@ class MainFeedTab extends ConsumerWidget {
     }
     final feed = ref.watch(dashboardFeedProvider);
     final search = ref.watch(dashboardSearchProvider);
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-                child: FilledButton.icon(
-              onPressed: () => showCampusPostComposer(
-                context,
-                // A user can hold both Council and department roles. Posts
-                // created from this dashboard are Council communications and
-                // must retain that public designation.
-                defaultAuthorRole:
-                    roles.isCouncilMember ? 'Council Member' : 'Admin',
+    return RefreshIndicator(
+        onRefresh: () {
+          ref.invalidate(campusPostReadStatsProvider);
+          return ref.refresh(dashboardFeedProvider.future);
+        },
+        child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                  child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                            child: FilledButton.icon(
+                          onPressed: () => showCampusPostComposer(
+                            context,
+                            // A user can hold both Council and department roles. Posts
+                            // created from this dashboard are Council communications and
+                            // must retain that public designation.
+                            defaultAuthorRole: roles.isCouncilMember
+                                ? 'Council Member'
+                                : 'Admin',
+                          ),
+                          icon: const Icon(Icons.add, size: 20),
+                          label: const Text('Create post'),
+                        )),
+                        const SizedBox(width: 12),
+                        TextButton(
+                          onPressed: () => context.push('/my-posts'),
+                          child: const Text('My Posts'),
+                        ),
+                      ]),
+                      if (!roles.isTrustedCampusPoster)
+                        Text('New posts go to Student Council for approval.',
+                            style: Theme.of(context).textTheme.bodySmall),
+                    ]),
+              )),
+              PinnedFeedSearch(
+                child: FeedSearch(
+                    title: 'Published Posts',
+                    hint: 'Search published posts',
+                    initialQuery: search,
+                    onChanged: (value) => ref
+                        .read(dashboardSearchProvider.notifier)
+                        .state = value),
               ),
-              icon: const Icon(Icons.add, size: 20),
-              label: const Text('Create post'),
-            )),
-            const SizedBox(width: 12),
-            TextButton(
-              onPressed: () => context.push('/my-posts'),
-              child: const Text('My Posts'),
-            ),
-          ]),
-          if (!roles.isTrustedCampusPoster)
-            Text('New posts go to Student Council for approval.',
-                style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 8),
-          FeedSearch(
-              title: 'Published Posts',
-              hint: 'Search published posts',
-              initialQuery: search,
-              onChanged: (value) =>
-                  ref.read(dashboardSearchProvider.notifier).state = value),
-        ]),
-      ),
-      Expanded(
-          child: feed.when(
-        loading: () => const LoadingView(),
-        error: (_, __) => ErrorView(
-          message: 'Could not load campus posts.',
-          onRetry: () => ref.invalidate(dashboardFeedProvider),
-        ),
-        data: (posts) => RefreshIndicator(
-          onRefresh: () {
-            ref.invalidate(campusPostReadStatsProvider);
-            return ref.refresh(dashboardFeedProvider.future);
-          },
-          child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                if (posts.isEmpty && search.isNotEmpty)
-                  const SliverFillRemaining(
-                      child: EmptyView(
-                          icon: Icons.search_off,
-                          title: 'No matching posts',
-                          subtitle: 'Try another search.'))
-                else if (posts.isEmpty)
-                  const SliverFillRemaining(
-                      child: EmptyView(
-                          icon: Icons.dynamic_feed_outlined,
-                          title: 'No published posts',
-                          subtitle: 'Approved campus posts will appear here.'))
-                else
-                  FeedPages(posts, dashboard: true)
-              ]),
-        ),
-      )),
-    ]);
+              feed.when(
+                  loading: () =>
+                      const SliverFillRemaining(child: LoadingView()),
+                  error: (_, __) => SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: ErrorView(
+                          message: 'Could not load campus posts.',
+                          onRetry: () =>
+                              ref.invalidate(dashboardFeedProvider))),
+                  data: (posts) {
+                    if (posts.isNotEmpty) {
+                      return FeedPages(posts, dashboard: true);
+                    }
+                    return SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: search.isNotEmpty
+                            ? const EmptyView(
+                                icon: Icons.search_off,
+                                title: 'No matching posts',
+                                subtitle: 'Try another search.')
+                            : const EmptyView(
+                                icon: Icons.dynamic_feed_outlined,
+                                title: 'No published posts',
+                                subtitle:
+                                    'Approved campus posts will appear here.'));
+                  }),
+            ]));
   }
 }

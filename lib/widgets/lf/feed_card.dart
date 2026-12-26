@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_layout.dart';
 import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import '../../core/constants/design_tokens.dart';
@@ -33,50 +34,26 @@ class FeedCard extends ConsumerWidget {
         ? (dark ? Colors.red.shade200 : Colors.red.shade900)
         : (dark ? Colors.teal.shade200 : Colors.teal.shade800);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      clipBehavior: Clip.antiAlias,
+    return PostSurface(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 19,
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.16),
-                  child: Text(post.userName.isEmpty
-                      ? '?'
-                      : post.userName.characters.first.toUpperCase()),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PostAuthor(name: post.userName, role: 'Student'),
-                      const SizedBox(height: 2),
-                      Text(_relativeTime(post.createdAt),
-                          style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: typeColor.withValues(alpha: 0.14),
-                  ),
-                  child: Text(
-                    post.type.name.toUpperCase(),
-                    style: TextStyle(
-                        color: typeColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700),
-                  ),
-                ),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              PostAuthor(
+                  name: post.userName,
+                  role: 'Student',
+                  showAvatar: true,
+                  createdAt: post.createdAt),
+              AppSpacing.gapH8,
+              PostMetadata(labels: [
+                PostBadge(post.type.name.toUpperCase(), typeColor),
+                if (post.category.isNotEmpty)
+                  PostBadge(post.category, colorScheme.onSurfaceVariant),
+              ], actions: [
                 SaveButton(post),
                 if (watchCanDelete(ref, PostSource.lostFound, post.userId))
                   PopupMenuButton<String>(
@@ -107,18 +84,10 @@ class FeedCard extends ConsumerWidget {
                       ),
                     ],
                   ),
-              ],
-            ),
+              ]),
+            ]),
           ),
           PostImageCarousel(imageUrls: post.imageUrls),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                _Tag(text: post.category),
-              ],
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(post.title, style: AppTextStyles.titleMedium),
@@ -126,7 +95,9 @@ class FeedCard extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
             child: Text(post.description,
-                style: Theme.of(context).textTheme.bodyMedium),
+                style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.adaptiveTextSecondary(
+                        Theme.of(context).brightness))),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -143,42 +114,44 @@ class FeedCard extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           const Divider(height: 1),
-          Row(
-            children: [
-              TextButton.icon(
-                onPressed: () => ref
-                    .read(feedProvider.notifier)
-                    .toggleLike(post.id, currentUserId),
-                icon: Icon(isLiked ? Icons.favorite : Icons.favorite_border,
-                    color: isLiked ? const Color(0xFFE05C5C) : null),
-                label: Text('${post.likeCount}'),
-              ),
-              TextButton.icon(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => CommentSheet(
-                    post: post,
-                    userId: currentUserId,
-                    userName: currentUserName,
+          SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => ref
+                        .read(feedProvider.notifier)
+                        .toggleLike(post.id, currentUserId),
+                    icon: Icon(isLiked ? Icons.favorite : Icons.favorite_border,
+                        color: isLiked ? const Color(0xFFE05C5C) : null),
+                    label: Text('${post.likeCount}'),
                   ),
-                ),
-                icon: const Icon(Icons.mode_comment_outlined),
-                label: Text('${post.commentCount}'),
-              ),
-              const Spacer(),
-              if (post.contactDetail?.isNotEmpty ?? false)
-                TextButton.icon(
-                  onPressed: () => _contactPoster(context),
-                  icon: Icon(post.contactDetail!.contains('@')
-                      ? Icons.mail_outline
-                      : Icons.call_outlined),
-                  label: Text(
-                      post.contactDetail!.contains('@') ? 'Email' : 'Call'),
-                ),
-            ],
-          ),
+                  TextButton.icon(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      builder: (_) => CommentSheet(
+                        post: post,
+                        userId: currentUserId,
+                        userName: currentUserName,
+                      ),
+                    ),
+                    icon: const Icon(Icons.mode_comment_outlined),
+                    label: Text('${post.commentCount}'),
+                  ),
+                  if (post.contactDetail?.isNotEmpty ?? false)
+                    TextButton.icon(
+                      onPressed: () => _contactPoster(context),
+                      icon: Icon(post.contactDetail!.contains('@')
+                          ? Icons.mail_outline
+                          : Icons.call_outlined),
+                      label: Text(
+                          post.contactDetail!.contains('@') ? 'Email' : 'Call'),
+                    ),
+                ],
+              )),
         ],
       ),
     );
@@ -200,32 +173,5 @@ class FeedCard extends ConsumerWidget {
                 error, 'We couldn’t open the contact app on this device.'))),
       );
     }
-  }
-
-  static String _relativeTime(DateTime date) {
-    final elapsed = DateTime.now().difference(date);
-    if (elapsed.inMinutes < 1) return 'just now';
-    if (elapsed.inHours < 1) return '${elapsed.inMinutes}m ago';
-    if (elapsed.inDays < 1) return '${elapsed.inHours}h ago';
-    if (elapsed.inDays == 1) return 'yesterday';
-    return '${elapsed.inDays}d ago';
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
-    );
   }
 }

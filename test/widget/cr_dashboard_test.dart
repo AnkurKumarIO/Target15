@@ -117,6 +117,8 @@ void main() {
     await tester.tap(find.text('Students'));
     await tester.pumpAndSettle();
 
+    expect(find.byTooltip('Copy WhatsApp reminder'), findsOneWidget);
+    expect(find.byTooltip('Copy pending emails'), findsOneWidget);
     expect(find.text('BT25CSE001'), findsOneWidget);
     expect(find.text('Student 05'), findsOneWidget);
     expect(find.text('bt25cse001@students.vnit.ac.in'), findsOneWidget);
@@ -245,7 +247,9 @@ void main() {
     expect(find.text('View Department & Year Roster'), findsNothing);
     expect(find.text('Class Onboarding Tracker'), findsNothing);
 
-    await tester.tap(find.text('Students by roll number'));
+    expect(find.text('Students by roll number'), findsNothing);
+    expect(find.text('View announcements'), findsNothing);
+    await tester.tap(find.text('Year roster'));
     await tester.pumpAndSettle();
 
     expect(find.text('BT25CSE001'), findsOneWidget);

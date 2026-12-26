@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
-import 'package:college_buddy/core/widgets/app_text_field.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -196,19 +196,9 @@ class _DeptStudentStatisticsScreenState
                       }),
                     ),
                     AppSpacing.gapH12,
-                    AppTextField(
+                    AppSearchField(
                       controller: _searchCtrl,
                       hint: 'Search across years by roll no, name, or email',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            )
-                          : null,
                       onChanged: (v) => setState(() => _searchQuery = v),
                     ),
                     AppSpacing.gapH12,

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/features/saved/saved_items.dart';
 import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
@@ -109,7 +110,8 @@ class GroupPostDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ContentWidth(
+          child: SingleChildScrollView(
         padding: AppSpacing.screenPadding,
         child: Center(
           child: ConstrainedBox(
@@ -246,7 +248,7 @@ class GroupPostDetailScreen extends ConsumerWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

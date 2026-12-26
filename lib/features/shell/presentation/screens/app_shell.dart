@@ -1,3 +1,6 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
+import 'package:college_buddy/features/communities/data/communities_providers.dart'
+    show clubsListProvider;
 import 'package:college_buddy/features/saved/saved_items.dart';
 import 'package:college_buddy/core/widgets/app_logo.dart';
 import 'package:material_ui/material_ui.dart';
@@ -334,11 +337,18 @@ class _AppShellState extends ConsumerState<AppShell> {
                               : _getTitleForIndex(currentIndex),
                       style: AppTextStyles.titleLarge.copyWith(
                           color: titleColor, fontWeight: FontWeight.w800)),
+                  if (!isClubHeadView && currentIndex == 0)
+                    if (ref.watch(clubsListProvider).valueOrNull?.length
+                        case final count?)
+                      Text('  ·  $count',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(color: mutedColor)),
                 ])),
             actions: [
               // ── Club Head view ─────────────────────────────────────────────
               if (isClubHeadView) ...[
-                const StudentViewButton(),
+                StudentViewButton(
+                    compact: MediaQuery.sizeOf(context).width < 420),
                 Builder(
                   builder: (menuCtx) => IconButton(
                     tooltip: 'Menu',
@@ -537,8 +547,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                             icon: Icons.bookmark_outline,
                             label: 'Saved Items',
                             trailing: Consumer(builder: (context, ref, _) {
-                              final count = ref.watch(savedKeysProvider)
-                                  .valueOrNull?.length ?? 0;
+                              final count = ref
+                                      .watch(savedKeysProvider)
+                                      .valueOrNull
+                                      ?.length ??
+                                  0;
                               return count == 0
                                   ? const SizedBox.shrink()
                                   : Text('$count');
@@ -631,12 +644,14 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
             ),
           ),
-          body: DevRoleSwitcher(child: widget.navigationShell),
+          body: ContentWidth(
+              child: DevRoleSwitcher(child: widget.navigationShell)),
           bottomNavigationBar: isClubHeadView
               ? null
               : SafeArea(
                   top: false,
-                  child: Padding(
+                  child: ContentWidth(
+                      child: Padding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.sm,
                       AppSpacing.xxs,
@@ -727,7 +742,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                         ),
                       ),
                     ),
-                  ),
+                  )),
                 ),
         ));
   }

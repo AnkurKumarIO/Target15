@@ -1,3 +1,6 @@
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_roster.dart';
+import 'package:college_buddy/core/widgets/content_width.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
@@ -7,14 +10,13 @@ import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
-import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_actions.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
-import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,12 +94,9 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
     final menteesAsync = ref.watch(myMenteesProvider);
     final postsAsync = ref.watch(mentorPostsProvider(mentorId));
     final canPost = ref.watch(canPostMentorProvider);
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final compact = MediaQuery.sizeOf(context).width <
-        (Navigator.canPop(context) ? 440 : 390);
 
     return DevRoleSwitcher(
       child: Scaffold(
@@ -107,46 +106,31 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
           elevation: 0,
           automaticallyImplyLeading: Navigator.canPop(context),
           titleSpacing: Navigator.canPop(context) ? 8 : AppSpacing.md,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Student Mentor',
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: colors.primary),
-              ),
-              Text(
-                'Dashboard',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            StudentViewButton(compact: compact),
-            IconButton(
-              tooltip: 'Notifications',
-              icon: Badge(
-                isLabelVisible: unreadCount > 0,
-                label: Text('$unreadCount'),
-                child: const Icon(Icons.notifications_outlined),
-              ),
-              onPressed: () => context.push(AppRoutes.notifications),
-            ),
-            IconButton(
-              tooltip: 'My Profile',
-              onPressed: () => context.push(AppRoutes.profileView),
-              icon: const Icon(Icons.account_circle_outlined),
-            ),
-            const SignOutIconButton(),
-          ],
+          title: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Student Mentor',
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(color: colors.primary),
+                  ),
+                  Text(
+                    'Dashboard',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              )),
+          actions: const [DashboardActions()],
           bottom: CampusTabs(
             controller: _tabs,
             tabs: [
               const Text('Overview'),
-              const Text('Members'),
+              const Text('Mentees'),
               const Text('Posts'),
               Badge(
                 isLabelVisible: ref.watch(hasUnreadCommonMentorProvider),
@@ -155,7 +139,8 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
             ],
           ),
         ),
-        body: SafeArea(
+        body: ContentWidth.dashboard(
+            child: SafeArea(
           child: TabBarView(
             controller: _tabs,
             children: [
@@ -194,7 +179,7 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
               CommonMentorFeed(active: _tabs.index == 3),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -211,66 +196,28 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
           .contains(_query);
     }).toList();
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-          child: TextField(
+    return DashboardRoster(
+        search: AppSearchField(
             controller: _searchCtrl,
+            hint: 'Search mentees by name, roll number or email',
             onChanged: (text) =>
-                setState(() => _query = text.trim().toLowerCase()),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Search mentees by name, roll number or email',
-              isDense: true,
-              border: OutlineInputBorder(),
-            ),
-          ),
+                setState(() => _query = text.trim().toLowerCase())),
+        header: Text(
+          '${mentees.length} ${mentees.length == 1 ? 'mentee' : 'mentees'}',
+          style: AppTextStyles.titleSmall,
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Text(
-                '${mentees.length} ${mentees.length == 1 ? 'mentee' : 'mentees'}',
-                style: AppTextStyles.titleSmall,
-              ),
-            ],
-          ),
+        empty: EmptyView(
+          icon: Icons.groups_outlined,
+          title: mentees.isEmpty
+              ? 'No mentees assigned yet'
+              : 'No matching mentees',
+          subtitle: mentees.isEmpty
+              ? 'Your department will assign students to your mentorship group.'
+              : 'Try searching with a different name or roll number.',
         ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () async => ref.invalidate(myMenteesProvider),
-            child: filtered.isEmpty
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      const SizedBox(height: 48),
-                      EmptyView(
-                        icon: Icons.groups_outlined,
-                        title: mentees.isEmpty
-                            ? 'No mentees assigned yet'
-                            : 'No matching mentees',
-                        subtitle: mentees.isEmpty
-                            ? 'Your department will assign students to your mentorship group.'
-                            : 'Try searching with a different name or roll number.',
-                      ),
-                    ],
-                  )
-                : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) => _MenteeTile(
-                      mentee: filtered[i],
-                    ),
-                  ),
-          ),
-        ),
-      ],
-    );
+        onRefresh: () async => ref.invalidate(myMenteesProvider),
+        itemCount: filtered.length,
+        itemBuilder: (context, i) => _MenteeTile(mentee: filtered[i]));
   }
 }
 
@@ -333,7 +280,7 @@ class _MenteeTile extends StatelessWidget {
               Text(
                 mentee.email,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
               ),
           ],
         ),

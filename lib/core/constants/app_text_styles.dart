@@ -27,6 +27,14 @@ abstract final class AppTextStyles {
     height: 1.35,
   );
 
+  static const TextStyle sectionTitle = TextStyle(
+    fontFamily: 'Jakarta',
+    fontSize: 18,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.45,
+    height: 1.35,
+  );
+
   static const TextStyle titleMedium = TextStyle(
     fontFamily: 'Jakarta',
     fontSize: 16,

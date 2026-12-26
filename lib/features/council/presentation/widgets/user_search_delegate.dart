@@ -48,14 +48,16 @@ class UserSearchDelegate extends SearchDelegate<ProfileModel?> {
   List<Widget> buildActions(BuildContext context) => [
         if (query.isNotEmpty)
           IconButton(
-            icon: const Icon(Icons.clear),
+            tooltip: 'Clear search',
+            icon: const Icon(Icons.clear, size: 20),
             onPressed: () => query = '',
           ),
       ];
 
   @override
   Widget buildLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back),
+        tooltip: 'Close search',
+        icon: const Icon(Icons.arrow_back, size: 20),
         onPressed: () => close(context, null),
       );
 

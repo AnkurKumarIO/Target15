@@ -220,6 +220,11 @@ void main() {
     final scope = setup();
     await tester.pumpWidget(wrap(scope, const LostFoundFeedScreen()));
     await tester.pumpAndSettle();
+    expect(find.text('Find what’s missing'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.textContaining(' open')),
+        findsOneWidget);
     await tester.tap(find.text('Found'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'library ELECTRONICS');

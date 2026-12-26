@@ -62,7 +62,8 @@ void main() {
     );
   });
 
-  test('DrRepository.resolveAllDrScopes returns all lead departments', () async {
+  test('DrRepository.resolveAllDrScopes returns all lead departments',
+      () async {
     final repo = DrRepository(_MockSupabaseClient());
     final rolesState = UserRolesState(
       roles: const [
@@ -98,7 +99,8 @@ void main() {
       isDev: true,
     );
 
-    expect(scopes.map((s) => s.departmentId).toList(), ['dept-cse', 'dept-ece']);
+    expect(
+        scopes.map((s) => s.departmentId).toList(), ['dept-cse', 'dept-ece']);
     expect(scopes.map((s) => s.departmentCode).toList(), ['CSE', 'ECE']);
   });
 
@@ -136,7 +138,8 @@ void main() {
       ProviderScope(
         overrides: [
           supabaseClientProvider.overrideWithValue(_MockSupabaseClient()),
-          devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+          devModeProvider
+              .overrideWith((ref) => DevModeNotifier()..loginAsDev()),
           effectiveUserRolesProvider
               .overrideWith((ref) => AsyncValue.data(rolesState)),
           currentProfileProvider.overrideWith(
@@ -159,7 +162,8 @@ void main() {
             ),
           ),
           unreadNotificationsCountProvider.overrideWith((ref) => 0),
-          departmentPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          departmentPostsProvider
+              .overrideWith((ref, id) => Stream.value(const [])),
         ],
         child: MaterialApp(
           theme: AppTheme.darkTheme,
@@ -181,8 +185,10 @@ void main() {
   });
 
   testWidgets(
-      'DeptNoticesFeedScreen shows department switcher for multi-dept council member',
+      'Department Council switches role, search and posting rights by department',
       (tester) async {
+    await tester.binding.setSurfaceSize(const Size(340, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final rolesState = UserRolesState(
       roles: const [
         UserRoleModel(id: 'r1', userId: 'u1', role: AppRole.student),
@@ -202,9 +208,9 @@ void main() {
           id: 'dc-2',
           departmentId: 'dept-ece',
           userId: 'u1',
-          post: 'tech_sec',
+          post: 'cultural_secretary',
           canPost: true,
-          canPostDeptNotices: true,
+          canPostDeptNotices: false,
           canManageMembers: false,
           createdAt: DateTime(2026),
         ),
@@ -215,7 +221,8 @@ void main() {
       ProviderScope(
         overrides: [
           supabaseClientProvider.overrideWithValue(_MockSupabaseClient()),
-          devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
+          devModeProvider
+              .overrideWith((ref) => DevModeNotifier()..loginAsDev()),
           effectiveUserRolesProvider
               .overrideWith((ref) => AsyncValue.data(rolesState)),
           currentProfileProvider.overrideWith(
@@ -233,20 +240,44 @@ void main() {
             ),
           ),
           unreadNotificationsCountProvider.overrideWith((ref) => 0),
-          departmentPostsProvider.overrideWith((ref, id) => Stream.value(const [])),
+          departmentPostsProvider
+              .overrideWith((ref, id) => Stream.value(const [])),
         ],
         child: MaterialApp(
           theme: AppTheme.darkTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.4)),
+            child: child!,
+          ),
           home: const DeptNoticesFeedScreen(),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Department Council'), findsOneWidget);
+    expect(find.text('Technical Secretary'), findsOneWidget);
+    expect(find.text('Cultural Secretary'), findsNothing);
+    expect(find.text('Publishing access'), findsNothing);
+    expect(find.text('Post'), findsOneWidget);
     expect(find.text('Department notices'), findsOneWidget);
     expect(find.byTooltip('Search department notices'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'CSE'), findsOneWidget);
+    await tester.tap(find.byTooltip('Search department notices'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'old department');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'ECE'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Cultural Secretary'), findsOneWidget);
+    expect(find.text('Technical Secretary'), findsNothing);
+    expect(find.text('ECE · View only'), findsOneWidget);
+    expect(find.text('Post'), findsNothing);
+    expect(find.byTooltip('Search department notices'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'CSE'));
+    await tester.pumpAndSettle();
+    expect(find.text('Post'), findsOneWidget);
+    expect(find.textContaining('View only'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'ECE'), findsOneWidget);
   });
 }

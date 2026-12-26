@@ -1,18 +1,20 @@
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_roster.dart';
+import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/widgets/content_width.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
-import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_actions.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/roles/domain/club_member_model.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../data/communities_providers.dart';
 import '../../data/communities_repository.dart';
 import '../../domain/club_model.dart';
@@ -220,6 +222,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
           ComposePostSheet(groupType: GroupType.club, scopeId: widget.clubId),
     );
   }
+
   void _openCampusPost() {
     // Campus-wide announcement on behalf of this club, authored under the
     // manager's club designation and sent to Student Council for approval.
@@ -279,9 +282,6 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
     final club = _club();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final compact = MediaQuery.sizeOf(context).width <
-        (Navigator.canPop(context) ? 440 : 390);
-    final unread = ref.watch(unreadNotificationsCountProvider);
     final unreadClub = ref.watch(unreadClubIdsProvider).contains(widget.clubId);
     if (unreadClub && _tabs.index == 2 && !_tabs.indexIsChanging) {
       scheduleMarkRoutesRead(context, ref,
@@ -296,38 +296,30 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
         automaticallyImplyLeading: Navigator.canPop(context),
         titleSpacing: 8,
         leadingWidth: 42,
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isHead ? 'Club Head' : 'Core Member',
-              style:
-                  theme.textTheme.labelMedium?.copyWith(color: colors.primary)),
-          Text('Dashboard',
-              style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.onSurface, fontWeight: FontWeight.w700)),
-        ]),
-        actions: [
-          StudentViewButton(compact: compact),
-          IconButton(
-              tooltip: 'Notifications',
-              icon: Badge(
-                  isLabelVisible: unread > 0,
-                  label: Text('$unread'),
-                  child: const Icon(Icons.notifications_outlined)),
-              onPressed: () => context.push(AppRoutes.notifications)),
-          IconButton(
-              tooltip: 'My Profile',
-              onPressed: () => context.push(AppRoutes.profileView),
-              icon: const Icon(Icons.account_circle_outlined)),
-          const SignOutIconButton(),
-        ],
+        title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(isHead ? 'Club Head' : 'Core Member',
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: colors.primary)),
+              Text('Dashboard',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.onSurface, fontWeight: FontWeight.w700)),
+            ])),
+        actions: const [DashboardActions()],
         bottom: CampusTabs(controller: _tabs, tabs: [
           const Text('Overview'),
           const Text('Members'),
           Badge(isLabelVisible: unreadClub, child: const Text('Club Posts'))
         ]),
       ),
-      body: SafeArea(
-          child: Column(children: [
-        if (_tabs.index != 0 && club != null)
+      body: ContentWidth.dashboard(
+          child: SafeArea(
+              child: Column(children: [
+        if (_tabs.index != 0 &&
+            club != null &&
+            MediaQuery.viewInsetsOf(context).bottom == 0)
           Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: Align(
@@ -368,7 +360,7 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
                   : 'Published club updates will appear here.',
               emptyIcon: Icons.campaign_outlined),
         ])),
-      ])),
+      ]))),
     );
   }
 
@@ -383,34 +375,26 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
                 .toLowerCase()
                 .contains(_query))
         .toList();
-    return Column(children: [
-      Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
+    return DashboardRoster(
+        search: AppSearchField(
             controller: _search,
+            hint: 'Search by name, roll number or email',
             onChanged: (text) =>
-                setState(() => _query = text.trim().toLowerCase()),
-            decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search by name, roll number or email',
-                isDense: true,
-                border: OutlineInputBorder()),
-          )),
-      Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(children: [
-            FilterChip(
-                label: const Text('Core only'),
-                selected: _coreOnly,
-                onSelected: (value) => setState(() => _coreOnly = value)),
-            const Spacer(),
-            FilledButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.person_add_alt, size: 17),
-                label: const Text('Add Member')),
-          ])),
-      Expanded(
-          child: RefreshIndicator(
+                setState(() => _query = text.trim().toLowerCase())),
+        header: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              FilterChip(
+                  label: const Text('Core only'),
+                  selected: _coreOnly,
+                  onSelected: (value) => setState(() => _coreOnly = value)),
+              FilledButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.person_add_alt, size: 17),
+                  label: const Text('Add Member')),
+            ]),
         onRefresh: () async {
           ref.invalidate(clubMembersProvider(widget.clubId));
           try {
@@ -419,32 +403,21 @@ class _ManageClubScreenState extends ConsumerState<ManageClubScreen>
             // The roster's AsyncValue shows the retry action.
           }
         },
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          itemCount: filtered.isEmpty ? 1 : filtered.length,
-          itemBuilder: (context, i) {
-            if (filtered.isEmpty) {
-              return Center(
-                  child: Text(members.isEmpty
-                      ? 'No members yet'
-                      : 'No matching members'));
-            }
-            final member = filtered[i];
-            return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _MemberTile(
-                  member: member,
-                  busy: _busy,
-                  canManage: isHead,
-                  onTap: isHead && !member.isHead && !_busy
-                      ? () => _openMemberSheet(member, isHead)
-                      : null,
-                ));
-          },
-        ),
-      )),
-    ]);
+        empty: EmptyView(
+            icon: Icons.groups_outlined,
+            title: members.isEmpty ? 'No members yet' : 'No matching members'),
+        itemCount: filtered.length,
+        itemBuilder: (context, i) {
+          final member = filtered[i];
+          return _MemberTile(
+            member: member,
+            busy: _busy,
+            canManage: isHead,
+            onTap: isHead && !member.isHead && !_busy
+                ? () => _openMemberSheet(member, isHead)
+                : null,
+          );
+        });
   }
 }
 
@@ -505,19 +478,14 @@ class _MemberTile extends StatelessWidget {
               ),
             ),
           ),
-          title: Row(
+          title: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Flexible(
-                child: Text(
-                  name,
-                  overflow: TextOverflow.ellipsis,
+              Text(name,
                   style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
+                      fontWeight: FontWeight.w600, color: textPrimary)),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -590,14 +558,15 @@ class _MemberTile extends StatelessWidget {
         children: [
           Icon(icon, size: 11, color: color),
           const SizedBox(width: 3),
-          Text(
+          Flexible(
+              child: Text(
             label,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: color,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -865,6 +834,7 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
       if (ref.read(devModeProvider)) {
         // Dev mode: fake a few followers.
         await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!mounted) return;
         final q = _searchCtrl.text.trim().toLowerCase();
         final all = [
           {
@@ -996,24 +966,19 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
             style: TextStyle(fontSize: 12, color: textSecondary),
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _searchCtrl,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              hintText: 'Search followers by name or roll number',
-              prefixIcon: const Icon(Icons.search, size: 20),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.arrow_forward, size: 20),
-                onPressed: _loading ? null : _search,
-              ),
-              isDense: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                borderSide: BorderSide(color: borderColor),
-              ),
-            ),
-          ),
+          AppSearchField(
+              controller: _searchCtrl,
+              hint: 'Search followers by name or roll number',
+              onChanged: (_) {
+                if (_searched) setState(() => _searched = false);
+              },
+              onSubmitted: (_) {
+                if (!_loading) _search();
+              },
+              action: IconButton(
+                  tooltip: 'Search followers',
+                  icon: const Icon(Icons.arrow_forward, size: 20),
+                  onPressed: _loading ? null : _search)),
           const SizedBox(height: 12),
           if (_loading)
             const Padding(

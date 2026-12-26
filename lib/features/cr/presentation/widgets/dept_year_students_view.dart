@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/widgets/app_text_field.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -135,25 +135,16 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                   if (pendingStudents.isNotEmpty) AppSpacing.gapH12,
 
                   // ── Search ─────────────────────────────────────────────
-                  AppTextField(
+                  AppSearchField(
                     controller: _searchCtrl,
                     hint: 'Search by roll no, name, or email',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
                     onChanged: (v) => setState(() => _searchQuery = v),
                   ),
                   AppSpacing.gapH12,
 
                   // ── Status filter ──────────────────────────────────────
-                  Row(
+                  Wrap(
+                    spacing: 8,
                     children: [
                       _StatusChip(
                         label: 'All',
@@ -164,10 +155,7 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                             .length,
                         selected: _filterIndex == 0,
                         onTap: () => setState(() => _filterIndex = 0),
-                        brightness: brightness,
-                        colorScheme: Theme.of(context).colorScheme,
                       ),
-                      const SizedBox(width: 8),
                       _StatusChip(
                         label: 'Joined',
                         count: students
@@ -178,18 +166,13 @@ class _DeptYearStudentsBodyState extends ConsumerState<DeptYearStudentsBody> {
                             .length,
                         selected: _filterIndex == 1,
                         onTap: () => setState(() => _filterIndex = 1),
-                        brightness: brightness,
-                        colorScheme: Theme.of(context).colorScheme,
                         activeColor: AppColors.adaptiveSuccess(brightness),
                       ),
-                      const SizedBox(width: 8),
                       _StatusChip(
                         label: 'Pending',
                         count: pendingStudents.length,
                         selected: _filterIndex == 2,
                         onTap: () => setState(() => _filterIndex = 2),
-                        brightness: brightness,
-                        colorScheme: Theme.of(context).colorScheme,
                         activeColor: AppColors.adaptiveWarning(brightness),
                       ),
                     ],
@@ -413,81 +396,27 @@ class _StudentRowTile extends StatelessWidget {
 // ── Status filter chip ────────────────────────────────────────────────────────
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-    required this.brightness,
-    required this.colorScheme,
-    this.activeColor,
-  });
-
+  const _StatusChip(
+      {required this.label,
+      required this.count,
+      required this.selected,
+      required this.onTap,
+      this.activeColor});
   final String label;
   final int count;
   final bool selected;
   final VoidCallback onTap;
-  final Brightness brightness;
-  final ColorScheme colorScheme;
   final Color? activeColor;
-
   @override
-  Widget build(BuildContext context) {
-    final color = selected
-        ? (activeColor ?? colorScheme.primary)
-        : AppColors.adaptiveTextSecondary(brightness);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? (activeColor ?? colorScheme.primary).withValues(alpha: 0.1)
-              : colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected
-                ? (activeColor ?? colorScheme.primary)
-                : AppColors.adaptiveBorder(brightness),
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                color: color,
-              ),
-            ),
-            const SizedBox(width: 5),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChoiceChip(
+      selected: selected,
+      showCheckmark: false,
+      label: Text(label),
+      avatar: FittedBox(
+          child: Text('$count',
+              style: AppTextStyles.bodySmall.copyWith(color: activeColor))),
+      onSelected: (_) => onTap());
 }
-
-// ── WhatsApp nudge banner ─────────────────────────────────────────────────────
 
 class _WhatsAppNudgeBanner extends StatelessWidget {
   const _WhatsAppNudgeBanner({
@@ -563,73 +492,41 @@ class _WhatsAppNudgeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final warningColor = AppColors.adaptiveWarning(brightness);
-    final borderColor = AppColors.adaptiveBorder(brightness);
-
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.only(left: 12, right: 4),
       decoration: BoxDecoration(
         color: warningColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(color: warningColor.withValues(alpha: 0.3)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Row(
-            children: [
-              Icon(Icons.warning_amber_rounded, size: 16, color: warningColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${pendingStudents.length} student${pendingStudents.length == 1 ? '' : 's'} haven\'t joined yet',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.adaptiveTextPrimary(brightness),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: warningColor,
-                    side: BorderSide(color: warningColor),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                    ),
-                  ),
-                  icon: const Icon(Icons.message_outlined, size: 15),
-                  label: const Text('Copy WhatsApp Nudge',
-                      style: TextStyle(fontSize: 12)),
+          Text('${pendingStudents.length} pending',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w600)),
+          Wrap(children: [
+            Tooltip(
+                message: 'Copy WhatsApp reminder',
+                child: TextButton.icon(
+                  icon: const Icon(Icons.message_outlined, size: 16),
+                  label: const Text('Reminder'),
                   onPressed: () => _copyNudge(context),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor:
-                        AppColors.adaptiveTextSecondary(brightness),
-                    side: BorderSide(color: borderColor),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                    ),
-                  ),
-                  icon: const Icon(Icons.copy_outlined, size: 15),
-                  label:
-                      const Text('Copy Emails', style: TextStyle(fontSize: 12)),
-                  onPressed: () => _copyPendingEmails(context),
-                ),
-              ),
-            ],
-          ),
+                )),
+            Tooltip(
+                message: 'Copy pending emails',
+                child: TextButton.icon(
+                  icon: const Icon(Icons.copy_outlined, size: 16),
+                  label: const Text('Emails'),
+                  onPressed:
+                      pendingStudents.any((student) => student.email.isNotEmpty)
+                          ? () => _copyPendingEmails(context)
+                          : null,
+                )),
+          ]),
         ],
       ),
     );

@@ -65,13 +65,13 @@ void main() {
     expect(find.text('Super clean UI!'), findsOneWidget);
     expect(find.text('No written message'), findsOneWidget);
 
-    expect(find.text('Name: Aarav Sharma'), findsOneWidget);
-    expect(find.text('Enrolment No: BT23CSE042'), findsOneWidget);
-    expect(find.text('Email: aarav@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('BT23CSE042'), findsOneWidget);
+    expect(find.text('aarav@students.vnit.ac.in'), findsOneWidget);
 
-    expect(find.text('Name: Meera Nair'), findsOneWidget);
-    expect(find.text('Enrolment No: BT24ECE011'), findsOneWidget);
-    expect(find.text('Email: meera@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('Meera Nair'), findsOneWidget);
+    expect(find.text('BT24ECE011'), findsOneWidget);
+    expect(find.text('meera@students.vnit.ac.in'), findsOneWidget);
   });
 
   testWidgets(
@@ -119,9 +119,9 @@ void main() {
       find.text('Timetable PDF fails to download on cellular data'),
       findsOneWidget,
     );
-    expect(find.text('Name: Rohan Verma'), findsOneWidget);
-    expect(find.text('Enrolment No: BT23MEC018'), findsOneWidget);
-    expect(find.text('Email: rohan@students.vnit.ac.in'), findsOneWidget);
+    expect(find.text('Rohan Verma'), findsOneWidget);
+    expect(find.text('BT23MEC018'), findsOneWidget);
+    expect(find.text('rohan@students.vnit.ac.in'), findsOneWidget);
 
     // Mark Resolved
     await tester.tap(find.text('Mark Resolved'));

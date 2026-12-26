@@ -1,5 +1,7 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
+import 'package:college_buddy/core/widgets/empty_view.dart';
+import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/features/posts/feed_search.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,113 +37,113 @@ class LostFoundFeedScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lost & Found'),
+        title: Row(children: [
+          const Flexible(
+              child: Text('Lost & Found', overflow: TextOverflow.ellipsis)),
+          if (feed.posts.isNotEmpty || (!feed.isLoading && feed.error == null))
+            Text('  ·  ${posts.length} open',
+                style: Theme.of(context).textTheme.bodySmall),
+        ]),
       ),
-      body: feed.isLoading && feed.posts.isEmpty
-          ? const LoadingView()
-          : feed.error != null && feed.posts.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(feed.error!),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: () => ref
-                            .read(feedProvider.notifier)
-                            .refresh(showLoading: true),
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Try again'),
-                      ),
-                    ],
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => ref
-                      .read(feedProvider.notifier)
-                      .refresh(showLoading: true),
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                          child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                        child: CampusHeader(
-                          icon: Icons.manage_search_rounded,
-                          title: 'Find what’s missing',
-                          subtitle:
-                              '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
-                        ),
-                      )),
-                      PinnedFeedSearch(
-                        child: FeedSearch(
-                            alwaysVisible: true,
-                            hint: 'Search items, categories or locations',
-                            initialQuery: ref.watch(feedSearchProvider),
-                            onChanged: (value) => ref
-                                .read(feedSearchProvider.notifier)
-                                .state = value),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-                          child: SegmentedButton<PostType?>(
-                            expandedInsets: EdgeInsets.zero,
-                            segments: const [
-                              ButtonSegment(value: null, label: Text('All')),
-                              ButtonSegment(
-                                  value: PostType.lost, label: Text('Lost')),
-                              ButtonSegment(
-                                  value: PostType.found, label: Text('Found')),
-                            ],
-                            selected: {selectedType},
-                            onSelectionChanged: (selection) => ref
-                                .read(selectedPostTypeProvider.notifier)
-                                .state = selection.first,
-                            showSelectedIcon: false,
+      body: ContentWidth(
+          child: feed.isLoading && feed.posts.isEmpty
+              ? const LoadingView()
+              : feed.error != null && feed.posts.isEmpty
+                  ? ErrorView(
+                      message: feed.error!,
+                      retryLabel: 'Try again',
+                      onRetry: () => ref
+                          .read(feedProvider.notifier)
+                          .refresh(showLoading: true))
+                  : RefreshIndicator(
+                      onRefresh: () => ref
+                          .read(feedProvider.notifier)
+                          .refresh(showLoading: true),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          PinnedFeedSearch(
+                            child: FeedSearch(
+                                alwaysVisible: true,
+                                hint: 'Search items, categories or locations',
+                                initialQuery: ref.watch(feedSearchProvider),
+                                onChanged: (value) => ref
+                                    .read(feedSearchProvider.notifier)
+                                    .state = value),
                           ),
-                        ),
-                      ),
-                      if (feed.isLoading)
-                        const SliverToBoxAdapter(
-                          child: LinearProgressIndicator(minHeight: 2),
-                        ),
-                      if (feed.error != null && feed.posts.isNotEmpty)
-                        SliverToBoxAdapter(
-                          child: MaterialBanner(
-                            content: Text(feed.error!),
-                            actions: [
-                              TextButton(
-                                onPressed: () => ref
-                                    .read(feedProvider.notifier)
-                                    .refresh(showLoading: true),
-                                child: const Text('Retry'),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                              child: SegmentedButton<PostType?>(
+                                expandedInsets: EdgeInsets.zero,
+                                segments: const [
+                                  ButtonSegment(
+                                      value: null, label: Text('All')),
+                                  ButtonSegment(
+                                      value: PostType.lost,
+                                      label: Text('Lost')),
+                                  ButtonSegment(
+                                      value: PostType.found,
+                                      label: Text('Found')),
+                                ],
+                                selected: {selectedType},
+                                onSelectionChanged: (selection) => ref
+                                    .read(selectedPostTypeProvider.notifier)
+                                    .state = selection.first,
+                                showSelectedIcon: false,
                               ),
-                            ],
-                          ),
-                        ),
-                      if (posts.isEmpty)
-                        const SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(
-                              child: Text(
-                                  'No matching posts. Try another filter.')),
-                        )
-                      else
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                          sliver: SliverList.builder(
-                            itemCount: posts.length,
-                            itemBuilder: (context, index) => FeedCard(
-                              post: posts[index],
-                              currentUserId: userId,
-                              currentUserName: userName,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
+                          if (feed.isLoading)
+                            const SliverToBoxAdapter(
+                              child: LinearProgressIndicator(minHeight: 2),
+                            ),
+                          if (feed.error != null && feed.posts.isNotEmpty)
+                            SliverToBoxAdapter(
+                              child: MaterialBanner(
+                                content: Text(feed.error!),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => ref
+                                        .read(feedProvider.notifier)
+                                        .refresh(showLoading: true),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (feed.posts.isEmpty)
+                            const SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: EmptyView(
+                                    icon: Icons.find_in_page_outlined,
+                                    title: 'No open items',
+                                    subtitle:
+                                        'Lost and found reports will appear here.'))
+                          else if (posts.isEmpty)
+                            const SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: EmptyView(
+                                  icon: Icons.search_off,
+                                  title: 'No matching posts',
+                                  subtitle: 'Try another filter.'),
+                            )
+                          else
+                            SliverPadding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                              sliver: SliverList.builder(
+                                itemCount: posts.length,
+                                itemBuilder: (context, index) => FeedCard(
+                                  post: posts[index],
+                                  currentUserId: userId,
+                                  currentUserName: userName,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.lostFoundCreate),
         icon: const Icon(Icons.add),

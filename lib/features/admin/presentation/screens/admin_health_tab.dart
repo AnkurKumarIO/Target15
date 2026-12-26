@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -16,9 +17,8 @@ class AdminHealthTab extends ConsumerWidget {
     final data = ref.watch(_metrics);
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
-        Expanded(
-            child: Text('System health',
-                style: Theme.of(context).textTheme.titleLarge)),
+        const Expanded(
+            child: Text('System health', style: AppTextStyles.sectionTitle)),
         IconButton(
             tooltip: 'Refresh system health',
             onPressed: () => ref.invalidate(_metrics),

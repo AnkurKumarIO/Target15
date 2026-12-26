@@ -66,7 +66,8 @@ void main() {
 
     expect(find.text('Algorithms'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
-    expect(find.text('Click to view details'), findsOneWidget);
+    expect(find.text('Click to view details'), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
     // Disclaimer moves below the subjects list when non-empty
     final subjectY = tester.getTopLeft(find.text('Algorithms')).dy;
     final disclaimerY =

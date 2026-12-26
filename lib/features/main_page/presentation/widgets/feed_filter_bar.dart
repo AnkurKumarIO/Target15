@@ -197,61 +197,12 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final brightness = theme.brightness;
-    final borderColor = AppColors.adaptiveBorder(brightness);
-    final mutedColor = AppColors.adaptiveTextSecondary(brightness);
-
-    return Semantics(
-        button: true,
-        selected: isSelected,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? (brightness == Brightness.dark
-                      ? AppColors.gold
-                      : AppColors.primary)
-                  : AppColors.adaptiveCard(brightness),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected
-                    ? (brightness == Brightness.dark
-                        ? AppColors.gold
-                        : AppColors.primary)
-                    : borderColor,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(
-                    icon,
-                    size: 13,
-                    color: isSelected ? colorScheme.onPrimary : mutedColor,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                    child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? colorScheme.onPrimary : mutedColor,
-                  ),
-                )),
-              ],
-            ),
-          ),
-        ));
+    return ChoiceChip(
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      selected: isSelected,
+      showCheckmark: false,
+      avatar: icon == null ? null : Icon(icon, size: 16),
+      onSelected: (_) => onTap(),
+    );
   }
 }

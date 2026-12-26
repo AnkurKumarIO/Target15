@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/dashboard_grid.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/dashboard_cards.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,8 @@ class CrOverviewTab extends ConsumerWidget {
     final inbox = canManageSections
         ? ref.watch(crSectionInboxProvider).valueOrNull
         : null;
+    final needsAttention = inbox != null &&
+        (inbox.missing.isNotEmpty || inbox.requests.isNotEmpty);
     final cohortAsync = ref.watch(crCohortProvider);
     final studentsAsync = ref.watch(crYearStudentsProvider);
     final cohort = cohortAsync.valueOrNull;
@@ -68,35 +71,22 @@ class CrOverviewTab extends ConsumerWidget {
           ],
           AppSpacing.gapH16,
           // Key Metrics Row (clickable)
-          IntrinsicHeight(
-              child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: DashboardMetric(
-                  icon: Icons.groups_rounded,
-                  accentColor: infoColor,
-                  value: studentCountLabel,
-                  label: cohort?.hasDeptAndYear == true
-                      ? cohort!.displayLabel
-                      : 'Dept & Year Students',
-                  subtitle: 'Students by roll number',
-                  onTap: () => onSwitchTab(2),
-                ),
-              ),
-              AppSpacing.gapW12,
-              Expanded(
-                child: DashboardMetric(
-                  icon: Icons.campaign_rounded,
-                  accentColor: warningColor,
-                  value: postCountLabel,
-                  label: 'Class notices',
-                  subtitle: 'View announcements',
-                  onTap: () => onSwitchTab(1),
-                ),
-              ),
-            ],
-          )),
+          DashboardGrid(metrics: true, children: [
+            DashboardMetric(
+              icon: Icons.groups_rounded,
+              accentColor: infoColor,
+              value: studentCountLabel,
+              label: 'Year roster',
+              onTap: () => onSwitchTab(2),
+            ),
+            DashboardMetric(
+              icon: Icons.campaign_rounded,
+              accentColor: warningColor,
+              value: postCountLabel,
+              label: 'Class notices',
+              onTap: () => onSwitchTab(1),
+            ),
+          ]),
           AppSpacing.gapH16,
 
           if (canManageSections) ...[
@@ -106,7 +96,9 @@ class CrOverviewTab extends ConsumerWidget {
                   ? 'Missing sections and correction requests'
                   : '${inbox.missing.length} missing · ${inbox.requests.length} requests',
               icon: Icons.rule_folder_outlined,
-              accentColor: infoColor,
+              accentColor: needsAttention
+                  ? AppColors.adaptiveWarning(brightness)
+                  : infoColor,
               onTap: () => context.push(AppRoutes.crSections),
             ),
             AppSpacing.gapH16,

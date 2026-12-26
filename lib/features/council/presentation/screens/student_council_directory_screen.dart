@@ -1,6 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -78,13 +77,10 @@ class StudentCouncilDirectoryScreen extends ConsumerWidget {
             child: ListView(
               padding: AppSpacing.screenPadding,
               children: [
-                CampusHeader(
-                  icon: Icons.account_balance_outlined,
-                  title: 'Student Council',
-                  subtitle:
-                      '${sorted.length} ${sorted.length == 1 ? 'member' : 'members'} · Leadership & office bearers',
-                ),
-                AppSpacing.gapH16,
+                Text(
+                    '${sorted.length} ${sorted.length == 1 ? 'member' : 'members'}',
+                    style: theme.textTheme.bodySmall),
+                AppSpacing.gapH12,
                 if (heads.isNotEmpty) ...[
                   _TierHeader(
                     label: 'General Secretaries',

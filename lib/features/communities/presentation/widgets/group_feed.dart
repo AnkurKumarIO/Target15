@@ -26,6 +26,7 @@ class GroupFeed extends ConsumerStatefulWidget {
     this.scopeId,
     this.mentorYear,
     this.headerWidget,
+    this.searchTitle,
     this.readOnly = false,
     this.canDeleteAny = false,
     this.allowDelete = true,
@@ -46,6 +47,7 @@ class GroupFeed extends ConsumerStatefulWidget {
   final String? scopeId;
   final int? mentorYear;
   final Widget? headerWidget;
+  final String? searchTitle;
   final bool readOnly;
   final bool canDeleteAny;
   final bool allowDelete;
@@ -115,7 +117,7 @@ class _GroupFeedState extends ConsumerState<GroupFeed> {
             PinnedFeedSearch(
               child: FeedSearch(
                 key: ValueKey((type, widget.scopeId, widget.mentorYear)),
-                title: title,
+                title: widget.searchTitle ?? title,
                 hint: hint,
                 onChanged: (value) => setState(() => query = value),
               ),

@@ -76,7 +76,7 @@ class AppButton extends StatelessWidget {
             padding: padding ??
                 const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
+                  vertical: AppSpacing.sm,
                 ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -95,7 +95,7 @@ class AppButton extends StatelessWidget {
             padding: padding ??
                 const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
+                  vertical: AppSpacing.sm,
                 ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),

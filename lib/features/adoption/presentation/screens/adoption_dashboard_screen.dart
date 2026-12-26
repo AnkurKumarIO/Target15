@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -101,7 +103,8 @@ class _AdoptionDashboardScreenState
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ContentWidth.dashboard(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,57 +191,27 @@ class _AdoptionDashboardScreenState
               },
             ),
 
-            const SizedBox(height: 24),
-
-            // ─── Search & Filters ───
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Student Roster',
-                    style: AppTextStyles.titleMedium
-                        .copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
+            AppSpacing.gapH16,
+            const Text('Student Roster', style: AppTextStyles.sectionTitle),
             const SizedBox(height: 12),
 
             // Search Bar
-            TextField(
-              style: TextStyle(fontSize: 13, color: textPrimary),
-              decoration: InputDecoration(
-                hintText: 'Search by student name or roll number...',
-                hintStyle: TextStyle(fontSize: 13, color: textSecondary),
-                prefixIcon: Icon(Icons.search, size: 18, color: textSecondary),
-                filled: true,
-                fillColor: colorScheme.surface,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: BorderSide(color: borderColor),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  borderSide: BorderSide(color: borderColor),
-                ),
-              ),
+            AppSearchField(
+              hint: 'Search by student name or roll number...',
               onChanged: (val) =>
                   setState(() => _searchQuery = val.trim().toLowerCase()),
             ),
             const SizedBox(height: 12),
 
-            // Segmented Filter Tabs
-            Row(
-              children: [
-                _buildFilterChip(context, 'All', 0),
-                const SizedBox(width: 8),
-                _buildFilterChip(context, 'Joined', 1),
-                const SizedBox(width: 8),
-                _buildFilterChip(context, 'Pending', 2),
-              ],
-            ),
+            Wrap(spacing: 8, children: [
+              for (final option in const ['All', 'Joined', 'Pending'].indexed)
+                ChoiceChip(
+                    label: Text(option.$2),
+                    selected: _filterIndex == option.$1,
+                    showCheckmark: false,
+                    onSelected: (_) =>
+                        setState(() => _filterIndex = option.$1)),
+            ]),
             const SizedBox(height: 14),
 
             // ─── Student Roster List ───
@@ -286,39 +259,7 @@ class _AdoptionDashboardScreenState
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(BuildContext context, String label, int index) {
-    final selected = _filterIndex == index;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final brightness = theme.brightness;
-    return GestureDetector(
-      onTap: () => setState(() => _filterIndex = index),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? colorScheme.primary : colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? colorScheme.primary
-                : AppColors.adaptiveBorder(brightness),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-            color: selected
-                ? colorScheme.onPrimary
-                : AppColors.adaptiveTextSecondary(brightness),
-          ),
-        ),
-      ),
+      )),
     );
   }
 }
@@ -380,7 +321,7 @@ class _StudentRosterTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${student.rollNo} • ${student.email}',
-                  style: TextStyle(fontSize: 11, color: textSecondary),
+                  style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
                 ),
               ],
             ),
@@ -408,7 +349,7 @@ class _StudentRosterTile extends StatelessWidget {
                 Text(
                   student.isOnboarded ? 'Joined' : 'Pending',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: statusColor,
                   ),

@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,15 +9,12 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/empty_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
-import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_actions.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
-import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
-import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
-import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
 import '../../data/dr_providers.dart';
 import 'dr_council_messages_tab.dart';
 import 'dr_department_council_tab.dart';
@@ -76,14 +74,11 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
 
     final scopesAsync = ref.watch(drScopesProvider);
     final scopeAsync = ref.watch(drScopeProvider);
-    final profileAsync = ref.watch(currentProfileProvider);
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     final scopes = scopesAsync.valueOrNull ?? const [];
     final activeScope = scopeAsync.valueOrNull;
 
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
     return DevRoleSwitcher(
@@ -95,52 +90,13 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
             automaticallyImplyLeading: false,
             title: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('DR Dashboard',
+                child: Text(
+                    activeScope?.post == 'adr'
+                        ? 'ADR Dashboard'
+                        : 'DR Dashboard',
                     style: AppTextStyles.titleLarge.copyWith(
                         color: textPrimary, fontWeight: FontWeight.w800))),
-            actions: [
-              StudentViewButton(
-                  compact: MediaQuery.sizeOf(context).width < 396),
-              IconButton(
-                tooltip: 'Notifications',
-                icon: Badge(
-                  isLabelVisible: unreadCount > 0,
-                  label: Text(
-                    '$unreadCount',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  backgroundColor: colorScheme.error,
-                  textColor: colorScheme.onError,
-                  child: Icon(Icons.notifications_outlined, color: textPrimary),
-                ),
-                onPressed: () => context.push(AppRoutes.notifications),
-              ),
-              const SignOutIconButton(),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: GestureDetector(
-                  onTap: () => context.push(AppRoutes.profileView),
-                  child: CircleAvatar(
-                    radius: 15,
-                    backgroundColor:
-                        colorScheme.primary.withValues(alpha: 0.15),
-                    child: Text(
-                      profileAsync.valueOrNull?.fullName?.isNotEmpty == true
-                          ? profileAsync.valueOrNull!.fullName![0].toUpperCase()
-                          : 'D',
-                      style: TextStyle(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            actions: const [DashboardActions()],
             bottom: PreferredSize(
                 preferredSize: Size.fromHeight(scopes.length > 1 ? 104 : 60),
                 child: Column(
@@ -165,8 +121,8 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                               selected: selected,
                               onSelected: (_) {
                                 ref
-                                    .read(selectedDrDepartmentIdProvider
-                                        .notifier)
+                                    .read(
+                                        selectedDrDepartmentIdProvider.notifier)
                                     .state = s.departmentId;
                               },
                             );
@@ -179,7 +135,8 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                         tabs: [for (final label in _tabLabels) Text(label)]),
                   ],
                 ))),
-        body: scopeAsync.when(
+        body: ContentWidth.dashboard(
+            child: scopeAsync.when(
           loading: () =>
               const LoadingView(message: 'Loading department scope...'),
           error: (e, _) => ErrorView(
@@ -221,11 +178,12 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                       'Tap Post to publish a notice visible to all ${scope.departmentCode} students under Academics -> Department.',
                 ),
                 const DrCouncilMessagesTab(),
-                DrMentorshipTab(key: ValueKey(scope.departmentId), scope: scope),
+                DrMentorshipTab(
+                    key: ValueKey(scope.departmentId), scope: scope),
               ],
             );
           },
-        ),
+        )),
       ),
     );
   }

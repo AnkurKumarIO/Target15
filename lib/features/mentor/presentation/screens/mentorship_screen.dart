@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
@@ -54,12 +55,13 @@ class _MentorshipScreenState extends ConsumerState<MentorshipScreen>
               ])
             : null,
       ),
-      body: available
-          ? TabBarView(controller: _tabs, children: [
-              _PersonalFeed(active: _tabs.index == 0),
-              CommonMentorFeed(active: _tabs.index == 1),
-            ])
-          : const _PersonalFeed(active: true),
+      body: ContentWidth(
+          child: available
+              ? TabBarView(controller: _tabs, children: [
+                  _PersonalFeed(active: _tabs.index == 0),
+                  CommonMentorFeed(active: _tabs.index == 1, studentView: true),
+                ])
+              : const _PersonalFeed(active: true)),
     );
   }
 }
@@ -146,27 +148,23 @@ class _MentorHeaderList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final mentor in mentors) ...[
-            CampusHeader(
-              margin: const EdgeInsets.only(bottom: 8),
-              icon: Icons.supervisor_account_outlined,
-              title: mentor.fullName,
-              subtitle: [
-                'Student Mentor',
-                if (mentor.departmentCode != null) mentor.departmentCode!,
-                if (mentor.year != null) 'Year ${mentor.year}',
-                mentor.rollNo,
-              ].join(' · '),
-            ),
-            if (mentor.email.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                child: Text(
-                  mentor.email,
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.supervisor_account_outlined),
+              title: Text(mentor.fullName, style: theme.textTheme.titleMedium),
+              subtitle: Text(
+                  [
+                    [
+                      if (mentor.departmentCode != null) mentor.departmentCode!,
+                      if (mentor.year != null) 'Year ${mentor.year}',
+                      mentor.rollNo,
+                    ].join(' · '),
+                    if (mentor.email.isNotEmpty) mentor.email,
+                  ].join('\n'),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.adaptiveTextSecondary(brightness),
-                  ),
-                ),
-              ),
+                      color: AppColors.adaptiveTextSecondary(brightness))),
+            ),
           ],
         ],
       ),

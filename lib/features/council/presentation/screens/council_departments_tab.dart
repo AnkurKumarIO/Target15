@@ -1,5 +1,5 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
+import '../widgets/management_heading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -45,11 +45,8 @@ class CouncilDepartmentsTab extends ConsumerWidget {
             itemCount: depts.length + 1,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) => i == 0
-                ? CampusHeader(
-                    icon: Icons.account_balance_outlined,
-                    title: 'Department representatives',
-                    subtitle:
-                        'Manage DR and ADR assignments across ${depts.length} departments.')
+                ? ManagementHeading(
+                    'DR & ADR · ${depts.length} ${depts.length == 1 ? 'department' : 'departments'}')
                 : _DeptCard(
                     departmentId: depts[i - 1].id,
                     deptName: depts[i - 1].name,
@@ -333,9 +330,8 @@ class _DeptCard extends ConsumerWidget {
       final targetName = profile.fullName ?? profile.email;
       final confirmed = await confirmAdminAction(
         context,
-        title: replacing == null
-            ? 'Confirm Add $label'
-            : 'Confirm Replace $label',
+        title:
+            replacing == null ? 'Confirm Add $label' : 'Confirm Replace $label',
         message: replacing == null
             ? 'Assign $targetName as $label of $deptCode?'
             : 'Replace ${replacing.fullName} with $targetName as $label of $deptCode?',

@@ -385,14 +385,15 @@ class _SeenByCountPill extends StatelessWidget {
             color: textSecondary,
           ),
           const SizedBox(width: 5),
-          Text(
+          Flexible(
+              child: Text(
             'Seen by $count',
             style: TextStyle(
               color: textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -433,30 +434,28 @@ class _MarkAsReadPill extends StatelessWidget {
                 : colorScheme.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isRead
-                  ? successColor.withValues(alpha: 0.45)
-                  : borderColor,
+              color:
+                  isRead ? successColor.withValues(alpha: 0.45) : borderColor,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isRead
-                    ? Icons.done_all_rounded
-                    : Icons.mark_chat_read_outlined,
+                isRead ? Icons.done_all_rounded : Icons.mark_chat_read_outlined,
                 size: 14,
                 color: isRead ? successColor : textPrimary,
               ),
               const SizedBox(width: 5),
-              Text(
+              Flexible(
+                  child: Text(
                 isRead ? 'Read' : 'Mark as read',
                 style: TextStyle(
                   color: isRead ? successColor : textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
-              ),
+              )),
             ],
           ),
         ),

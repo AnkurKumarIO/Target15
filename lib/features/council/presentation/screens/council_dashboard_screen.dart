@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/features/council/presentation/widgets/institute_destination.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
@@ -11,12 +12,9 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/council_approvals_screen.dart'
     show CouncilApprovalsBody;
-import 'package:college_buddy/features/auth/presentation/widgets/sign_out_action.dart';
+import 'package:college_buddy/features/roles/presentation/widgets/dashboard_actions.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/roles/presentation/widgets/dev_role_switcher.dart';
-import 'package:college_buddy/features/roles/presentation/widgets/student_view_button.dart';
-import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
-import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
 import 'council_clubs_tab.dart';
 import 'council_departments_tab.dart';
 import 'council_members_tab.dart';
@@ -75,12 +73,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
     }
 
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final brightness = theme.brightness;
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
 
-    final profileAsync = ref.watch(currentProfileProvider);
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final pendingAsync = ref.watch(pendingApprovalsProvider);
     final pendingCount = pendingAsync.valueOrNull?.length ?? 0;
 
@@ -117,55 +110,19 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
                 style: AppTextStyles.titleLarge
                     .copyWith(fontWeight: FontWeight.w800))),
         actions: [
-          // Switch to normal student view
-          StudentViewButton(compact: MediaQuery.sizeOf(context).width < 430),
-
-          // Notifications
-          IconButton(
-            tooltip: 'Notifications',
-            icon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text(
-                '$unreadCount',
-                style:
-                    const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-              ),
-              backgroundColor: colorScheme.error,
-              textColor: colorScheme.onError,
-              child: Icon(Icons.notifications_outlined, color: textPrimary),
-            ),
-            onPressed: () => context.push(AppRoutes.notifications),
-          ),
-
-          // Sign Out
-          const SignOutIconButton(),
-
-          // Profile avatar (shows SC photo + pending dot when photo missing)
-          IconButton(
-            tooltip: 'Profile',
-            icon: profileAsync.maybeWhen(
-              data: (profile) => ScAvatar(
-                fullName: profile?.fullName ?? 'C',
-                photoUrl: effectivePhotoUrl,
-                radius: 14,
-                showPendingDot: needsScPhoto,
-              ),
-              orElse: () =>
-                  Icon(Icons.account_circle_outlined, color: textPrimary),
-            ),
-            onPressed: () => context.push(AppRoutes.profileView),
-          ),
-          const SizedBox(width: 8),
+          DashboardActions(
+              photoUrl: effectivePhotoUrl, photoPending: needsScPhoto)
         ],
         bottom: CampusTabs(controller: _tabs, scrollable: true, tabs: [
           for (final destination in _destinations)
             destination.tab(pendingCount),
         ]),
       ),
-      body: DevRoleSwitcher(
+      body: ContentWidth.dashboard(
+          child: DevRoleSwitcher(
         child: Column(
           children: [
-            if (needsScPhoto)
+            if (needsScPhoto && MediaQuery.viewInsetsOf(context).bottom == 0)
               _ScPhotoUploadBanner(
                 scPost: rolesState.scPost,
                 uploading: _uploadingBannerPhoto,
@@ -186,7 +143,7 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -315,7 +272,7 @@ class _ScPhotoUploadBanner extends StatelessWidget {
                   postLabel != null && postLabel.isNotEmpty
                       ? 'Required for $postLabel in the SC directory'
                       : 'Required for the Student Council directory',
-                  style: TextStyle(fontSize: 11, color: textSecondary),
+                  style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
                 ),
               ],
             ),

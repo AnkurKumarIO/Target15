@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_layout.dart';
 import 'package:college_buddy/features/saved/save_button.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
@@ -131,7 +132,7 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
       PostKind.notice => CampusAccent.gold,
     }
         .ink(brightness);
-    final cardColor = AppColors.adaptiveCard(brightness);
+
     final surfaceVariant = AppColors.adaptiveSurfaceVariant(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
     final textPrimary = AppColors.adaptiveTextPrimary(brightness);
@@ -140,422 +141,280 @@ class _CampusPostCardState extends ConsumerState<CampusPostCard> {
     final dangerColor = AppColors.adaptiveDanger(brightness);
     final statusColor = _statusColor(post.status, brightness);
 
-    return GestureDetector(
+    return PostSurface(
       onTap: () => context.push('/post/${post.id}', extra: widget.allowDelete),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: borderColor),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top banner/poster if present
-            if (post.posterUrl != null)
-              ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(15)),
-                child: Stack(
-                  children: [
-                    SmartPostImage(
-                      url: post.posterUrl!,
-                      height: 180,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorWidget: const SizedBox.shrink(),
-                    ),
-                    Positioned(
-                      right: 8,
-                      bottom: 8,
-                      child: MediaDownloadButton.overlay(url: post.posterUrl!),
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top banner/poster if present
+          if (post.posterUrl != null)
+            Stack(
+              children: [
+                SmartPostImage(
+                  url: post.posterUrl!,
+                  height: (MediaQuery.sizeOf(context).width * .5)
+                      .clamp(160.0, 300.0),
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorWidget: const SizedBox.shrink(),
+                ),
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: MediaDownloadButton.overlay(url: post.posterUrl!),
+                ),
+              ],
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.highlightLabel != null) ...[
+                  PostBadge(widget.highlightLabel!,
+                      CampusAccent.council.ink(brightness),
+                      icon: Icons.campaign_outlined),
+                  const SizedBox(height: 10),
+                ],
+                PostAuthor(
+                    showAvatar: true,
+                    name: post.authorName,
+                    role: post.authorRole,
+                    scope: post.authorContext ?? post.clubName,
+                    createdAt: post.createdAt),
+                const SizedBox(height: 10),
+                PostMetadata(
+                  labels: [
+                    PostBadge(post.kind.displayName.toUpperCase(), kindColor),
+                    if (widget.showStatusBadge)
+                      PostBadge(post.status.displayName, statusColor)
+                    else if (post.version > 1)
+                      PostBadge('v${post.version}', infoColor,
+                          icon: Icons.edit_outlined),
+                  ],
+                  actions: [
+                    if (post.status == PostStatus.approved) SaveButton(post),
+                    if (widget.allowDelete &&
+                        watchCanDelete(ref, PostSource.campus, post.authorId))
+                      IconButton(
+                        tooltip: 'Delete post',
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 20,
+                        icon: Icon(Icons.delete_outline, color: dangerColor),
+                        onPressed: () => confirmPostDeletion(
+                          context,
+                          PostSource.campus,
+                          post.id,
+                          post.title,
+                        ),
+                      ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 10),
 
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (widget.highlightLabel != null) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: CampusAccent.council
-                            .ink(brightness)
-                            .withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: CampusAccent.council
-                              .ink(brightness)
-                              .withValues(alpha: .3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.campaign_outlined,
-                            size: 14,
-                            color: CampusAccent.council.ink(brightness),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            widget.highlightLabel!,
-                            style: TextStyle(
-                              color: CampusAccent.council.ink(brightness),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: .5,
-                            ),
-                          ),
-                        ],
-                      ),
+                // Title
+                Text(
+                  post.title,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (post.body.trim().isNotEmpty) ...[
+                  AppSpacing.gapH8,
+                  Text(post.body,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyMedium
+                          .copyWith(color: textSecondary)),
+                ],
+                // Event Metadata (Time & Venue)
+                if (post.startsAt != null || post.venue != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: surfaceVariant,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: borderColor),
                     ),
-                    const SizedBox(height: 10),
-                  ],
-                  PostAuthor(
-                      showAvatar: true,
-                      name: post.authorName,
-                      role: post.authorRole,
-                      scope: post.authorContext ?? post.clubName,
-                      createdAt: post.createdAt),
-                  const SizedBox(height: 10),
-                  // Tags row
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: kindColor.withValues(
-                              alpha: brightness == Brightness.dark ? .16 : .09),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          post.kind.displayName.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: kindColor,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (widget.showStatusBadge) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: statusColor.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                                color: statusColor.withValues(alpha: 0.4)),
-                          ),
-                          child: Text(
-                            post.status.displayName,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor,
-                            ),
-                          ),
-                        ),
-                      ] else if (post.version > 1) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: infoColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                    child: Column(
+                      children: [
+                        if (post.startsAt != null)
+                          Row(
                             children: [
-                              Icon(Icons.edit_outlined,
-                                  size: 11, color: infoColor),
-                              const SizedBox(width: 3),
-                              Text(
-                                'v${post.version}',
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    color: infoColor,
-                                    fontWeight: FontWeight.bold),
+                              Icon(Icons.calendar_today_outlined,
+                                  size: 14, color: textSecondary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _formatDate(post.startsAt!),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: textPrimary,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                      if (post.status == PostStatus.approved) SaveButton(post),
-                      if (widget.allowDelete &&
-                          watchCanDelete(ref, PostSource.campus, post.authorId))
-                        IconButton(
-                          tooltip: 'Delete post',
-                          icon: Icon(Icons.delete_outline, color: dangerColor),
-                          onPressed: () => confirmPostDeletion(
-                            context,
-                            PostSource.campus,
-                            post.id,
-                            post.title,
+                        if (post.startsAt != null && post.venue != null)
+                          const SizedBox(height: 6),
+                        if (post.venue != null)
+                          Row(
+                            children: [
+                              Icon(Icons.location_on_outlined,
+                                  size: 14, color: textSecondary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  post.venue!,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: textPrimary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // Attachments & links summary
+                if (post.attachments.isNotEmpty || post.links.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (post.attachments.isNotEmpty)
+                        PostBadge(
+                            "${post.attachments.length} attachment${post.attachments.length == 1 ? '' : 's'}",
+                            textSecondary,
+                            icon: Icons.attach_file),
+                      if (post.links.isNotEmpty)
+                        PostBadge(
+                            "${post.links.length} link${post.links.length == 1 ? '' : 's'}",
+                            infoColor,
+                            icon: Icons.link),
                     ],
                   ),
+                ],
+
+                // Rejection reason if rejected
+                if (post.status == PostStatus.rejected &&
+                    post.rejectionReason != null) ...[
                   const SizedBox(height: 10),
-
-                  // Title
-                  Text(
-                    post.title,
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: textPrimary,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: dangerColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border:
+                          Border.all(color: dangerColor.withValues(alpha: 0.3)),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Body snippet
-                  Text(
-                    post.body,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: textSecondary,
-                      height: 1.45,
-                    ),
-                  ),
-
-                  // Event Metadata (Time & Venue)
-                  if (post.startsAt != null || post.venue != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: surfaceVariant,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: borderColor),
-                      ),
-                      child: Column(
-                        children: [
-                          if (post.startsAt != null)
-                            Row(
-                              children: [
-                                Icon(Icons.calendar_today_outlined,
-                                    size: 14, color: textSecondary),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _formatDate(post.startsAt!),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          if (post.startsAt != null && post.venue != null)
-                            const SizedBox(height: 6),
-                          if (post.venue != null)
-                            Row(
-                              children: [
-                                Icon(Icons.location_on_outlined,
-                                    size: 14, color: textSecondary),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    post.venue!,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: textPrimary,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  // Attachments & links summary
-                  if (post.attachments.isNotEmpty || post.links.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (post.attachments.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: surfaceVariant,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: borderColor),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.attach_file,
-                                    size: 13, color: infoColor),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${post.attachments.length} attachment${post.attachments.length == 1 ? '' : 's'}',
-                                  style: TextStyle(
-                                      fontSize: 11, color: textSecondary),
-                                ),
-                              ],
-                            ),
+                        Icon(Icons.info_outline, size: 16, color: dangerColor),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Reason: ${post.rejectionReason}',
+                            style: TextStyle(fontSize: 12, color: dangerColor),
                           ),
-                        if (post.links.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: infoColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                  color: infoColor.withValues(alpha: 0.3)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.link, size: 13, color: infoColor),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${post.links.length} link${post.links.length == 1 ? '' : 's'}',
-                                  style:
-                                      TextStyle(fontSize: 11, color: infoColor),
-                                ),
-                              ],
-                            ),
-                          ),
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+                ],
 
-                  // Rejection reason if rejected
-                  if (post.status == PostStatus.rejected &&
-                      post.rejectionReason != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: dangerColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                            color: dangerColor.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.info_outline,
-                              size: 16, color: dangerColor),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Reason: ${post.rejectionReason}',
-                              style:
-                                  TextStyle(fontSize: 12, color: dangerColor),
-                            ),
+                // Footer actions
+                if (post.status == PostStatus.approved &&
+                    (widget.showMarkAsRead ||
+                        widget.showReadCount ||
+                        post.kind == PostKind.event)) ...[
+                  AppSpacing.gapH12,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: (widget.showMarkAsRead || widget.showReadCount)
+                          ? WrapAlignment.spaceBetween
+                          : WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (widget.showMarkAsRead || widget.showReadCount)
+                          PostReadReceiptControl(
+                            target: ReadReceiptTarget.campusPost,
+                            postId: post.id,
+                            showMarkAsRead: widget.showMarkAsRead,
+                            showReadCount: widget.showReadCount,
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
 
-                  const SizedBox(height: 14),
-
-                  // Footer actions
-                  if (post.status == PostStatus.approved &&
-                      (widget.showMarkAsRead ||
-                          widget.showReadCount ||
-                          post.kind == PostKind.event))
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment:
-                            (widget.showMarkAsRead || widget.showReadCount)
-                                ? WrapAlignment.spaceBetween
-                                : WrapAlignment.end,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (widget.showMarkAsRead || widget.showReadCount)
-                            PostReadReceiptControl(
-                              target: ReadReceiptTarget.campusPost,
-                              postId: post.id,
-                              showMarkAsRead: widget.showMarkAsRead,
-                              showReadCount: widget.showReadCount,
-                            ),
-
-                          // RSVP button for events
-                          if (post.kind == PostKind.event &&
-                              post.status == PostStatus.approved)
-                            GestureDetector(
-                              onTap: _rsvpLoading ? null : _toggleRsvp,
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 6),
-                                decoration: BoxDecoration(
+                        // RSVP button for events
+                        if (post.kind == PostKind.event &&
+                            post.status == PostStatus.approved)
+                          GestureDetector(
+                            onTap: _rsvpLoading ? null : _toggleRsvp,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: _isRsvped
+                                    ? colorScheme.primary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
                                   color: _isRsvped
                                       ? colorScheme.primary
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: _isRsvped
-                                        ? colorScheme.primary
-                                        : borderColor,
-                                  ),
+                                      : borderColor,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      _isRsvped
-                                          ? Icons.event_available
-                                          : Icons.event_outlined,
-                                      size: 14,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _isRsvped
+                                        ? Icons.event_available
+                                        : Icons.event_outlined,
+                                    size: 14,
+                                    color: _isRsvped
+                                        ? colorScheme.onPrimary
+                                        : textPrimary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                      child: Text(
+                                    _isRsvped
+                                        ? 'Going ($_rsvpCount)'
+                                        : 'RSVP ($_rsvpCount)',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
                                       color: _isRsvped
                                           ? colorScheme.onPrimary
                                           : textPrimary,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      _isRsvped
-                                          ? 'Going ($_rsvpCount)'
-                                          : 'RSVP ($_rsvpCount)',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: _isRsvped
-                                            ? colorScheme.onPrimary
-                                            : textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  )),
+                                ],
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

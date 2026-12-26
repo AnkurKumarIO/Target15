@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/dashboard_grid.dart';
 import 'package:material_ui/material_ui.dart';
 import '../constants/design_tokens.dart';
 
@@ -13,40 +14,15 @@ class DashboardShortcuts extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.only(top: AppSpacing.md),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Semantics(
             header: true,
             child: Text(title,
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700))),
-        const SizedBox(height: 10),
-        LayoutBuilder(builder: (context, bounds) {
-          final width =
-              bounds.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-          final columns = width >= 294
-              ? 3
-              : width >= 196
-                  ? 2
-                  : 1;
-          return Column(children: [
-            for (var i = 0; i < tiles.length; i += columns) ...[
-              if (i > 0) const SizedBox(height: 8),
-              IntrinsicHeight(
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                    for (var j = 0; j < columns; j++) ...[
-                      if (j > 0) const SizedBox(width: 8),
-                      Expanded(
-                          child: i + j < tiles.length
-                              ? tiles[i + j]
-                              : const SizedBox.shrink()),
-                    ],
-                  ])),
-            ],
-          ]);
-        }),
+                style: AppTextStyles.sectionTitle
+                    .copyWith(color: theme.colorScheme.onSurface))),
+        const SizedBox(height: AppSpacing.cardGap),
+        DashboardGrid(children: tiles),
       ]),
     );
   }
@@ -82,7 +58,7 @@ class DashboardShortcut extends StatelessWidget {
             onTap: onTap,
             borderRadius: radius,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -93,9 +69,9 @@ class DashboardShortcut extends StatelessWidget {
                             decoration: BoxDecoration(
                                 color: accent.withValues(alpha: .10),
                                 borderRadius: BorderRadius.circular(10)),
-                            padding: const EdgeInsets.all(7),
+                            padding: const EdgeInsets.all(5),
                             child: Icon(icon, size: 20, color: accent))),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 4),
                     Text(label,
                         textAlign: TextAlign.center,
                         style: TextStyle(

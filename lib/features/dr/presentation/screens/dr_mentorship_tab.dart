@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
@@ -95,9 +96,8 @@ class _DrMentorshipTabState extends ConsumerState<DrMentorshipTab> {
                                     ? 'Appoint a year ${year + 2} mentor'
                                     : 'Choose a mentor for ${student['name']}',
                                 style: Theme.of(context).textTheme.titleMedium),
-                            TextField(
-                                decoration: const InputDecoration(
-                                    hintText: 'Search by name or roll number'),
+                            AppSearchField(
+                                hint: 'Search by name or roll number',
                                 onChanged: (v) => update(() => filter = v)),
                             if (visible.isEmpty)
                               const ListTile(
@@ -182,7 +182,7 @@ class _DrMentorshipTabState extends ConsumerState<DrMentorshipTab> {
                               Text('${widget.scope.departmentCode} mentorship',
                                   style:
                                       Theme.of(context).textTheme.titleLarge),
-                              if (adrs.isNotEmpty)
+                              if (widget.scope.post == 'dr' && adrs.isNotEmpty)
                                 ExpansionTile(
                                     tilePadding: EdgeInsets.zero,
                                     title: const Text('ADR permissions'),
@@ -240,31 +240,36 @@ class _DrMentorshipTabState extends ConsumerState<DrMentorshipTab> {
                               if (mentors.isEmpty)
                                 Text(
                                     'Appoint year ${year + 2} mentors before distributing students.'),
-                              for (final m in mentors)
-                                ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title:
-                                        Text(m['name'] as String? ?? 'Unnamed'),
-                                    subtitle: Text(
-                                        "${m['roll']} · ${loads[m['id']] ?? 0} mentees"),
-                                    trailing: IconButton(
-                                        tooltip: 'Remove mentor',
-                                        icon: const Icon(
-                                            Icons.person_remove_outlined),
-                                        onPressed: () => confirm(
-                                            "Remove ${m['name']}?",
-                                            mentors.length == 1
-                                                ? 'Students will be unassigned until you appoint a replacement and distribute them.'
-                                                : 'Unassigned students and this mentor’s group will be distributed among remaining mentors.',
-                                            'remove',
-                                            target: m['id'] as String))),
-                              const Divider(),
-                              TextField(
+                              if (mentors.isNotEmpty)
+                                ExpansionTile(
+                                  key: PageStorageKey((department, year)),
+                                  tilePadding: EdgeInsets.zero,
+                                  title: const Text('Appointed mentors'),
+                                  children: [
+                                    for (final m in mentors)
+                                      ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          title: Text(m['name'] as String? ??
+                                              'Unnamed'),
+                                          subtitle: Text(
+                                              "${m['roll']} · ${loads[m['id']] ?? 0} mentees"),
+                                          trailing: IconButton(
+                                              tooltip: 'Remove mentor',
+                                              icon: const Icon(
+                                                  Icons.person_remove_outlined),
+                                              onPressed: () => confirm(
+                                                  "Remove ${m['name']}?",
+                                                  mentors.length == 1
+                                                      ? 'Students will be unassigned until you appoint a replacement and distribute them.'
+                                                      : 'Unassigned students and this mentor’s group will be distributed among remaining mentors.',
+                                                  'remove',
+                                                  target: m['id'] as String))),
+                                  ],
+                                ),
+                              const SizedBox(height: 8),
+                              AppSearchField(
                                   key: ValueKey(year),
-                                  decoration: const InputDecoration(
-                                      prefixIcon: Icon(Icons.search),
-                                      hintText:
-                                          'Student, roll number or mentor'),
+                                  hint: 'Student, roll number or mentor',
                                   onChanged: (s) => setState(() => search = s)),
                               Align(
                                   alignment: Alignment.centerLeft,

@@ -1,5 +1,5 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -79,7 +79,8 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
           ],
         ),
       ),
-      body: membersAsync.when(
+      body: ContentWidth(
+          child: membersAsync.when(
         loading: () =>
             const LoadingView(message: 'Loading department council...'),
         error: (e, _) => ErrorView(
@@ -168,13 +169,6 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
             child: ListView(
               padding: AppSpacing.screenPadding,
               children: [
-                CampusHeader(
-                    icon: Icons.groups_outlined,
-                    title: 'Council directory',
-                    subtitle: studentYear == null
-                        ? 'Department representatives and secretaries'
-                        : 'Department representatives, secretaries and your year’s CRs and ACRs'),
-                AppSpacing.gapH16,
                 if (drs.isNotEmpty) ...[
                   _CouncilSectionCard(
                     title: 'DR',
@@ -233,7 +227,7 @@ class DeptCouncilDirectoryScreen extends ConsumerWidget {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

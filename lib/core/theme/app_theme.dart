@@ -74,14 +74,21 @@ abstract final class AppTheme {
               fontFamily: 'Inter',
               fontSize: 13,
               fontWeight: FontWeight.w600)),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, AppSpacing.buttonHeight),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
+      )),
       filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
+              minimumSize: const Size(64, AppSpacing.buttonHeight),
               backgroundColor: colorScheme.brightness == Brightness.dark
                   ? AppColors.gold
                   : AppColors.primary,
               foregroundColor: colorScheme.onPrimary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15)),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
               textStyle: const TextStyle(
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w700,
@@ -248,14 +255,21 @@ abstract final class AppTheme {
               fontFamily: 'Inter',
               fontSize: 13,
               fontWeight: FontWeight.w600)),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, AppSpacing.buttonHeight),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
+      )),
       filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
+              minimumSize: const Size(64, AppSpacing.buttonHeight),
               backgroundColor: colorScheme.brightness == Brightness.dark
                   ? AppColors.gold
                   : AppColors.primary,
               foregroundColor: colorScheme.onPrimary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15)),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
               textStyle: const TextStyle(
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w700,

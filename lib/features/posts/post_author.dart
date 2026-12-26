@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/posts/post_layout.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +20,7 @@ class PostAuthor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+
     final color = role == 'Student' || role == null
         ? theme.colorScheme.onSurfaceVariant
         : CampusAccent.forRole(role).ink(theme.brightness);
@@ -45,16 +46,7 @@ class PostAuthor extends StatelessWidget {
                     : 'Name unavailable',
                 style: theme.textTheme.titleSmall
                     ?.copyWith(fontWeight: FontWeight.w700)),
-            if (role?.isNotEmpty == true)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                    color: color.withValues(alpha: dark ? .16 : .09),
-                    borderRadius: BorderRadius.circular(6)),
-                child: Text(role!,
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: color, fontWeight: FontWeight.w700)),
-              ),
+            if (role?.isNotEmpty == true) PostBadge(role!, color),
           ]),
       if (details.isNotEmpty) ...[
         const SizedBox(height: 4),
@@ -75,9 +67,13 @@ class PostAuthor extends StatelessWidget {
       CircleAvatar(
           radius: 19,
           backgroundColor: color.withValues(alpha: .12),
-          child: Text(initials,
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w800, color: color))),
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(initials,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: color)))),
       const SizedBox(width: 10),
       Expanded(child: attribution)
     ]);

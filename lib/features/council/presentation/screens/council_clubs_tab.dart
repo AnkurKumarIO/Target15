@@ -1,7 +1,7 @@
 import '../../../communities/domain/club_model.dart';
 import '../../../communities/data/communities_providers.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
-import 'package:college_buddy/core/widgets/campus_design.dart';
+import '../widgets/management_heading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/constants/design_tokens.dart';
@@ -44,22 +44,27 @@ class CouncilClubsTab extends ConsumerWidget {
             slivers: [
               // ── Header: count + create button ────────────────────────────
               SliverToBoxAdapter(
-                  child: CampusHeader(
-                      margin: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                      icon: Icons.groups_outlined,
-                      title: 'Clubs',
-                      subtitle:
-                          '${clubs.length} clubs · ${unassigned.length} without a head',
-                      action: FilledButton.icon(
-                          onPressed: () => _showCreateDialog(context, ref),
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text('New Club'),
-                          style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.bannerGold(
-                                  Theme.of(context).brightness),
-                              foregroundColor: AppColors.primary,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12))))),
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ManagementHeading('Clubs (${clubs.length})',
+                                action: FilledButton.icon(
+                                    onPressed: () =>
+                                        _showCreateDialog(context, ref),
+                                    icon: const Icon(Icons.add, size: 16),
+                                    label: const Text('New Club'),
+                                    style: FilledButton.styleFrom(
+                                        backgroundColor: AppColors.bannerGold(
+                                            Theme.of(context).brightness),
+                                        foregroundColor: AppColors.primary,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12)))),
+                            if (unassigned.isNotEmpty)
+                              Text('${unassigned.length} without a head',
+                                  style: theme.textTheme.bodySmall),
+                          ]))),
               // ── Club list ─────────────────────────────────────────────────
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),

@@ -1,3 +1,6 @@
+import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
+import 'package:college_buddy/features/profile/data/profile_repository.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/features/communities/presentation/screens/club_overview_tab.dart';
@@ -12,6 +15,8 @@ import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
 
+class _MockProfiles extends Mock implements ProfileRepository {}
+
 void main() {
   Future<void> pumpScreen(
     WidgetTester tester, {
@@ -21,6 +26,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentProfileProvider.overrideWith((_) =>
+              CurrentProfileNotifier(_MockProfiles(), null, isDev: true)),
           unreadNotificationsProvider.overrideWithValue(const []),
           devModeProvider
               .overrideWith((ref) => DevModeNotifier()..loginAsDev()),
@@ -43,13 +50,13 @@ void main() {
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Club Posts'), findsOneWidget);
     expect(find.text('Followers'), findsOneWidget);
-    expect(find.text('Post in main feed'), findsOneWidget);
-    expect(find.text('Post club update'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Post in main feed')).dy,
-      lessThan(tester.getTopLeft(find.text('Post club update')).dy),
-    );
-    await tester.tap(find.text('Members'));
+    expect(find.text('Create post'), findsOneWidget);
+    expect(find.text('Manage members'), findsNothing);
+    expect(find.text('Latest club post'), findsOneWidget);
+    await tester.tap(find.text('Followers'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.tap(find.text('Total members'));
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
     // Seeded dev roster
@@ -132,6 +139,41 @@ void main() {
     expect(find.text('Student 01'), findsNothing);
   });
 
+  testWidgets('Club roster remains searchable with a short keyboard viewport',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
+    await tester.tap(find.text('Members'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+    await tester.enterText(find.byType(TextField), 'absent');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching members').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear search'), findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.text('Student 01'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Create post opens a direct update scoped to the managed club',
+      (tester) async {
+    await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
+    await tester.tap(find.text('Create post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Post club update'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<ComposePostSheet>(find.byType(ComposePostSheet)).scopeId,
+        'club-acm');
+  });
+
   testWidgets('posts tab opens the composer for this club', (tester) async {
     await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
     await tester.ensureVisible(find.text('Club Posts'));
@@ -198,12 +240,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(ProviderScope(overrides: [
+      currentProfileProvider.overrideWith(
+          (_) => CurrentProfileNotifier(_MockProfiles(), null, isDev: true)),
       devModeProvider.overrideWith((ref) => DevModeNotifier()..loginAsDev()),
       effectiveUserRolesProvider.overrideWithValue(const AsyncData(dualRoles)),
       unreadNotificationsProvider.overrideWithValue(const []),
     ], child: const MaterialApp(home: ManageClubScreen(clubId: 'club-ieee'))));
     await tester.pumpAndSettle();
     expect(find.text('Add Member'), findsOneWidget);
+    expect(find.text('Create post'), findsNothing);
+    expect(find.text('Latest club post'), findsNothing);
     expect(find.text('Post club update'), findsNothing);
     expect(find.text('Post in main feed'), findsNothing);
     await tester.ensureVisible(find.text('Club Posts'));
@@ -218,6 +264,9 @@ void main() {
       'Post in main feed opens CreatePostSheet with clubId and SC approval',
       (tester) async {
     await pumpScreen(tester, devRole: DevPreviewRole.clubHead);
+    await tester.tap(find.text('Create post'));
+    await tester.pumpAndSettle();
+    expect(find.text('Post club update'), findsOneWidget);
     await tester.ensureVisible(find.text('Post in main feed'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Post in main feed'));

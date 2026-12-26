@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import '../../domain/campus_post_model.dart';
@@ -26,7 +27,8 @@ class MyPostsScreen extends ConsumerWidget {
         elevation: 0,
         title: const Text('My Submissions', style: AppTextStyles.titleMedium),
       ),
-      body: postsAsync.when(
+      body: ContentWidth(
+          child: postsAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
             message: AppErrorHandler.message(
@@ -69,7 +71,7 @@ class MyPostsScreen extends ConsumerWidget {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

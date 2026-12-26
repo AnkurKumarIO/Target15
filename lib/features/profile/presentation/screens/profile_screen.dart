@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/widgets/content_width.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/constants/campus_accent.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
@@ -30,8 +31,13 @@ class ProfileScreen extends ConsumerWidget {
           ? null
           : AppBar(
               title: const Text('My Profile'),
+              actions: [
+                if (profileAsync.asData?.value == null)
+                  const SignOutIconButton(),
+              ],
             ),
-      body: profileAsync.when(
+      body: ContentWidth(
+          child: profileAsync.when(
         data: (profile) {
           if (profile == null) {
             return const ErrorView(message: 'Profile not found');
@@ -172,9 +178,20 @@ class ProfileScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Academic Details',
-                                style: AppTextStyles.titleMedium),
-                            const Divider(height: 24),
+                            const Row(children: [
+                              Expanded(
+                                  child: Text('Academic Details',
+                                      style: AppTextStyles.titleMedium)),
+                              Tooltip(
+                                triggerMode: TooltipTriggerMode.tap,
+                                message:
+                                    'Profile details are locked after onboarding.',
+                                child: SizedBox.square(
+                                    dimension: 44,
+                                    child: Icon(Icons.info_outline, size: 19)),
+                              ),
+                            ]),
+                            const Divider(height: 16),
                             _buildInfoRow(
                               context: context,
                               icon: Icons.badge_outlined,
@@ -212,31 +229,6 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     AppSpacing.gapH12,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.lock_outline,
-                          size: 14,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.55),
-                        ),
-                        AppSpacing.gapW8,
-                        Flexible(
-                          child: Text(
-                            'Profile details are locked after onboarding.',
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.55),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                     if (profile.isOnboarded && profile.hasValidSection)
                       SectionCorrection(profile: profile),
                     AppSpacing.gapH16,
@@ -251,7 +243,7 @@ class ProfileScreen extends ConsumerWidget {
           onRetry: () =>
               ref.read(currentProfileProvider.notifier).loadProfile(),
         ),
-      ),
+      )),
     );
   }
 

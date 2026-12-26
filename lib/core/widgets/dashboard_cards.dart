@@ -8,7 +8,6 @@ class DashboardMetric extends StatelessWidget {
     required this.accentColor,
     required this.value,
     required this.label,
-    this.subtitle,
     required this.onTap,
   });
 
@@ -16,7 +15,6 @@ class DashboardMetric extends StatelessWidget {
   final Color accentColor;
   final String value;
   final String label;
-  final String? subtitle;
   final VoidCallback? onTap;
 
   @override
@@ -29,7 +27,7 @@ class DashboardMetric extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         child: Container(
-          padding: AppSpacing.paddingMd,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             border: Border.all(color: AppColors.adaptiveBorder(brightness)),
@@ -60,7 +58,7 @@ class DashboardMetric extends StatelessWidget {
                       size: 18,
                       color: AppColors.adaptiveTextSecondary(brightness)),
               ]),
-              AppSpacing.gapH12,
+              AppSpacing.gapH8,
               Text(
                 label,
                 style: AppTextStyles.labelSmall.copyWith(
@@ -68,13 +66,7 @@ class DashboardMetric extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: AppColors.adaptiveTextSecondary(brightness),
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
-              if (subtitle != null)
-                Text(subtitle!,
-                    style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.adaptiveTextSecondary(brightness))),
             ],
           ),
         ),

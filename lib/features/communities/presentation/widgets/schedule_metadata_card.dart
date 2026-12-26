@@ -5,7 +5,10 @@ import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
 
 Color groupTypeColor(GroupType type, Brightness brightness) => switch (type) {
-      GroupType.classGroup || GroupType.mentor || GroupType.mentorYear => CampusAccent.academic,
+      GroupType.classGroup ||
+      GroupType.mentor ||
+      GroupType.mentorYear =>
+        CampusAccent.academic,
       GroupType.department => CampusAccent.announcement,
       GroupType.club || GroupType.tnp => CampusAccent.placement,
       GroupType.sports || GroupType.intramural => CampusAccent.gold,
@@ -129,13 +132,14 @@ class ScheduleMetadataCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (slot.time.isNotEmpty) ...[
-                      Text(
+                      Flexible(
+                          child: Text(
                         slot.time,
                         style: AppTextStyles.labelSmall.copyWith(
                           color: textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
-                      ),
+                      )),
                       AppSpacing.gapW8,
                     ],
                     Expanded(

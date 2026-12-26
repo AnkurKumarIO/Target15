@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Both the tab strip and Overview use the same destinations. Adoption has
-/// its own full-screen route, so it is only present in the shortcuts.
+/// its own full-screen route, accessible through the overview summary.
 enum InstituteDestination {
   overview('Overview', Icons.dashboard_outlined),
   feed('Main Feed', Icons.dynamic_feed_outlined),

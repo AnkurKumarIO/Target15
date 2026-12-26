@@ -1,4 +1,4 @@
-import 'package:college_buddy/core/widgets/campus_design.dart';
+import 'package:college_buddy/core/widgets/app_search_field.dart';
 import 'package:college_buddy/features/posts/feed_search.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,43 +117,18 @@ class _DirectoryState extends ConsumerState<_Directory> {
       if (category != null && category != club.category) continue;
       if (club.matches(search.text)) (groups[club.category] ??= []).add(club);
     }
-    final count = widget.clubs.length;
     return RefreshIndicator(
       onRefresh: () => ref.refresh(clubsListProvider.future),
       child: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(
-              child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: Row(children: [
-              Expanded(
-                  child: Semantics(
-                      header: true,
-                      child: const SectionTitle('Explore clubs'))),
-              Text('$count ${count == 1 ? 'club' : 'clubs'}',
-                  style: Theme.of(context).textTheme.bodySmall),
-            ]),
-          )),
           PinnedFeedSearch(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-              controller: search,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Search clubs',
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-                border: const OutlineInputBorder(),
-                suffixIcon: search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(search.clear)),
-              ),
-            ),
+            AppSearchField(
+                controller: search,
+                hint: 'Search clubs',
+                onChanged: (_) => setState(() {})),
             SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.only(top: 6),
@@ -180,20 +155,17 @@ class _DirectoryState extends ConsumerState<_Directory> {
           ])),
           SliverList.list(children: [
             if (groups.isEmpty)
-              Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(children: [
-                    Text(following && search.text.isEmpty && category == null
-                        ? 'Follow clubs to see them here.'
-                        : 'No clubs match these filters.'),
-                    TextButton(
-                        onPressed: () => setState(() {
-                              search.clear();
-                              category = null;
-                              following = false;
-                            }),
-                        child: const Text('Show all clubs')),
-                  ])),
+              EmptyView(
+                  icon: Icons.groups_outlined,
+                  title: following && search.text.isEmpty && category == null
+                      ? 'Follow clubs to see them here.'
+                      : 'No clubs match these filters.',
+                  actionLabel: 'Show all clubs',
+                  onAction: () => setState(() {
+                        search.clear();
+                        category = null;
+                        following = false;
+                      })),
             for (final name in clubCategories)
               if (groups[name] case final clubs?) ...[
                 Padding(

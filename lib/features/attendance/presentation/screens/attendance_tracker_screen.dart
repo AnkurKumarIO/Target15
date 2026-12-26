@@ -281,15 +281,7 @@ class _AttendanceHomeTab extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 4),
                         ],
-                        Text(
-                          'Click to view details',
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -297,15 +289,19 @@ class _AttendanceHomeTab extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        _formatPercent(subject),
-                        style: AppTextStyles.titleLarge.copyWith(
-                          color: subject.isLowAttendance
-                              ? warningColor
-                              : textPrimary,
-                          fontWeight: FontWeight.w800,
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(
+                          _formatPercent(subject),
+                          style: AppTextStyles.titleLarge.copyWith(
+                            color: subject.isLowAttendance
+                                ? warningColor
+                                : textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
+                        const Icon(Icons.chevron_right,
+                            semanticLabel: 'View attendance details'),
+                      ]),
                       IconButton(
                         tooltip: 'Delete subject',
                         visualDensity: VisualDensity.compact,
@@ -477,8 +473,7 @@ class _MarkAttendanceTabState extends ConsumerState<_MarkAttendanceTab> {
           const EmptyView(
             icon: Icons.book_outlined,
             title: 'No Subjects Yet',
-            subtitle:
-                'Switch to the Home tab and tap "Add a subject" first.',
+            subtitle: 'Switch to the Home tab and tap "Add a subject" first.',
           )
         else
           for (final subject in widget.subjects) ...[
