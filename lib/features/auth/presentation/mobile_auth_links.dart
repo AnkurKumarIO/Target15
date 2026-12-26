@@ -61,9 +61,8 @@ class _MobileAuthLinksState extends ConsumerState<MobileAuthLinks> {
       _verifying = true;
       _error = null;
     });
-    var google = false;
     try {
-      google = await GoogleSignIn.takePending();
+      await GoogleSignIn.takePending();
       if (!mounted) return;
       final params = GoogleSignIn.callbackParams(uri);
       final code = params['code'];
@@ -71,44 +70,30 @@ class _MobileAuthLinksState extends ConsumerState<MobileAuthLinks> {
         final reason = GoogleSignIn.callbackError(params);
         if (reason == null) {
           setState(() => _verifying = false);
-        } else if (google ||
-            params['error'] == 'server_error' ||
-            reason == GoogleSignIn.collegeAccounts) {
-          _fail(reason);
         } else {
-          _fail(
-              'This link is invalid or has expired. Request a new email link.');
+          _fail(reason);
         }
         return;
       }
       if (code == null || code.isEmpty) {
-        _fail(google
-            ? GoogleSignIn.failed
-            : 'The email link opened College Buddy without a verification code.');
+        _fail(GoogleSignIn.failed);
         return;
       }
       await auth.exchangeCodeForSession(code);
       if (!mounted) return;
       final user = auth.currentUser;
       if (user == null) {
-        _fail(google
-            ? GoogleSignIn.failed
-            : 'We couldn’t finish signing you in.');
+        _fail(GoogleSignIn.failed);
         return;
       }
       // A cold-start callback can complete before the first auth stream event.
       if (ref.read(currentUserProvider)?.id != user.id) {
         ref.invalidate(currentUserProvider);
       }
-      // The router uses the returned account, never the pending UI marker.
-      widget.router.go(GoogleSignIn.hasGoogleIdentity(user)
-          ? AppRoutes.finishSignIn
-          : AppRoutes.createPassword);
+      widget.router.go(AppRoutes.finishSignIn);
       setState(() => _verifying = false);
     } catch (error) {
-      _fail(google
-          ? GoogleSignIn.failure(error)
-          : 'We couldn’t verify this link. Request a new link and open the newest email on this device.');
+      _fail(GoogleSignIn.failure(error));
     }
   }
 

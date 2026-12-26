@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.42
+- Sign in with your VNIT Google account. The app no longer uses email links, OTPs or separate passwords.
+
 ## 1.0.41
 - Club heads can search beyond the first 90 followers when adding members.
 - Lost and Found now loads posts, comments and likes beyond the first 1,000 records.

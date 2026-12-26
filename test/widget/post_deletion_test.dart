@@ -255,8 +255,8 @@ void main() {
       (tester) async {
     const drUser = User(
       id: 'dr-user-1',
-      appMetadata: <String, dynamic>{},
-      userMetadata: <String, dynamic>{'has_password': true},
+      appMetadata: <String, dynamic>{'provider': 'google'},
+      userMetadata: <String, dynamic>{},
       aud: 'authenticated',
       createdAt: '2026-12-01T00:00:00.000Z',
       email: 'dr@students.vnit.ac.in',

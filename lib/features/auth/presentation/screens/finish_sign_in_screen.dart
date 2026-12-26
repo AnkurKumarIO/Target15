@@ -16,7 +16,9 @@ class FinishSignInScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    if (user != null && !GoogleSignIn.collegeEmail(user.email)) {
+    if (user != null &&
+        (!GoogleSignIn.hasGoogleIdentity(user) ||
+            !GoogleSignIn.collegeEmail(user.email))) {
       return Scaffold(
           body: SafeArea(
               child: ErrorView(

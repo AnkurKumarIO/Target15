@@ -10,7 +10,6 @@ import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/features/auth/data/auth_repository.dart';
 import 'package:college_buddy/features/auth/presentation/screens/login_screen.dart';
-import 'package:college_buddy/features/auth/presentation/screens/create_password_screen.dart';
 import 'package:college_buddy/features/auth/presentation/mobile_auth_links.dart';
 import 'package:college_buddy/features/profile/data/profile_repository.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
@@ -44,29 +43,6 @@ void main() {
       (_) => const Stream<AuthState>.empty(),
     );
   });
-
-  testWidgets('Android sign-up requests the registered app callback',
-      (tester) async {
-    const email = 'student@students.vnit.ac.in';
-    const callback = 'collegebuddy://login-callback/';
-    final container = ProviderContainer(overrides: [
-      supabaseClientProvider.overrideWithValue(mockSupabase),
-    ]);
-    addTearDown(container.dispose);
-    when(() => mockAuth.signInWithOtp(
-          email: email,
-          shouldCreateUser: true,
-          emailRedirectTo: callback,
-        )).thenAnswer((_) async {});
-
-    await container.read(authRepositoryProvider).sendMagicLink(email: email);
-
-    verify(() => mockAuth.signInWithOtp(
-          email: email,
-          shouldCreateUser: true,
-          emailRedirectTo: callback,
-        )).called(1);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets(
       'College Google sign-in requests the registered app callback '
@@ -234,7 +210,6 @@ void main() {
       if (!cold) links.add(link);
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.onboarding);
-      expect(find.byType(CreatePasswordScreen), findsNothing);
       verify(() => mockAuth.exchangeCodeForSession('google')).called(1);
     });
   }
@@ -252,7 +227,6 @@ void main() {
     await start(tester, const Stream<Uri>.empty(), google: true);
     expect(find.text('College account required'), findsOneWidget);
     expect(find.text('Use another account'), findsOneWidget);
-    expect(find.byType(CreatePasswordScreen), findsNothing);
   });
 
   for (final admin in [false, true]) {
@@ -298,7 +272,7 @@ void main() {
 
   for (final coldStart in [true, false]) {
     testWidgets(
-        'Verified sign-up opens password setup (cold start: $coldStart)',
+        'Non-Google session is blocked (cold start: $coldStart)',
         (tester) async {
       final links = StreamController<Uri>();
       addTearDown(links.close);
@@ -329,14 +303,11 @@ void main() {
       if (coldStart) links.add(link);
       final router = await start(tester, links.stream);
       if (!coldStart) {
-        router.push('/otp?email=test%40students.vnit.ac.in');
-        await tester.pumpAndSettle();
-        expect(find.text('Check Your Email'), findsOneWidget);
         links.add(link);
         await tester.pumpAndSettle();
       }
-      expect(find.byType(CreatePasswordScreen), findsOneWidget);
       expect(find.byType(LoginScreen), findsNothing);
+      expect(find.text('College account required'), findsOneWidget);
       expect(router.canPop(), isFalse);
       verify(() => mockAuth.exchangeCodeForSession('fixture')).called(1);
     });
@@ -349,7 +320,7 @@ void main() {
     await start(tester, links.stream);
     links.add(Uri.parse('collegebuddy://login-callback/'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('without a verification code'), findsOneWidget);
+    expect(find.text(GoogleSignIn.failed), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     when(() => mockAuth.exchangeCodeForSession('expired'))
@@ -357,7 +328,6 @@ void main() {
     links.add(Uri.parse('collegebuddy://login-callback/?code=expired'));
     await tester.pumpAndSettle();
     expect(find.text('Sign-in incomplete'), findsOneWidget);
-    expect(find.byType(CreatePasswordScreen), findsNothing);
   });
 
   testWidgets('Compact login keeps Continue with Google reachable',

@@ -129,8 +129,6 @@ class _PushCoordinatorState extends ConsumerState<PushCoordinator> {
         const [
           '',
           AppRoutes.login,
-          AppRoutes.otp,
-          AppRoutes.createPassword,
           AppRoutes.onboarding,
           AppRoutes.rolePicker
         ].contains(path)) {

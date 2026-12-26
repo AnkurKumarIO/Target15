@@ -17,9 +17,8 @@ const String devSportsSecEmail = 'sports.cse@students.vnit.ac.in';
 // ── Fake Supabase User ────────────────────────────────────────────────────────
 const devUser = User(
   id: 'dev-user-001',
-  appMetadata: <String, dynamic>{},
+  appMetadata: <String, dynamic>{'provider': 'google'},
   userMetadata: <String, dynamic>{
-    'has_password': true,
     'full_name': 'VNIT Test Student',
   },
   aud: 'authenticated',

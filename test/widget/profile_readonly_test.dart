@@ -206,8 +206,8 @@ void main() {
     final mockAuth = _MockGoTrueClient();
     const user = User(
       id: 'student-1',
-      appMetadata: <String, dynamic>{},
-      userMetadata: <String, dynamic>{'has_password': true},
+      appMetadata: <String, dynamic>{'provider': 'google'},
+      userMetadata: <String, dynamic>{},
       aud: 'authenticated',
       createdAt: '2026-01-01T00:00:00.000Z',
       email: 'ananya@students.vnit.ac.in',

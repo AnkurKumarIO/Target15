@@ -17,7 +17,7 @@ class GoogleLaunchFailure implements Exception {
 abstract final class GoogleSignIn {
   static const _key = 'googleSignInStartedAt';
   static const launchFailure =
-      'We couldn’t open Google sign-in. Try again or sign in with your email.';
+      'We couldn’t open Google sign-in. Please try again.';
   static String get collegeAccounts =>
       'Use your official @${AppEnv.allowedEmailDomain} or @vnit.ac.in Google account.';
   static String get failed => 'Google sign-in didn’t finish. $collegeAccounts';

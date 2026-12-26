@@ -6,8 +6,6 @@ import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/google_sign_in.dart';
 import '../../features/auth/presentation/screens/finish_sign_in_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
-import '../../features/auth/presentation/screens/otp_screen.dart';
-import '../../features/auth/presentation/screens/create_password_screen.dart';
 import '../../features/communities/presentation/screens/clubs_screen.dart';
 import '../../features/communities/presentation/screens/club_detail_screen.dart';
 import '../../features/communities/presentation/screens/manage_club_screen.dart';
@@ -80,9 +78,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final currentLoc = state.uri.path;
 
       // Auth-related routes
-      final isAuthRoute =
-          currentLoc == AppRoutes.login || currentLoc == AppRoutes.otp;
-      final isCreatePasswordRoute = currentLoc == AppRoutes.createPassword;
+      final isAuthRoute = currentLoc == AppRoutes.login;
 
       // 1. Not logged in -> redirect to login (unless already on auth route)
       if (!isLoggedIn) {
@@ -95,60 +91,45 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       final google = GoogleSignIn.hasGoogleIdentity(user);
       final finishing = currentLoc == AppRoutes.finishSignIn;
-      if (google && !GoogleSignIn.collegeEmail(user.email)) {
+      if (!google || !GoogleSignIn.collegeEmail(user.email)) {
         return finishing ? null : AppRoutes.finishSignIn;
       }
-      // Google accounts do not need a separate College Buddy password.
-      if (!google && !authRepo.hasPassword) {
-        if (isCreatePasswordRoute) return null;
-        return AppRoutes.createPassword;
-      }
-
-      // A new account can verify email before its profile and roles are ready.
       final profileAsync = ref.read(currentProfileProvider);
       final rolesAsync = ref.read(effectiveUserRolesProvider);
       final rolesState = rolesAsync.asData?.value;
 
       // Wait for this user's profile before choosing a destination. The
       // callback and the auth-state event can arrive in either order.
-      if (isAuthRoute || isCreatePasswordRoute || finishing) {
-        if (google) {
-          final profile = profileAsync.asData?.value;
-          if (profile == null || profile.id != user.id) {
-            return finishing ? null : AppRoutes.finishSignIn;
-          }
-          if (!profile.isOnboarded) return AppRoutes.onboarding;
-          if (rolesState == null) {
-            return finishing ? null : AppRoutes.finishSignIn;
-          }
+      if (isAuthRoute || finishing) {
+        final profile = profileAsync.asData?.value;
+        if (profile == null || profile.id != user.id) {
+          return finishing ? null : AppRoutes.finishSignIn;
         }
-        if (rolesState == null &&
-            (rolesAsync.isLoading || rolesAsync.hasError)) {
-          return null;
+        if (!profile.isOnboarded) return AppRoutes.onboarding;
+        if (rolesState == null) {
+          return finishing ? null : AppRoutes.finishSignIn;
         }
-        if (rolesState != null) {
-          // Check if user holds multiple dashboard-worthy roles (including Admin + another role)
-          final hasMultiple = hasMultipleDashboardsFor(rolesState);
-          final chosenDashboard = ref.read(activeDashboardProvider);
+        // Check if user holds multiple dashboard-worthy roles (including Admin + another role)
+        final hasMultiple = hasMultipleDashboardsFor(rolesState);
+        final chosenDashboard = ref.read(activeDashboardProvider);
 
-          if (hasMultiple && chosenDashboard == null) {
-            // Multiple roles, no choice made yet — show role picker
-            return AppRoutes.rolePicker;
-          }
+        if (hasMultiple && chosenDashboard == null) {
+          // Multiple roles, no choice made yet — show role picker
+          return AppRoutes.rolePicker;
+        }
 
-          // Chosen or single elevated role — go directly
-          if (chosenDashboard != null) return chosenDashboard;
-          if (rolesState.isAdmin) return AppRoutes.adminDashboard;
-          if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
-          if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
-          if (rolesState.isCr) return AppRoutes.crDashboard;
-          if (rolesState.isStudentMentor) return AppRoutes.mentorDashboard;
-          if (rolesState.managedClubIds.isNotEmpty) {
-            ref.read(activeClubRoleTypeProvider.notifier).state =
-                rolesState.isClubHeadAnywhere ? 'head' : 'core';
-            ref.read(clubHeadViewModeProvider.notifier).state = true;
-            return AppRoutes.clubEntry(rolesState.managedClubIds);
-          }
+        // Chosen or single elevated role — go directly
+        if (chosenDashboard != null) return chosenDashboard;
+        if (rolesState.isAdmin) return AppRoutes.adminDashboard;
+        if (rolesState.isCouncilMember) return AppRoutes.councilDashboard;
+        if (rolesState.isDeptCouncilLead) return AppRoutes.drDashboard;
+        if (rolesState.isCr) return AppRoutes.crDashboard;
+        if (rolesState.isStudentMentor) return AppRoutes.mentorDashboard;
+        if (rolesState.managedClubIds.isNotEmpty) {
+          ref.read(activeClubRoleTypeProvider.notifier).state =
+              rolesState.isClubHeadAnywhere ? 'head' : 'core';
+          ref.read(clubHeadViewModeProvider.notifier).state = true;
+          return AppRoutes.clubEntry(rolesState.managedClubIds);
         }
         return AppRoutes.mainPage;
       }
@@ -260,19 +241,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.otp,
-        builder: (context, state) {
-          final email = state.uri.queryParameters['email'] ?? '';
-          return OtpScreen(
-              email: email,
-              recovery: state.uri.queryParameters['recovery'] == 'true');
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.createPassword,
-        builder: (context, state) => const CreatePasswordScreen(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
