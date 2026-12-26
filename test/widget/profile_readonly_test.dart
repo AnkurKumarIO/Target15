@@ -1,3 +1,6 @@
+import 'package:college_buddy/features/profile/presentation/screens/section_screen.dart';
+import 'package:college_buddy/features/cr/data/cr_providers.dart';
+import 'package:college_buddy/features/cr/presentation/screens/cr_sections_screen.dart';
 import 'package:college_buddy/core/router/app_router.dart';
 import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
@@ -29,6 +32,36 @@ class _FakeProfileRepository implements ProfileRepository {
 
   final ProfileModel _profile;
   ProfileModel? lastUpdatedProfile;
+  bool multiple = false;
+  bool noSections = false;
+  String? initialSection;
+  String? decision;
+  Map<String, dynamic>? latest;
+
+  @override
+  Future<Map<String, dynamic>?> latestSectionRequest(String userId) async =>
+      latest;
+
+  @override
+  Future<String> chooseSection(String classId, {required bool initial}) async {
+    if (initial) {
+      initialSection = classId;
+      return 'assigned';
+    }
+    latest = {
+      'id': 'request-1',
+      'requested_class': classId,
+      'status': 'pending',
+      'classes': {'section': 'B'}
+    };
+    return 'pending';
+  }
+
+  @override
+  Future<void> decideSection(String id, String action) async {
+    decision = action;
+    latest = null;
+  }
 
   @override
   Future<ProfileModel?> getProfile(String userId) async => _profile;
@@ -47,14 +80,22 @@ class _FakeProfileRepository implements ProfileRepository {
     required String departmentId,
     required int year,
   }) async =>
-      const [
-        ClassModel(
-          id: 'cls-cse-2a',
-          departmentId: 'dept-cse',
-          year: 2,
-          section: 'A',
-        ),
-      ];
+      noSections
+          ? []
+          : [
+              if (multiple)
+                const ClassModel(
+                    id: 'cls-cse-2b',
+                    departmentId: 'dept-cse',
+                    year: 2,
+                    section: 'B'),
+              const ClassModel(
+                id: 'cls-cse-2a',
+                departmentId: 'dept-cse',
+                year: 2,
+                section: 'A',
+              ),
+            ];
 
   @override
   Future<ProfileModel> updateProfile(ProfileModel profile) async {
@@ -259,66 +300,215 @@ void main() {
     expect(find.byType(OnboardingScreen), findsNothing);
   });
 
-  testWidgets('OnboardingScreen allows submission without selecting a section',
-      (tester) async {
-    const incompleteProfile = ProfileModel(
-      id: 'student-1',
-      email: 'ananya@students.vnit.ac.in',
-      isOnboarded: false,
-    );
-    final repo = _FakeProfileRepository(incompleteProfile);
+  for (final mode in ['single', 'multiple', 'unconfigured']) {
+    testWidgets('Onboarding section selection for $mode cohort',
+        (tester) async {
+      const incompleteProfile = ProfileModel(
+        id: 'student-1',
+        email: 'ananya@students.vnit.ac.in',
+        isOnboarded: false,
+      );
+      final repo = _FakeProfileRepository(incompleteProfile)
+        ..multiple = mode == 'multiple'
+        ..noSections = mode == 'unconfigured';
 
-    await tester.pumpWidget(
-      ProviderScope(
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            profileRepositoryProvider.overrideWithValue(repo),
+            currentProfileProvider.overrideWith(
+              (ref) => CurrentProfileNotifier(
+                repo,
+                'student-1',
+                userEmail: incompleteProfile.email,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: OnboardingScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Ananya Rao',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'BT23CSE002',
+      );
+
+      // Select Department
+      await tester
+          .ensureVisible(find.byType(DropdownButtonFormField<DepartmentModel>));
+      await tester.tap(find.byType(DropdownButtonFormField<DepartmentModel>));
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.text('CSE - Computer Science and Engineering').last);
+      await tester.pumpAndSettle();
+
+      // Select Year
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<int>));
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2nd Year').last);
+      await tester.pumpAndSettle();
+
+      if (mode == 'multiple') {
+        await tester.ensureVisible(find.text('Complete Onboarding'));
+        await tester.tap(find.text('Complete Onboarding'));
+        await tester.pumpAndSettle();
+        expect(repo.lastUpdatedProfile, isNull);
+        expect(find.text('Please select your section'), findsOneWidget);
+        final field = find.byType(DropdownButtonFormField<ClassModel>);
+        await tester.ensureVisible(field);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Section B').last);
+        await tester.pumpAndSettle();
+      }
+      if (mode == 'unconfigured') {
+        expect(find.textContaining('No sections have been set up'),
+            findsOneWidget);
+      }
+      await tester.ensureVisible(find.text('Complete Onboarding'));
+      await tester.tap(find.text('Complete Onboarding'));
+      await tester.pumpAndSettle();
+
+      expect(repo.lastUpdatedProfile, isNotNull);
+      expect(repo.lastUpdatedProfile!.isOnboarded, isTrue);
+      expect(repo.lastUpdatedProfile!.departmentId, 'dept-cse');
+      expect(repo.lastUpdatedProfile!.year, 2);
+      expect(
+          repo.lastUpdatedProfile!.classId,
+          mode == 'unconfigured'
+              ? null
+              : mode == 'single'
+                  ? 'cls-cse-2a'
+                  : 'cls-cse-2b');
+    });
+  }
+
+  testWidgets(
+      'Returning student must confirm a section without editing profile',
+      (tester) async {
+    const profile = ProfileModel(
+        id: 'student-1',
+        email: 'a@students.vnit.ac.in',
+        isOnboarded: true,
+        fullName: 'A',
+        departmentId: 'dept-cse',
+        year: 2,
+        department: dept);
+    final repo = _FakeProfileRepository(profile);
+    final client = _MockSupabaseClient();
+    final auth = _MockGoTrueClient();
+    when(() => client.auth).thenReturn(auth);
+    when(() => auth.currentUser).thenReturn(const User(
+        id: 'student-1',
+        appMetadata: {'provider': 'google'},
+        userMetadata: {},
+        aud: 'authenticated',
+        createdAt: '',
+        email: 'a@students.vnit.ac.in'));
+    when(() => auth.onAuthStateChange)
+        .thenAnswer((_) => const Stream<AuthState>.empty());
+    final container = ProviderContainer(overrides: [
+      supabaseClientProvider.overrideWithValue(client),
+      activeDashboardProvider.overrideWith((_) => AppRoutes.profileView),
+      profileRepositoryProvider.overrideWithValue(repo),
+      currentProfileProvider
+          .overrideWith((ref) => CurrentProfileNotifier(repo, profile.id)),
+      effectiveUserRolesProvider.overrideWithValue(const AsyncData(roles)),
+      rawUserRolesProvider.overrideWithValue(const AsyncData(roles)),
+      campusFeedProvider.overrideWith((_) => Stream.value(const [])),
+      pendingApprovalsProvider.overrideWith((_) => Stream.value(const [])),
+      notificationsControllerProvider
+          .overrideWith((_) => Stream.value(const [])),
+      unreadNotificationsCountProvider.overrideWithValue(0),
+    ]);
+    addTearDown(container.dispose);
+    final router = container.read(appRouterProvider);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container, child: MaterialApp.router(routerConfig: router)));
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.profileView);
+    await tester.pumpAndSettle();
+    expect(find.byType(SectionScreen), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('Confirm section'));
+    await tester.pumpAndSettle();
+    expect(repo.initialSection, cls.id);
+    expect(repo.lastUpdatedProfile, isNull);
+    expect(container.read(sectionRequiredProvider), isFalse);
+    expect(find.byType(SectionScreen), findsNothing);
+  });
+
+  testWidgets(
+      'Request and withdraw a section correction without changing the profile',
+      (tester) async {
+    final repo = _FakeProfileRepository(onboardedProfile)..multiple = true;
+    await tester.pumpWidget(ProviderScope(
         overrides: [
           profileRepositoryProvider.overrideWithValue(repo),
-          currentProfileProvider.overrideWith(
-            (ref) => CurrentProfileNotifier(
-              repo,
-              'student-1',
-              userEmail: incompleteProfile.email,
-            ),
-          ),
+          currentProfileProvider
+              .overrideWith((_) => CurrentProfileNotifier(repo, 'student-1')),
         ],
-        child: const MaterialApp(home: OnboardingScreen()),
-      ),
-    );
+        child: const MaterialApp(
+            home:
+                Scaffold(body: SectionCorrection(profile: onboardedProfile)))));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Request section change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Request section A'), findsNothing);
+    await tester.tap(find.text('Request section B'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Awaiting CR approval'), findsOneWidget);
+    expect(repo.lastUpdatedProfile, isNull);
+    await tester.tap(find.text('Withdraw request'));
+    await tester.pumpAndSettle();
+    expect(repo.decision, 'cancelled');
+  });
 
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'Ananya Rao',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'BT23CSE002',
-    );
-
-    // Select Department
-    await tester
-        .ensureVisible(find.byType(DropdownButtonFormField<DepartmentModel>));
-    await tester.tap(find.byType(DropdownButtonFormField<DepartmentModel>));
+  testWidgets('CR sees missing students and confirms the requested move',
+      (tester) async {
+    final repo = _FakeProfileRepository(onboardedProfile);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      profileRepositoryProvider.overrideWithValue(repo),
+      canManageSectionsProvider.overrideWithValue(true),
+      currentUserProvider.overrideWithValue(null),
+      notificationsControllerProvider
+          .overrideWith((_) => Stream.value(const [])),
+      crSectionInboxProvider.overrideWith((_) async => const SectionInbox(
+            missing: [
+              {
+                'name': 'Missing student',
+                'roll': '101',
+                'year': 2,
+                'department': 'CSE'
+              }
+            ],
+            requests: [
+              {
+                'id': 'request-1',
+                'name': 'Ananya',
+                'roll': '102',
+                'department': 'CSE',
+                'year': 2,
+                'from': 'A',
+                'to': 'B'
+              }
+            ],
+          )),
+    ], child: const MaterialApp(home: CrSectionsScreen())));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('CSE - Computer Science and Engineering').last);
+    expect(find.text('Missing sections (1)'), findsOneWidget);
+    expect(find.textContaining('Missing student'), findsOneWidget);
+    await tester.tap(find.text('Approve'));
     await tester.pumpAndSettle();
-
-    // Select Year
-    await tester.ensureVisible(find.byType(DropdownButtonFormField<int>));
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    expect(repo.decision, isNull);
+    await tester.tap(find.text('Approve').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('2nd Year').last);
-    await tester.pumpAndSettle();
-
-    // Section dropdown appears marked optional, leave unselected and submit
-    expect(find.text('Class / Section (Optional)'), findsOneWidget);
-    await tester.ensureVisible(find.text('Complete Onboarding'));
-    await tester.tap(find.text('Complete Onboarding'));
-    await tester.pumpAndSettle();
-
-    expect(repo.lastUpdatedProfile, isNotNull);
-    expect(repo.lastUpdatedProfile!.isOnboarded, isTrue);
-    expect(repo.lastUpdatedProfile!.departmentId, 'dept-cse');
-    expect(repo.lastUpdatedProfile!.year, 2);
-    expect(repo.lastUpdatedProfile!.classId, isNull);
+    expect(repo.decision, 'approved');
   });
 }

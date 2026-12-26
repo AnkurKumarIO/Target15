@@ -18,6 +18,7 @@ import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart
 import 'package:college_buddy/features/main_page/presentation/screens/main_page_placeholder.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/profile/data/profile_repository.dart';
+import 'package:college_buddy/features/profile/domain/class_model.dart';
 import 'package:college_buddy/features/profile/domain/department_model.dart';
 import 'package:college_buddy/features/profile/domain/profile_model.dart';
 import 'package:college_buddy/features/profile/presentation/profile_controller.dart';
@@ -46,6 +47,12 @@ class _FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<ProfileModel?> getProfile(String userId) async => _profile;
+
+  @override
+  Future<List<ClassModel>> getClassesByDepartmentAndYear({
+    required String departmentId,
+    required int year,
+  }) async => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

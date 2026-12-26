@@ -12,55 +12,32 @@ class MentorRepository {
   MentorRepository(this._supabase);
   final SupabaseClient _supabase;
 
-  // ── Student Council: manage Student Mentors ───────────────────────────────
-
-  Future<List<StudentMentorAssignment>> getStudentMentors() async {
-    final res = await _supabase
-        .from('user_roles')
-        .select(
-          'id, user_id, created_at, '
-          'profiles!user_roles_user_id_fkey('
-          'full_name, roll_no, email, year, departments(code)'
-          ')',
+  Future<List<MentorName>> getStudentMentors() async {
+    final rows = await _supabase.rpc<List<dynamic>>('mentor_directory');
+    return [
+      for (final row in rows)
+        (
+          department: row['department'] as String,
+          name: row['name'] as String? ?? 'Unnamed mentor'
         )
-        .eq('role', 'student_mentor')
-        .order('created_at', ascending: true) as List;
-
-    return res.map((r) {
-      final profile = r['profiles'] as Map<String, dynamic>? ?? const {};
-      final dept = profile['departments'] as Map<String, dynamic>?;
-      return StudentMentorAssignment(
-        rowId: r['id'] as String,
-        userId: r['user_id'] as String,
-        fullName: (profile['full_name'] as String?) ?? 'Unknown',
-        rollNo: (profile['roll_no'] as String?) ?? '—',
-        email: (profile['email'] as String?) ?? '',
-        year: profile['year'] as int?,
-        departmentCode: dept?['code'] as String?,
-      );
-    }).toList();
+    ];
   }
 
-  Future<void> assignStudentMentor(String userId) async {
-    final existing = await _supabase
-        .from('user_roles')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('role', 'student_mentor')
-        .maybeSingle();
-    if (existing != null) return;
-
-    await _supabase.from('user_roles').insert({
-      'user_id': userId,
-      'role': 'student_mentor',
+  Future<Map<String, dynamic>?> departmentMentorship(
+    String department, {
+    String action = 'view',
+    int? year,
+    String? target,
+    String? student,
+  }) async {
+    return await _supabase.rpc('department_mentorship', params: {
+      'p_department': department,
+      'p_action': action,
+      'p_year': year,
+      'p_target': target,
+      'p_student': student,
     });
   }
-
-  Future<void> removeStudentMentor(String rowId) async {
-    await _supabase.from('user_roles').delete().eq('id', rowId);
-  }
-
-  // ── Mentor: manual mentee selection & roster ──────────────────────────────
 
   Future<List<MenteeAssignment>> getMyMentees(String mentorId) async {
     final res = await _supabase
@@ -77,54 +54,6 @@ class MentorRepository {
     return res
         .map((e) => MenteeAssignment.fromJson(e as Map<String, dynamic>))
         .toList();
-  }
-
-  Future<List<MenteeCandidate>> searchStudentsForMentee({
-    String query = '',
-    int limit = 30,
-  }) async {
-    final trimmed = query.trim();
-    var req = _supabase
-        .from('profiles')
-        .select(
-          'id, full_name, roll_no, email, year, departments(code), classes(year, section)',
-        )
-        .eq('is_onboarded', true);
-
-    if (trimmed.isNotEmpty) {
-      req = req.or(
-        'full_name.ilike.%$trimmed%,roll_no.ilike.%$trimmed%,email.ilike.%$trimmed%',
-      );
-    }
-
-    final res = await req.order('full_name', ascending: true).limit(limit) as List;
-    return res
-        .map((e) => MenteeCandidate.fromProfileJson(e as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<MenteeAssignment> addMentee({
-    required String mentorId,
-    required String menteeId,
-  }) async {
-    final resp = await _supabase
-        .from('mentor_mentees')
-        .insert({
-          'mentor_id': mentorId,
-          'mentee_id': menteeId,
-        })
-        .select(
-          'id, mentor_id, mentee_id, created_at, '
-          'profiles!mentor_mentees_mentee_id_fkey('
-          'full_name, roll_no, email, year, departments(code), classes(year, section)'
-          ')',
-        )
-        .single();
-    return MenteeAssignment.fromJson(resp);
-  }
-
-  Future<void> removeMentee(String rowId) async {
-    await _supabase.from('mentor_mentees').delete().eq('id', rowId);
   }
 
   // ── Mentee (Normal student): assigned mentors & mentor posts ──────────────

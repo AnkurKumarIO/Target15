@@ -322,7 +322,7 @@ class UserRolesState {
   bool get isCouncilMember =>
       roles.any((r) => r.role == AppRole.councilMember);
 
-  /// Student Mentor appointed by the Student Council.
+  /// Student Mentor appointed by the department.
   bool get isStudentMentor =>
       roles.any((r) => r.role == AppRole.studentMentor);
 
@@ -413,6 +413,10 @@ class UserRolesState {
       (r) => r.role == AppRole.classRep && r.scopeId == classId,
     );
   }
+
+  bool get canReviewSections =>
+      deptCouncilRoles.any((r) => r.isCr && r.classId != null) ||
+      roles.any((r) => r.role == AppRole.classRep && r.scopeId != null);
 
   bool get isCr =>
       deptCouncilRoles.any((r) => r.isClassLead) ||

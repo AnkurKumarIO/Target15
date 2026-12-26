@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/council/presentation/widgets/institute_destination.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/features/posts/moderation_tab.dart';
@@ -37,32 +38,21 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
   bool _photoPromptScheduled = false;
   bool _uploadingBannerPhoto = false;
 
-  static const _tabLabels = [
-    'Overview',
-    'Main Feed',
-    'Approvals',
-    'Departments',
-    'Clubs',
-    'Members',
-    'Mentors',
-    'Moderation',
-  ];
-
-  static const _tabIcons = [
-    Icons.dashboard_outlined,
-    Icons.dynamic_feed_outlined,
-    Icons.pending_actions_outlined,
-    Icons.business_outlined,
-    Icons.groups_outlined,
-    Icons.how_to_reg_outlined,
-    Icons.supervisor_account_outlined,
-    Icons.article_outlined,
-  ];
+  static const _pages = <InstituteDestination, Widget>{
+    InstituteDestination.feed: MainFeedTab(),
+    InstituteDestination.approvals: CouncilApprovalsBody(),
+    InstituteDestination.departments: CouncilDepartmentsTab(),
+    InstituteDestination.mentors: CouncilMentorsTab(),
+    InstituteDestination.clubs: CouncilClubsTab(),
+    InstituteDestination.members: CouncilMembersTab(),
+    InstituteDestination.moderation: ModerationTab(),
+  };
+  static final _destinations = [InstituteDestination.overview, ..._pages.keys];
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: _tabLabels.length, vsync: this);
+    _tabs = TabController(length: _destinations.length, vsync: this);
   }
 
   @override
@@ -168,16 +158,8 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
           const SizedBox(width: 8),
         ],
         bottom: CampusTabs(controller: _tabs, scrollable: true, tabs: [
-          for (int i = 0; i < _tabLabels.length; i++)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(_tabIcons[i], size: 16),
-              const SizedBox(width: 6),
-              Text(_tabLabels[i]),
-              if (_tabLabels[i] == 'Approvals' && pendingCount > 0) ...[
-                const SizedBox(width: 6),
-                Badge(label: Text('$pendingCount'))
-              ]
-            ])
+          for (final destination in _destinations)
+            destination.tab(pendingCount),
         ]),
       ),
       body: DevRoleSwitcher(
@@ -193,14 +175,12 @@ class _CouncilDashboardScreenState extends ConsumerState<CouncilDashboardScreen>
               child: TabBarView(
                 controller: _tabs,
                 children: [
-                  CouncilOverviewTab(onSwitchTab: _tabs.animateTo),
-                  const MainFeedTab(),
-                  const CouncilApprovalsBody(),
-                  const CouncilDepartmentsTab(),
-                  const CouncilClubsTab(),
-                  const CouncilMembersTab(),
-                  const CouncilMentorsTab(),
-                  const ModerationTab(),
+                  CouncilOverviewTab(
+                    destinations: _destinations,
+                    pendingCount: pendingAsync.valueOrNull?.length,
+                    onSwitchTab: _tabs.animateTo,
+                  ),
+                  ..._pages.values,
                 ],
               ),
             ),

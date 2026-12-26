@@ -33,6 +33,11 @@ class _FakeProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>>
   Future<void> loadProfile() async {}
 
   @override
+  Future<void> completeSection(ClassModel selected) async {
+    throw UnsupportedError('Section selection is outside this fixture');
+  }
+
+  @override
   Future<bool> updateProfile({
     required String fullName,
     required String rollNo,

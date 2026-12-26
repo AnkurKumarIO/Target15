@@ -277,6 +277,7 @@ class _AdminProblemReportsTabState
             resolved: nextResolved,
           );
       ref.invalidate(adminProblemReportsProvider);
+      ref.invalidate(unresolvedReportCountProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

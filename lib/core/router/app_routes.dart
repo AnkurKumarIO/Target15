@@ -1,6 +1,7 @@
 abstract final class AppRoutes {
   static const String finishSignIn = '/finish-sign-in';
   static const String login = '/login';
+  static const String completeSection = '/complete-section';
   static const String onboarding = '/onboarding';
   static const String profile = '/profile';
   static const String profileView = '/profile-view';
@@ -33,6 +34,7 @@ abstract final class AppRoutes {
   static const String setReminders = '/set-reminders';
   static const String drDashboard = '/dr/dashboard';
   static const String drStudentStats = '/dr/student-stats';
+  static const String crSections = '/cr/sections';
   static const String crDashboard = '/cr/dashboard';
   static const String crStudents = '/cr/students';
   static const String mentorDashboard = '/mentor/dashboard';

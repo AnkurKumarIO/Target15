@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/council/presentation/widgets/institute_destination.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/admin/data/admin_providers.dart';
 import 'package:college_buddy/features/admin/data/admin_repository.dart';
@@ -234,10 +235,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Admins'), findsOneWidget);
-    await tester.ensureVisible(find.text('Admins'));
+    final shortcut = find.byKey(const ValueKey(InstituteDestination.admins));
+    await tester.ensureVisible(shortcut);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Admins'));
+    await tester.tap(shortcut);
     await tester.pumpAndSettle();
 
     expect(find.text('System Admins (1)'), findsOneWidget);
@@ -345,7 +346,7 @@ void main() {
           fullName: 'Target Student',
           rollNo: 'BT25CSE023',
           isOnboarded: true,
-          roles: ['student', 'student_mentor'],
+          roles: ['student', 'council_member', 'student_mentor'],
         ),
       ],
     );
@@ -376,6 +377,7 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -300));
     await tester.pumpAndSettle();
 
+    expect(find.byTooltip('Remove role'), findsOneWidget);
     // Grant Admin requires confirmation
     await tester.ensureVisible(find.text('+ Admin'));
     await tester.pumpAndSettle();
@@ -397,6 +399,8 @@ void main() {
     // Reopen sheet -> Remove role requires confirmation
     await tester.tap(find.text('Target Student'));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byTooltip('Remove role').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove role').first);
@@ -412,7 +416,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove Role'));
     await tester.pumpAndSettle();
-    expect(repo.removed, [('u-2', 'student_mentor')]);
+    expect(repo.removed, [('u-2', 'council_member')]);
   });
 
   testWidgets(

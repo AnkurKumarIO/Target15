@@ -5,7 +5,7 @@
 /// 1. **Institute level** (this enum, `user_roles` table)
 ///    - [admin] — system administrator, super-user
 ///    - [councilMember] — Student Council member (institute-wide)
-///    - [studentMentor] — Student Mentor (institute-wide, appointed by SC)
+///    - [studentMentor] — Student Mentor (appointed by department)
 ///    - [student] — every registered user (auto-assigned on signup)
 ///    - [clubMember] — belongs to a club; scope_id = club UUID
 ///
@@ -33,7 +33,7 @@ enum AppRole {
   /// Student Council member (institute-wide).
   councilMember,
 
-  /// Student Mentor (institute-wide, appointed by Student Council).
+  /// Student Mentor (appointed by department).
   studentMentor,
 
   /// System administrator. Super-user — bypasses all permission checks.

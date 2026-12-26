@@ -24,7 +24,7 @@ Open app → Student tab → enter college email (@students.vnit.ac.in)
         ↓
 OTP sent to email → verify → set password
         ↓
-Complete onboarding: pick Department, Year, Section
+Complete onboarding: pick Department, Year, Section (required when available)
         ↓
 They are now in the system as a plain student
 ```
@@ -107,13 +107,17 @@ ADMIN
 STUDENT COUNCIL (SC)
   ├── Assigns Club Heads
   │   (clubs are institute-wide, they report to SC, not to any dept)
-  └── Assigns Student Mentors
-      (mentors manually select their own mentees and post mentor updates)
+  └── Views mentor names by department, as does Admin
 
 DR / ADR  (after being assigned by Admin/SC)
+  ├── Manages department mentorship (ADR needs explicit DR delegation)
   ├── Assigns CRs for each class in their department
   ├── Assigns TNP Rep for their department
   └── Assigns Sports Secretary for their department
+
+CR  (for an assigned section)
+  ├── Tracks students without a section in the same department and year
+  └── Reviews incoming section changes for their section
 
 CLUB HEAD  (after being assigned by SC)
   ├── Adds Core Members to their club

@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/council/presentation/widgets/institute_destination.dart';
 import 'admin_health_tab.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
@@ -25,6 +26,7 @@ import '../../data/admin_providers.dart';
 import 'admin_admins_tab.dart';
 import 'admin_announcements_tab.dart';
 import 'admin_feedback_tabs.dart';
+import '../../../council/presentation/screens/council_mentors_tab.dart';
 import 'admin_users_tab.dart';
 import 'admin_team_tab.dart';
 import 'admin_settings_tab.dart';
@@ -33,48 +35,31 @@ import 'admin_structure_tab.dart';
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
 
-  static const _tabLabels = [
-    'Overview',
-    'Main Feed',
-    'Approvals',
-    'Departments',
-    'Clubs',
-    'Announcements',
-    'SC Members',
-    'Admins',
-    'Users',
-    'Structure',
-    'Settings',
-    'Moderation',
-    'Team',
-    'Reviews',
-    'Problem Reports',
-    'System Health',
-  ];
-
-  static const _tabIcons = [
-    Icons.dashboard_outlined,
-    Icons.dynamic_feed_outlined,
-    Icons.pending_actions_outlined,
-    Icons.business_outlined,
-    Icons.groups_outlined,
-    Icons.campaign_outlined,
-    Icons.how_to_reg_outlined,
-    Icons.admin_panel_settings_outlined,
-    Icons.manage_accounts_outlined,
-    Icons.account_tree_outlined,
-    Icons.settings_outlined,
-    Icons.article_outlined,
-    Icons.badge_outlined,
-    Icons.star_outline_rounded,
-    Icons.report_problem_outlined,
-    Icons.monitor_heart_outlined,
-  ];
+  static const _pages = <InstituteDestination, Widget>{
+    InstituteDestination.feed: MainFeedTab(),
+    InstituteDestination.approvals: CouncilApprovalsBody(),
+    InstituteDestination.departments:
+        CouncilDepartmentsTab(confirmActions: true),
+    InstituteDestination.mentors: CouncilMentorsTab(),
+    InstituteDestination.clubs: CouncilClubsTab(confirmActions: true),
+    InstituteDestination.announcements: AdminAnnouncementsTab(),
+    InstituteDestination.members: CouncilMembersTab(),
+    InstituteDestination.admins: AdminAdminsTab(),
+    InstituteDestination.users: AdminUsersTab(),
+    InstituteDestination.structure: AdminStructureTab(),
+    InstituteDestination.settings: AdminSettingsTab(),
+    InstituteDestination.moderation: ModerationTab(),
+    InstituteDestination.team: AdminTeamTab(),
+    InstituteDestination.reviews: AdminReviewsTab(),
+    InstituteDestination.reports: AdminProblemReportsTab(),
+    InstituteDestination.health: AdminHealthTab(),
+  };
+  static final _destinations = [InstituteDestination.overview, ..._pages.keys];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: _tabLabels.length,
+      length: _destinations.length,
       child: _dashboard(context, ref),
     );
   }
@@ -190,37 +175,18 @@ class AdminDashboardScreen extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
         bottom: CampusTabs(scrollable: true, tabs: [
-          for (int i = 0; i < _tabLabels.length; i++)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(_tabIcons[i], size: 16),
-              const SizedBox(width: 6),
-              Text(_tabLabels[i]),
-              if (_tabLabels[i] == 'Approvals' && pendingCount > 0) ...[
-                const SizedBox(width: 6),
-                Badge(label: Text('$pendingCount'))
-              ]
-            ])
+          for (final destination in _destinations)
+            destination.tab(pendingCount),
         ]),
       ),
-      body: const DevRoleSwitcher(
+      body: DevRoleSwitcher(
         child: TabBarView(
           children: [
-            CouncilOverviewTab(),
-            MainFeedTab(),
-            CouncilApprovalsBody(),
-            CouncilDepartmentsTab(confirmActions: true),
-            CouncilClubsTab(confirmActions: true),
-            AdminAnnouncementsTab(),
-            CouncilMembersTab(),
-            AdminAdminsTab(),
-            AdminUsersTab(),
-            AdminStructureTab(),
-            AdminSettingsTab(),
-            ModerationTab(),
-            AdminTeamTab(),
-            AdminReviewsTab(),
-            AdminProblemReportsTab(),
-            AdminHealthTab(),
+            CouncilOverviewTab(
+              destinations: _destinations,
+              pendingCount: pendingAsync.valueOrNull?.length,
+            ),
+            ..._pages.values,
           ],
         ),
       ),

@@ -52,6 +52,7 @@ DECLARE
     student_id UUID := 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
     club_head_id UUID := 'ffffffff-ffff-ffff-ffff-ffffffffffff';
     cse_dept UUID := '11111111-1111-1111-1111-111111111101';
+    cse_4a_class UUID := '22222222-2222-2222-2222-222222222207';
     cse_3a_class UUID := '22222222-2222-2222-2222-222222222205';
     sample_club UUID := '33333333-3333-3333-3333-333333333301';
 BEGIN
@@ -72,8 +73,8 @@ BEGIN
     -- Profiles
     INSERT INTO public.profiles (id, email, full_name, roll_no, department_id, year, class_id, is_onboarded)
     VALUES
-        (admin_id, 'admin@students.vnit.ac.in', 'System Admin', 'ADMIN01', cse_dept, 4, cse_3a_class, true),
-        (council_id, 'council.member@students.vnit.ac.in', 'Council Member', 'BT21CSE001', cse_dept, 4, cse_3a_class, true),
+        (admin_id, 'admin@students.vnit.ac.in', 'System Admin', 'ADMIN01', cse_dept, 4, cse_4a_class, true),
+        (council_id, 'council.member@students.vnit.ac.in', 'Council Member', 'BT21CSE001', cse_dept, 4, cse_4a_class, true),
         (cr_id, 'cr.cse3a@students.vnit.ac.in', 'Class Representative', 'BT22CSE045', cse_dept, 3, cse_3a_class, true),
         (sports_sec_id, 'sports.sec@students.vnit.ac.in', 'Sports Secretary', 'BT21MME012', '11111111-1111-1111-1111-111111111107', 4, NULL, true),
         (student_id, 'student@students.vnit.ac.in', 'Test Student', 'BT22CSE099', cse_dept, 3, cse_3a_class, true),

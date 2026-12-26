@@ -142,6 +142,9 @@ abstract class FeedbackRepository {
 
   Future<List<ProblemReportRecord>> loadProblemReports();
 
+  Future<int> unresolvedCount() async =>
+      (await loadProblemReports()).where((report) => !report.isResolved).length;
+
   Future<void> setProblemReportResolved({
     required String reportId,
     required bool resolved,
@@ -155,6 +158,10 @@ final feedbackRepositoryProvider = Provider<FeedbackRepository>((ref) {
 
 final adminReviewsProvider = FutureProvider.autoDispose<List<AppReviewRecord>>(
   (ref) => ref.watch(feedbackRepositoryProvider).loadReviews(),
+);
+
+final unresolvedReportCountProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.watch(feedbackRepositoryProvider).unresolvedCount(),
 );
 
 final adminProblemReportsProvider =
@@ -173,6 +180,13 @@ String _truncate(String value, int maxLength) {
 
 class _SupabaseFeedbackRepository extends FeedbackRepository {
   _SupabaseFeedbackRepository(this.client);
+
+  // The Overview badge needs no report messages or student identities.
+  @override
+  Future<int> unresolvedCount() async => await client
+      .from('app_problem_reports')
+      .count(CountOption.exact)
+      .eq('status', 'unresolved');
 
   final SupabaseClient client;
 

@@ -11,6 +11,7 @@ import 'package:college_buddy/core/widgets/loading_view.dart';
 import '../../domain/class_model.dart';
 import '../../domain/department_model.dart';
 import '../profile_controller.dart';
+import 'section_screen.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -58,6 +59,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
 
+    final source = classesListProvider(ClassesQueryParam(
+        departmentId: _selectedDepartment!.id, year: _selectedYear!));
+    final options = ref.read(source).asData?.value;
+    if (options == null) return;
+    final selected = switch (options.length) {
+      0 => null,
+      1 => options.single,
+      _ => _selectedClass,
+    };
+    if (options.isNotEmpty && !options.contains(selected)) return;
     setState(() => _isSubmitting = true);
 
     final success =
@@ -66,14 +77,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               rollNo: _rollNoController.text.trim().toUpperCase(),
               departmentId: _selectedDepartment!.id,
               year: _selectedYear!,
-              classId: _selectedClass?.id,
+              classId: selected?.id,
               department: _selectedDepartment,
-              classModel: _selectedClass,
+              classModel: selected,
             );
 
     if (mounted) {
       setState(() => _isSubmitting = false);
       if (!success) {
+        ref.invalidate(source);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
               content: Text('Failed to save profile. Please try again.')),
@@ -101,6 +113,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     final departmentsAsync = ref.watch(departmentsListProvider);
 
+    final loadingSections = _selectedDepartment != null &&
+        _selectedYear != null &&
+        ref
+                .watch(classesListProvider(ClassesQueryParam(
+                    departmentId: _selectedDepartment!.id,
+                    year: _selectedYear!)))
+                .asData ==
+            null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Complete Your Profile'),
@@ -117,7 +137,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     icon: Icons.school_outlined,
                     title: 'Welcome to College Buddy',
                     subtitle:
-                        'Your name, roll number, department, year and class cannot be changed once submitted.'),
+                        'Your name, roll number, department and year cannot be changed once submitted. Section changes require CR approval.'),
                 AppSpacing.gapH24,
 
                 // Full Name
@@ -216,83 +236,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 AppSpacing.gapH16,
 
-                // Class / Section Dropdown (optional, shown when department & year selected)
                 if (_selectedDepartment != null && _selectedYear != null) ...[
-                  const Text('Class / Section (Optional)',
-                      style: AppTextStyles.labelMedium),
-                  AppSpacing.gapH8,
-                  Consumer(
-                    builder: (context, ref, child) {
-                      final classesAsync = ref.watch(
-                        classesListProvider(
-                          ClassesQueryParam(
-                            departmentId: _selectedDepartment!.id,
-                            year: _selectedYear!,
-                          ),
-                        ),
-                      );
-
-                      return classesAsync.when(
-                        data: (classes) {
-                          final selectedClass = _selectedClass != null &&
-                                  classes.contains(_selectedClass)
-                              ? _selectedClass
-                              : null;
-                          return DropdownButtonFormField<ClassModel?>(
-                            key: ValueKey(
-                              'class_${_selectedDepartment?.id}_$_selectedYear',
-                            ),
-                            initialValue: selectedClass,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              hintText: 'Select section (optional)',
-                              prefixIcon: Icon(Icons.groups_outlined),
-                            ),
-                            items: [
-                              const DropdownMenuItem<ClassModel?>(
-                                value: null,
-                                child: Text(
-                                  'No section (Optional)',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              ...classes.map((c) {
-                                return DropdownMenuItem<ClassModel?>(
-                                  value: c,
-                                  child: Text(
-                                    c.displayName,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                );
-                              }),
-                            ],
-                            onChanged: (c) =>
-                                setState(() => _selectedClass = c),
-                          );
-                        },
-                        loading: () =>
-                            const LoadingView(message: 'Loading classes...'),
-                        error: (e, _) => InlineFailure(
-                            message: AppErrorHandler.message(
-                                e, 'We couldn’t load classes.'),
-                            onRetry: () => ref.invalidate(classesListProvider(
-                                ClassesQueryParam(
-                                    departmentId: _selectedDepartment!.id,
-                                    year: _selectedYear!)))),
-                      );
-                    },
+                  SectionField(
+                    cohort: ClassesQueryParam(
+                        departmentId: _selectedDepartment!.id,
+                        year: _selectedYear!),
+                    selected: _selectedClass,
+                    onChanged: (c) => setState(() => _selectedClass = c),
                   ),
                   AppSpacing.gapH24,
-                ] else ...[
-                  AppSpacing.gapH16,
                 ],
-
                 // Submit Button
                 AppButton(
                   label: 'Complete Onboarding',
                   isLoading: _isSubmitting,
                   icon: const Icon(Icons.arrow_forward_rounded),
-                  onPressed: _submit,
+                  onPressed: loadingSections ? null : _submit,
                 ),
                 AppSpacing.gapH20,
               ],

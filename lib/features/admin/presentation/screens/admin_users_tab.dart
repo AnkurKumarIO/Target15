@@ -317,7 +317,7 @@ class _ElevatedRolesDropdown extends ConsumerWidget {
       icon: Icons.verified_user_outlined,
       accentColor: colorScheme.primary,
       title: 'Elevated Roles',
-      subtitle: 'Admins, Student Council, Mentors, Clubs & Reps',
+      subtitle: 'Admins, Student Council, Clubs & Reps',
       countLabel: elevatedAsync.maybeWhen(
         data: (users) => '${users.length}',
         orElse: () => null,
@@ -854,7 +854,6 @@ class _UserDetailSheet extends ConsumerWidget {
 
   static const _grantableRoles = [
     'council_member',
-    'student_mentor',
     'admin',
   ];
 
@@ -953,7 +952,7 @@ class _UserDetailSheet extends ConsumerWidget {
                     role: role,
                     userId: user.id,
                     userName: user.fullName ?? user.email,
-                    canRemove: role != 'student' &&
+                    canRemove: role != 'student' && role != 'student_mentor' &&
                         !(role == 'admin' &&
                             user.id == ref.watch(currentUserProvider)?.id),
                     onRemoved: onRolesChanged,

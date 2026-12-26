@@ -21,6 +21,7 @@ import '../../data/dr_providers.dart';
 import 'dr_council_messages_tab.dart';
 import 'dr_department_council_tab.dart';
 import 'dr_overview_tab.dart';
+import 'dr_mentorship_tab.dart';
 
 /// Department Representative (DR / ADR) management dashboard, modeled after the
 /// Student Council dashboard with seamless switching to normal Student View.
@@ -40,6 +41,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
     'Dept Council',
     'Notices',
     'Council Messages',
+    'Mentorship',
   ];
 
   @override
@@ -219,6 +221,7 @@ class _DrDashboardScreenState extends ConsumerState<DrDashboardScreen>
                       'Tap Post to publish a notice visible to all ${scope.departmentCode} students under Academics -> Department.',
                 ),
                 const DrCouncilMessagesTab(),
+                DrMentorshipTab(key: ValueKey(scope.departmentId), scope: scope),
               ],
             );
           },

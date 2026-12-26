@@ -1,25 +1,5 @@
-/// A student appointed as a Student Mentor by the Student Council.
-class StudentMentorAssignment {
-  const StudentMentorAssignment({
-    required this.rowId,
-    required this.userId,
-    required this.fullName,
-    required this.rollNo,
-    required this.email,
-    this.year,
-    this.departmentCode,
-  });
+typedef MentorName = ({String department, String name});
 
-  final String rowId;
-  final String userId;
-  final String fullName;
-  final String rollNo;
-  final String email;
-  final int? year;
-  final String? departmentCode;
-}
-
-/// A student manually selected as a mentee by a Student Mentor.
 class MenteeAssignment {
   const MenteeAssignment({
     required this.rowId,
@@ -114,52 +94,6 @@ class AssignedMentorInfo {
       assignedAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String)
           : null,
-    );
-  }
-}
-
-/// Search candidate displayed when a mentor manually picks mentees.
-class MenteeCandidate {
-  const MenteeCandidate({
-    required this.userId,
-    required this.fullName,
-    required this.rollNo,
-    required this.email,
-    this.year,
-    this.departmentCode,
-    this.classLabel,
-  });
-
-  final String userId;
-  final String fullName;
-  final String rollNo;
-  final String email;
-  final int? year;
-  final String? departmentCode;
-  final String? classLabel;
-
-  factory MenteeCandidate.fromProfileJson(Map<String, dynamic> json) {
-    final dept = json['departments'] as Map<String, dynamic>?;
-    final cls = json['classes'] as Map<String, dynamic>?;
-    final section = (cls?['section'] as String?)?.trim();
-    final year = (json['year'] as int?) ?? (cls?['year'] as int?);
-    final classParts = [
-      if (dept?['code'] != null) dept!['code'] as String,
-      if (year != null) 'Year $year',
-      if (section != null && section.isNotEmpty) 'Sec $section',
-    ];
-    return MenteeCandidate(
-      userId: json['id'] as String,
-      fullName: (json['full_name'] as String?)?.trim().isNotEmpty == true
-          ? (json['full_name'] as String).trim()
-          : 'Unnamed Student',
-      rollNo: (json['roll_no'] as String?)?.trim().isNotEmpty == true
-          ? (json['roll_no'] as String).trim()
-          : '—',
-      email: (json['email'] as String?) ?? '',
-      year: year,
-      departmentCode: dept?['code'] as String?,
-      classLabel: classParts.isEmpty ? null : classParts.join(' · '),
     );
   }
 }

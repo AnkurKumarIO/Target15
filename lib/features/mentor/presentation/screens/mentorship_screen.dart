@@ -67,7 +67,7 @@ class MentorshipScreen extends ConsumerWidget {
                     icon: Icons.supervisor_account_outlined,
                     title: 'No Student Mentor Assigned',
                     subtitle:
-                        'When a Student Mentor adds you as their mentee, their details and updates will appear here.',
+                        'When your department assigns a mentor, their details and updates will appear here.',
                   ),
                 ],
               ),

@@ -19,13 +19,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../data/mentor_providers.dart';
-import '../../data/mentor_repository.dart';
 import '../../domain/mentor_models.dart';
 import 'mentor_overview_tab.dart';
 
 /// Student Mentor dashboard with three tabs:
 ///   1. Overview — metrics & quick actions
-///   2. Members — mentees manually selected by the mentor
+///   2. Members — department-assigned mentees
 ///   3. Posts — mentorship announcements & resources posted by the mentor
 class MentorDashboardScreen extends ConsumerStatefulWidget {
   const MentorDashboardScreen({super.key});
@@ -41,7 +40,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
     ..addListener(_onTabChanged);
   final _searchCtrl = TextEditingController();
   String _query = '';
-  bool _busy = false;
 
   void _onTabChanged() {
     if (mounted) setState(() {});
@@ -58,136 +56,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
   String? _currentMentorId() {
     final isDev = ref.read(devModeProvider);
     return ref.read(currentUserProvider)?.id ?? (isDev ? devUser.id : null);
-  }
-
-  Future<void> _addMentee(MenteeCandidate candidate) async {
-    final mentorId = _currentMentorId();
-    if (mentorId == null) return;
-    if (ref.read(devModeProvider)) {
-      final list = ref.read(devMenteesProvider).toList();
-      if (list.any((m) => m.menteeId == candidate.userId)) return;
-      list.insert(
-        0,
-        MenteeAssignment(
-          rowId: 'dev-mm-${DateTime.now().microsecondsSinceEpoch}',
-          mentorId: mentorId,
-          menteeId: candidate.userId,
-          fullName: candidate.fullName,
-          rollNo: candidate.rollNo,
-          email: candidate.email,
-          year: candidate.year,
-          departmentCode: candidate.departmentCode,
-          classLabel: candidate.classLabel,
-          createdAt: DateTime.now(),
-        ),
-      );
-      ref.read(devMenteesProvider.notifier).state = list;
-    } else {
-      await ref.read(mentorRepositoryProvider).addMentee(
-            mentorId: mentorId,
-            menteeId: candidate.userId,
-          );
-    }
-    ref.invalidate(myMenteesProvider);
-  }
-
-  Future<void> _removeMentee(MenteeAssignment mentee) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) {
-        final brightness = Theme.of(dialogCtx).brightness;
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          title: Text(
-            'Remove Mentee?',
-            style: TextStyle(
-              color: AppColors.adaptiveTextPrimary(brightness),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            '${mentee.fullName} (${mentee.rollNo}) will be removed from your mentees list.',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.adaptiveTextSecondary(brightness),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx, false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                  color: AppColors.adaptiveTextSecondary(brightness),
-                ),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.danger,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.pop(dialogCtx, true),
-              child: const Text('Remove'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true || !mounted || _busy) return;
-    setState(() => _busy = true);
-    try {
-      if (ref.read(devModeProvider)) {
-        ref.read(devMenteesProvider.notifier).state = ref
-            .read(devMenteesProvider)
-            .where((m) => m.rowId != mentee.rowId)
-            .toList();
-      } else {
-        await ref.read(mentorRepositoryProvider).removeMentee(mentee.rowId);
-      }
-      ref.invalidate(myMenteesProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${mentee.fullName} removed from mentees.'),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppErrorHandler.message(
-                e,
-                'We couldn’t remove this mentee. Refresh and try again.',
-              ),
-            ),
-            backgroundColor: AppColors.danger,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _openAddMenteeSheet(List<MenteeAssignment> currentMentees) {
-    final mentorId = _currentMentorId();
-    if (mentorId == null) return;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _AddMenteeSheet(
-        mentorId: mentorId,
-        initialMenteeIds: currentMentees.map((m) => m.menteeId).toSet(),
-        onAdd: _addMentee,
-      ),
-    );
   }
 
   void _openComposePost() {
@@ -209,9 +77,7 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
   Widget build(BuildContext context) {
     final isStudentView = ref.watch(studentViewModeProvider);
     final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
-    final hasAccess = !isStudentView &&
-        ((rolesState?.isStudentMentor ?? false) ||
-            (rolesState?.isAdmin ?? false));
+    final hasAccess = !isStudentView && (rolesState?.isStudentMentor ?? false);
 
     if (rolesState != null && !hasAccess) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -230,9 +96,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
     final colors = theme.colorScheme;
     final compact = MediaQuery.sizeOf(context).width <
         (Navigator.canPop(context) ? 440 : 390);
-    final addMenteeCallback = menteesAsync.hasValue && !_busy
-        ? () => _openAddMenteeSheet(menteesAsync.requireValue)
-        : null;
 
     return DevRoleSwitcher(
       child: Scaffold(
@@ -295,7 +158,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
                 canPost: canPost,
                 onMembers: () => _tabs.animateTo(1),
                 onPosts: () => _tabs.animateTo(2),
-                onAddMentee: addMenteeCallback,
                 onCreatePost: _openComposePost,
               ),
               menteesAsync.when(
@@ -307,8 +169,7 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
                   ),
                   onRetry: () => ref.invalidate(myMenteesProvider),
                 ),
-                data: (mentees) =>
-                    _membersTab(mentees, addMenteeCallback),
+                data: (mentees) => _membersTab(mentees),
               ),
               GroupFeed(
                 postsAsync: postsAsync,
@@ -333,7 +194,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
 
   Widget _membersTab(
     List<MenteeAssignment> mentees,
-    VoidCallback? onAdd,
   ) {
     final filtered = mentees.where((m) {
       if (_query.isEmpty) return true;
@@ -368,12 +228,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
                 '${mentees.length} ${mentees.length == 1 ? 'mentee' : 'mentees'}',
                 style: AppTextStyles.titleSmall,
               ),
-              const Spacer(),
-              FilledButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.person_add_alt, size: 17),
-                label: const Text('Add Mentee'),
-              ),
             ],
           ),
         ),
@@ -389,10 +243,10 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
                       EmptyView(
                         icon: Icons.groups_outlined,
                         title: mentees.isEmpty
-                            ? 'No mentees selected yet'
+                            ? 'No mentees assigned yet'
                             : 'No matching mentees',
                         subtitle: mentees.isEmpty
-                            ? 'Tap "Add Mentee" to select students manually for your mentorship group.'
+                            ? 'Your department will assign students to your mentorship group.'
                             : 'Try searching with a different name or roll number.',
                       ),
                     ],
@@ -404,8 +258,6 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, i) => _MenteeTile(
                       mentee: filtered[i],
-                      busy: _busy,
-                      onRemove: () => _removeMentee(filtered[i]),
                     ),
                   ),
           ),
@@ -418,13 +270,9 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
 class _MenteeTile extends StatelessWidget {
   const _MenteeTile({
     required this.mentee,
-    required this.busy,
-    required this.onRemove,
   });
 
   final MenteeAssignment mentee;
-  final bool busy;
-  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -482,293 +330,6 @@ class _MenteeTile extends StatelessWidget {
               ),
           ],
         ),
-        trailing: IconButton(
-          tooltip: 'Remove mentee',
-          icon: const Icon(
-            Icons.person_remove_outlined,
-            size: 19,
-            color: AppColors.danger,
-          ),
-          onPressed: busy ? null : onRemove,
-        ),
-      ),
-    );
-  }
-}
-
-class _AddMenteeSheet extends ConsumerStatefulWidget {
-  const _AddMenteeSheet({
-    required this.mentorId,
-    required this.initialMenteeIds,
-    required this.onAdd,
-  });
-
-  final String mentorId;
-  final Set<String> initialMenteeIds;
-  final Future<void> Function(MenteeCandidate candidate) onAdd;
-
-  @override
-  ConsumerState<_AddMenteeSheet> createState() => _AddMenteeSheetState();
-}
-
-class _AddMenteeSheetState extends ConsumerState<_AddMenteeSheet> {
-  final _searchCtrl = TextEditingController();
-  late Set<String> _addedIds;
-  List<MenteeCandidate> _results = const [];
-  bool _loading = true;
-  String? _error;
-  String? _addingUserId;
-
-  @override
-  void initState() {
-    super.initState();
-    _addedIds = {...widget.initialMenteeIds};
-    _runSearch('');
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _runSearch(String query) async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      List<MenteeCandidate> list;
-      if (ref.read(devModeProvider)) {
-        final q = query.trim().toLowerCase();
-        list = devMenteeCandidates.where((c) {
-          if (c.userId == widget.mentorId) return false;
-          if (q.isEmpty) return true;
-          return '${c.fullName} ${c.rollNo} ${c.email}'
-              .toLowerCase()
-              .contains(q);
-        }).toList();
-      } else {
-        final raw = await ref
-            .read(mentorRepositoryProvider)
-            .searchStudentsForMentee(query: query);
-        list = raw.where((c) => c.userId != widget.mentorId).toList();
-      }
-      if (mounted) {
-        setState(() {
-          _results = list;
-          _loading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _error = AppErrorHandler.message(
-            e,
-            'We couldn’t search for students. Try again.',
-          );
-        });
-      }
-    }
-  }
-
-  Future<void> _handleAdd(MenteeCandidate candidate) async {
-    if (_addingUserId != null || _addedIds.contains(candidate.userId)) return;
-    setState(() => _addingUserId = candidate.userId);
-    try {
-      await widget.onAdd(candidate);
-      if (mounted) {
-        setState(() {
-          _addedIds.add(candidate.userId);
-          _addingUserId = null;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${candidate.fullName} added as mentee.')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _addingUserId = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppErrorHandler.message(
-                e,
-                'Could not add mentee. Please try again.',
-                duplicate: 'This student is already your mentee.',
-              ),
-            ),
-            backgroundColor: AppColors.danger,
-          ),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final borderColor = AppColors.adaptiveBorder(brightness);
-    final textPrimary = AppColors.adaptiveTextPrimary(brightness);
-    final textSecondary = AppColors.adaptiveTextSecondary(brightness);
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.82,
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 16 + bottom),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 14),
-              decoration: BoxDecoration(
-                color: borderColor,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Select Mentees',
-                      style: AppTextStyles.titleMedium.copyWith(
-                        color: textPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Search and add students manually to your mentorship group.',
-                      style: TextStyle(fontSize: 12, color: textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _searchCtrl,
-            onChanged: _runSearch,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: 'Search by name, roll number or email',
-              isDense: true,
-              border: const OutlineInputBorder(),
-              suffixIcon: _searchCtrl.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, size: 18),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        _runSearch('');
-                      },
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: _loading
-                ? const LoadingView()
-                : _error != null
-                    ? ErrorView(
-                        message: _error!,
-                        onRetry: () => _runSearch(_searchCtrl.text),
-                      )
-                    : _results.isEmpty
-                        ? const EmptyView(
-                            icon: Icons.person_search_outlined,
-                            title: 'No students found',
-                            subtitle:
-                                'Try searching with a different name, roll number or email.',
-                          )
-                        : ListView.separated(
-                            itemCount: _results.length,
-                            separatorBuilder: (_, __) =>
-                                Divider(height: 1, color: borderColor),
-                            itemBuilder: (context, i) {
-                              final c = _results[i];
-                              final isAdded = _addedIds.contains(c.userId);
-                              final isAdding = _addingUserId == c.userId;
-                              return ListTile(
-                                contentPadding:
-                                    const EdgeInsets.symmetric(vertical: 2),
-                                leading: CircleAvatar(
-                                  backgroundColor: theme.colorScheme.primary
-                                      .withValues(alpha: 0.12),
-                                  child: Text(
-                                    c.fullName.isNotEmpty
-                                        ? c.fullName[0].toUpperCase()
-                                        : 'S',
-                                    style: TextStyle(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                title: Text(
-                                  c.fullName,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: textPrimary,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  [
-                                    c.rollNo,
-                                    if (c.classLabel != null) c.classLabel!,
-                                  ].join(' · '),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: textSecondary,
-                                  ),
-                                ),
-                                trailing: isAdding
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : isAdded
-                                        ? Chip(
-                                            avatar: Icon(
-                                              Icons.check_circle,
-                                              size: 16,
-                                              color: AppColors.adaptiveSuccess(
-                                                brightness,
-                                              ),
-                                            ),
-                                            label: const Text('Added'),
-                                            visualDensity: VisualDensity.compact,
-                                          )
-                                        : FilledButton.tonal(
-                                            onPressed: () => _handleAdd(c),
-                                            child: const Text('Add'),
-                                          ),
-                              );
-                            },
-                          ),
-          ),
-        ],
       ),
     );
   }

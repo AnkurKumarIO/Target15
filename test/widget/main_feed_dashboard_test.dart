@@ -1,3 +1,4 @@
+import 'package:college_buddy/features/council/presentation/widgets/institute_destination.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/core/theme/app_theme.dart';
 import 'package:college_buddy/features/admin/data/admin_providers.dart';
@@ -11,6 +12,7 @@ import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/main_feed_tab.dart';
 import 'package:college_buddy/features/main_page/presentation/screens/create_post_sheet.dart';
+import 'package:college_buddy/features/mentor/data/mentor_providers.dart';
 import 'package:college_buddy/features/notifications/presentation/notifications_controller.dart';
 import 'package:college_buddy/features/roles/presentation/role_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +64,11 @@ void main() {
           ..setRole(
               admin ? DevPreviewRole.admin : DevPreviewRole.councilMember)),
         overviewStatsProvider.overrideWith((_) async => const <String, int>{}),
+        studentMentorsProvider.overrideWith((_) async => const [
+          (department: 'ECE', name: 'Maya'),
+          (department: 'CSE', name: 'Zoya'),
+          (department: 'CSE', name: 'aarav'),
+        ]),
         adminStatsProvider.overrideWith((_) async => const AdminStats(
             totalStudents: 1,
             onboardedStudents: 1,
@@ -100,6 +107,16 @@ void main() {
         Navigator.of(tester.element(find.byType(AlertDialog))).pop();
         await tester.pumpAndSettle();
       }
+      // Open the real directory directly from a phone-sized Overview.
+      await tester.tap(find.byKey(const ValueKey(InstituteDestination.mentors)));
+      await tester.pumpAndSettle();
+      expect(find.text('Student Mentors'), findsOneWidget);
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('CSE'), lessThan(top('ECE')));
+      expect(top('aarav'), lessThan(top('Zoya')));
+      expect(top('Zoya'), lessThan(top('ECE')));
+      await tester.ensureVisible(find.text('Main Feed'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Main Feed'));
       await tester.pumpAndSettle();
       expect(find.byType(MainFeedTab), findsOneWidget);

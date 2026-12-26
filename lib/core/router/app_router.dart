@@ -25,6 +25,7 @@ import '../../features/notifications/presentation/screens/notifications_screen.d
 import '../../features/profile/domain/profile_model.dart';
 import '../../features/profile/presentation/profile_controller.dart';
 import '../../features/profile/presentation/screens/onboarding_screen.dart';
+import '../../features/profile/presentation/screens/section_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/roles/presentation/role_provider.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
@@ -38,6 +39,7 @@ import '../../features/study_buddy/presentation/screens/set_reminders_screen.dar
 import '../../features/dr/presentation/screens/dr_dashboard_screen.dart';
 import '../../features/dr/presentation/screens/dept_student_statistics_screen.dart';
 import '../../features/cr/presentation/screens/cr_dashboard_screen.dart';
+import '../../features/cr/presentation/screens/cr_sections_screen.dart';
 import '../../features/cr/presentation/widgets/dept_year_students_view.dart';
 import '../../features/mentor/presentation/screens/mentor_dashboard_screen.dart';
 import '../../features/mentor/presentation/screens/mentorship_screen.dart';
@@ -98,9 +100,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final rolesAsync = ref.read(effectiveUserRolesProvider);
       final rolesState = rolesAsync.asData?.value;
 
+      final completingSection = currentLoc == AppRoutes.completeSection;
+      if (profileAsync.valueOrNull?.id == user.id && ref.read(sectionRequiredProvider)) {
+        return completingSection ? null : AppRoutes.completeSection;
+      }
+
       // Wait for this user's profile before choosing a destination. The
       // callback and the auth-state event can arrive in either order.
-      if (isAuthRoute || finishing) {
+      if (isAuthRoute || finishing || completingSection) {
         final profile = profileAsync.asData?.value;
         if (profile == null || profile.id != user.id) {
           return finishing ? null : AppRoutes.finishSignIn;
@@ -207,6 +214,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return AppRoutes.mainPage;
         }
 
+        if (currentLoc == AppRoutes.crSections &&
+            (!rolesState.canReviewSections || ref.read(studentViewModeProvider))) {
+          return AppRoutes.mainPage;
+        }
+
         // /cr/dashboard and /cr/students — Class Representatives only.
         // Admin and SC cannot access CR dashboard.
         if ((currentLoc == AppRoutes.crDashboard ||
@@ -215,10 +227,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return AppRoutes.mainPage;
         }
 
-        // /mentor/dashboard — Student Mentors (or Admin) only.
+        // /mentor/dashboard — Student Mentors only.
         if (currentLoc == AppRoutes.mentorDashboard &&
-            !rolesState.isStudentMentor &&
-            !rolesState.isAdmin) {
+            !rolesState.isStudentMentor) {
           return AppRoutes.mainPage;
         }
 
@@ -241,6 +252,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.completeSection,
+        builder: (context, state) => const SectionScreen(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
@@ -295,6 +310,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.drStudentStats,
         builder: (context, state) => const DeptStudentStatisticsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.crSections,
+        builder: (context, state) => const CrSectionsScreen(),
       ),
       GoRoute(
         path: AppRoutes.crDashboard,
@@ -453,6 +472,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
       // A failed auth request must not terminate routing or escape the stream.
       onError: (Object _) => notifyListeners(),
     );
+    ref.listen<bool>(sectionRequiredProvider, (_, __) => notifyListeners());
     ref.listen<String?>(activeDashboardProvider, (_, __) => notifyListeners());
     ref.listen<AsyncValue<ProfileModel?>>(
       currentProfileProvider,

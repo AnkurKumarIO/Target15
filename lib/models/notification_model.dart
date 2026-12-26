@@ -85,6 +85,8 @@ class NotificationModel {
               '/sports',
               '/sports-feed',
               '/tnp',
+              '/profile',
+              '/cr/sections',
               '/council/dashboard',
               '/mentor/dashboard',
               '/mentorship',

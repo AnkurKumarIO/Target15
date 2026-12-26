@@ -24,7 +24,8 @@ final crCohortProvider = FutureProvider<CrCohortInfo>((ref) async {
 });
 
 /// All students in the CR's department & same year, sorted naturally by roll number.
-final crYearStudentsProvider = FutureProvider<List<CrStudentEntry>>((ref) async {
+final crYearStudentsProvider =
+    FutureProvider<List<CrStudentEntry>>((ref) async {
   final cohort = await ref.watch(crCohortProvider.future);
   if (!cohort.hasDeptAndYear) {
     return const [];
@@ -35,5 +36,31 @@ final crYearStudentsProvider = FutureProvider<List<CrStudentEntry>>((ref) async 
     departmentId: cohort.departmentId!,
     year: cohort.year!,
     isDev: isDev,
+  );
+});
+
+final canManageSectionsProvider = Provider<bool>((ref) =>
+    !ref.watch(studentViewModeProvider) &&
+    (ref.watch(effectiveUserRolesProvider).valueOrNull?.canReviewSections ??
+        false));
+
+class SectionInbox {
+  const SectionInbox({this.missing = const [], this.requests = const []});
+  final List<Map<String, dynamic>> missing;
+  final List<Map<String, dynamic>> requests;
+}
+
+final crSectionInboxProvider =
+    FutureProvider.autoDispose<SectionInbox>((ref) async {
+  if (!ref.watch(canManageSectionsProvider) || ref.watch(devModeProvider)) {
+    return const SectionInbox();
+  }
+  ref.watch(currentUserProvider);
+  final data = await ref
+      .watch(supabaseClientProvider)
+      .rpc<Map<String, dynamic>>('cr_section_inbox');
+  return SectionInbox(
+    missing: List<Map<String, dynamic>>.from(data['missing'] as List),
+    requests: List<Map<String, dynamic>>.from(data['requests'] as List),
   );
 });

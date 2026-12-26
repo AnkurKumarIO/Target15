@@ -14,7 +14,6 @@ class MentorOverviewTab extends ConsumerWidget {
     required this.canPost,
     required this.onMembers,
     required this.onPosts,
-    required this.onAddMentee,
     required this.onCreatePost,
   });
 
@@ -22,7 +21,6 @@ class MentorOverviewTab extends ConsumerWidget {
   final bool canPost;
   final VoidCallback onMembers;
   final VoidCallback onPosts;
-  final VoidCallback? onAddMentee;
   final VoidCallback onCreatePost;
 
   @override
@@ -82,7 +80,7 @@ class MentorOverviewTab extends ConsumerWidget {
                       ),
                       Text(
                         subtitleParts.isEmpty
-                            ? 'Student Mentor · Appointed by Student Council'
+                            ? 'Student Mentor · Appointed by your department'
                             : 'Student Mentor · ${subtitleParts.join(' · ')}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: AppColors.bannerGold(brightness),
@@ -140,20 +138,12 @@ class MentorOverviewTab extends ConsumerWidget {
             ),
             AppSpacing.gapH8,
           ],
-          AppButton(
-            label: 'Select mentees',
-            variant: canPost
-                ? AppButtonVariant.secondary
-                : AppButtonVariant.primary,
-            icon: const Icon(Icons.person_add_alt, size: 18),
-            onPressed: onAddMentee,
-          ),
           AppSpacing.gapH16,
           DashboardAction(
             icon: Icons.manage_accounts_outlined,
             accentColor: AppColors.adaptiveInfo(brightness),
-            title: 'Manage mentees',
-            subtitle: 'Add or remove students in your mentorship group',
+            title: 'View mentees',
+            subtitle: 'See students assigned by your department',
             onTap: onMembers,
           ),
           AppSpacing.gapH8,

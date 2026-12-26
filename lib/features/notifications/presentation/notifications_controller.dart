@@ -1,3 +1,5 @@
+import '../../profile/presentation/profile_controller.dart';
+import '../../cr/data/cr_providers.dart';
 import '../../main_page/data/campus_feed_providers.dart';
 import '../../roles/presentation/role_provider.dart';
 import 'package:flutter/widgets.dart';
@@ -337,6 +339,9 @@ String resolveNotificationNavigationRoute(
       return '/sports';
     case '/sports':
       return '/sports?tab=intramural';
+    case '/cr/sections':
+      return !isStudentView && (rolesState?.canReviewSections ?? false)
+          ? '/cr/sections' : '/main-page';
     case '/council/dashboard':
       if (rolesState != null && rolesState.isCouncilMember) {
         return '/council/dashboard';
@@ -368,6 +373,8 @@ bool isShellTabNotificationRoute(String route) {
 
 void refreshNotificationTarget(WidgetRef ref, NotificationModel item) {
   final route = item.effectiveRoute;
+  if (route == '/profile') ref.invalidate(currentProfileProvider);
+  if (route == '/cr/sections') ref.invalidate(crSectionInboxProvider);
   if (route == '/my-posts') ref.invalidate(myPostsProvider);
   if (route.startsWith('/post/')) {
     final id = route.split('/').last;

@@ -9,19 +9,6 @@ import 'mentor_repository.dart';
 
 // ── Dev fixtures & in-memory state ───────────────────────────────────────────
 
-final devStudentMentorsProvider =
-    StateProvider<List<StudentMentorAssignment>>((ref) => const [
-          StudentMentorAssignment(
-            rowId: 'dev-sm-1',
-            userId: 'dev-user-001',
-            fullName: 'VNIT Test Student',
-            rollNo: 'BT21CSE001',
-            email: 'testuser@students.vnit.ac.in',
-            year: 3,
-            departmentCode: 'CSE',
-          ),
-        ]);
-
 final devMenteesProvider = StateProvider<List<MenteeAssignment>>((ref) => [
       MenteeAssignment(
         rowId: 'dev-mm-1',
@@ -49,53 +36,12 @@ final devMenteesProvider = StateProvider<List<MenteeAssignment>>((ref) => [
       ),
     ]);
 
-const devMenteeCandidates = <MenteeCandidate>[
-  MenteeCandidate(
-    userId: 'dev-mentee-1',
-    fullName: 'Aarav Sharma',
-    rollNo: 'BT25CSE014',
-    email: 'aarav.sharma@students.vnit.ac.in',
-    year: 1,
-    departmentCode: 'CSE',
-    classLabel: 'CSE · Year 1 · Sec A',
-  ),
-  MenteeCandidate(
-    userId: 'dev-mentee-2',
-    fullName: 'Priya Nair',
-    rollNo: 'BT25CSE032',
-    email: 'priya.nair@students.vnit.ac.in',
-    year: 1,
-    departmentCode: 'CSE',
-    classLabel: 'CSE · Year 1 · Sec B',
-  ),
-  MenteeCandidate(
-    userId: 'dev-mentee-3',
-    fullName: 'Rohan Deshmukh',
-    rollNo: 'BT25ECE009',
-    email: 'rohan.d@students.vnit.ac.in',
-    year: 1,
-    departmentCode: 'ECE',
-    classLabel: 'ECE · Year 1 · Sec A',
-  ),
-  MenteeCandidate(
-    userId: 'dev-mentee-4',
-    fullName: 'Sneha Kulkarni',
-    rollNo: 'BT25MEC041',
-    email: 'sneha.k@students.vnit.ac.in',
-    year: 1,
-    departmentCode: 'MECH',
-    classLabel: 'MECH · Year 1 · Sec A',
-  ),
-];
-
-// ── Providers ────────────────────────────────────────────────────────────────
-
-/// List of Student Mentors managed by the Student Council.
 final studentMentorsProvider =
-    FutureProvider<List<StudentMentorAssignment>>((ref) async {
+    FutureProvider.autoDispose<List<MentorName>>((ref) async {
   if (ref.watch(devModeProvider)) {
-    return ref.watch(devStudentMentorsProvider);
+    return [(department: 'CSE', name: 'VNIT Test Student')];
   }
+  ref.watch(currentUserProvider);
   return ref.watch(mentorRepositoryProvider).getStudentMentors();
 });
 
@@ -106,14 +52,15 @@ final canPostMentorProvider = Provider<bool>((ref) {
   if (ref.watch(studentViewModeProvider)) return false;
   final rolesState = ref.watch(effectiveUserRolesProvider).asData?.value;
   if (rolesState == null) return false;
-  return rolesState.isStudentMentor || rolesState.isAdmin;
+  return rolesState.isStudentMentor;
 });
 
-/// Current mentor's manually selected mentees.
-final myMenteesProvider = FutureProvider<List<MenteeAssignment>>((ref) async {
+/// Current mentor's assigned mentees.
+final myMenteesProvider =
+    FutureProvider.autoDispose<List<MenteeAssignment>>((ref) async {
   final isDev = ref.watch(devModeProvider);
-  final userId = ref.watch(currentUserProvider)?.id ??
-      (isDev ? devUser.id : null);
+  final userId =
+      ref.watch(currentUserProvider)?.id ?? (isDev ? devUser.id : null);
   if (userId == null) return const [];
 
   if (isDev) {
@@ -141,15 +88,17 @@ final mentorPostsProvider =
           .toList(),
     );
   }
-  return ref.watch(mentorRepositoryProvider).watchMentorPostsForAuthor(mentorId);
+  return ref
+      .watch(mentorRepositoryProvider)
+      .watchMentorPostsForAuthor(mentorId);
 });
 
 /// Mentors assigned to the current student (for the normal student My Mentor view).
 final myAssignedMentorsProvider =
-    FutureProvider<List<AssignedMentorInfo>>((ref) async {
+    FutureProvider.autoDispose<List<AssignedMentorInfo>>((ref) async {
   final isDev = ref.watch(devModeProvider);
-  final userId = ref.watch(currentUserProvider)?.id ??
-      (isDev ? devUser.id : null);
+  final userId =
+      ref.watch(currentUserProvider)?.id ?? (isDev ? devUser.id : null);
   if (userId == null) return const [];
 
   if (isDev) {
@@ -159,7 +108,8 @@ final myAssignedMentorsProvider =
 });
 
 /// Mentor posts visible to the current student from their assigned mentor(s).
-final menteeMentorPostsProvider = StreamProvider<List<GroupPostModel>>((ref) {
+final menteeMentorPostsProvider =
+    StreamProvider.autoDispose<List<GroupPostModel>>((ref) {
   final isDev = ref.watch(devModeProvider);
   final mentors = ref.watch(myAssignedMentorsProvider).valueOrNull;
   if (isDev) {

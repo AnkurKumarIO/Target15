@@ -63,6 +63,27 @@ class ProfileRepository {
     return ProfileModel.fromJson(response);
   }
 
+  Future<String> chooseSection(String classId, {required bool initial}) async {
+    return await _supabase.rpc<String>('choose_student_section',
+        params: {'p_class': classId, 'p_initial': initial});
+  }
+
+  Future<Map<String, dynamic>?> latestSectionRequest(String userId) async {
+    return await _supabase
+        .from('section_requests')
+        .select(
+            'id,status,requested_class,classes!section_requests_requested_class_fkey(section)')
+        .eq('student_id', userId)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+  }
+
+  Future<void> decideSection(String id, String decision) async {
+    await _supabase.rpc<void>('decide_section_request',
+        params: {'p_request': id, 'p_decision': decision});
+  }
+
   /// List all college departments
   Future<List<DepartmentModel>> getDepartments() async {
     final response = await _supabase

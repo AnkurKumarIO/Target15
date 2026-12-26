@@ -7,6 +7,8 @@ import 'package:college_buddy/core/widgets/app_button.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/compose_post_sheet.dart';
+import 'package:go_router/go_router.dart';
+import 'package:college_buddy/core/router/app_routes.dart';
 import '../../data/cr_providers.dart';
 
 class CrOverviewTab extends ConsumerWidget {
@@ -19,6 +21,10 @@ class CrOverviewTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canManageSections = ref.watch(canManageSectionsProvider);
+    final inbox = canManageSections
+        ? ref.watch(crSectionInboxProvider).valueOrNull
+        : null;
     final cohortAsync = ref.watch(crCohortProvider);
     final studentsAsync = ref.watch(crYearStudentsProvider);
     final cohort = cohortAsync.valueOrNull;
@@ -45,6 +51,7 @@ class CrOverviewTab extends ConsumerWidget {
       onRefresh: () async {
         ref.invalidate(crCohortProvider);
         ref.invalidate(crYearStudentsProvider);
+        ref.invalidate(crSectionInboxProvider);
         ref.invalidate(classPostsProvider(classId));
       },
       child: ListView(
@@ -92,6 +99,18 @@ class CrOverviewTab extends ConsumerWidget {
           )),
           AppSpacing.gapH16,
 
+          if (canManageSections) ...[
+            DashboardAction(
+              title: 'Sections',
+              subtitle: inbox == null
+                  ? 'Missing sections and correction requests'
+                  : '${inbox.missing.length} missing · ${inbox.requests.length} requests',
+              icon: Icons.rule_folder_outlined,
+              accentColor: infoColor,
+              onTap: () => context.push(AppRoutes.crSections),
+            ),
+            AppSpacing.gapH16,
+          ],
           // Primary CTA: Post Class Announcement
           AppButton(
             label: 'Post announcement or schedule',

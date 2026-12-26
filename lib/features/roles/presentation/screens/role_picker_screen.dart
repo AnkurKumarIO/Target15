@@ -173,7 +173,7 @@ class RolePickerScreen extends ConsumerWidget {
         route: AppRoutes.mentorDashboard,
         icon: Icons.supervisor_account_outlined,
         label: 'Student Mentor',
-        subtitle: 'Select mentees and share mentorship updates',
+        subtitle: 'View mentees and share mentorship updates',
       ));
     }
 

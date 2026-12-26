@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:college_buddy/core/widgets/campus_design.dart';
-import 'package:college_buddy/core/widgets/dashboard_cards.dart';
+import 'package:college_buddy/core/widgets/dashboard_shortcuts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,10 +9,18 @@ import 'package:college_buddy/core/router/app_routes.dart';
 import 'package:college_buddy/core/widgets/loading_view.dart';
 import 'package:college_buddy/core/widgets/error_view.dart';
 import 'package:college_buddy/features/adoption/presentation/adoption_controller.dart';
+import 'package:college_buddy/features/feedback/data/feedback_repository.dart';
+import '../widgets/institute_destination.dart';
 import '../../data/council_providers.dart';
 
 class CouncilOverviewTab extends ConsumerWidget {
-  const CouncilOverviewTab({super.key, this.onSwitchTab});
+  const CouncilOverviewTab(
+      {super.key,
+      required this.destinations,
+      this.onSwitchTab,
+      this.pendingCount});
+  final List<InstituteDestination> destinations;
+  final int? pendingCount;
   final ValueChanged<int>? onSwitchTab;
 
   @override
@@ -26,82 +34,158 @@ class CouncilOverviewTab extends ConsumerWidget {
     final textSecondary = AppColors.adaptiveTextSecondary(brightness);
     final borderColor = AppColors.adaptiveBorder(brightness);
 
+    final admin = destinations.contains(InstituteDestination.admins);
+    final stats = statsAsync.valueOrNull;
+    final pending = pendingCount ?? stats?['pendingApprovals'];
+    final missingDr = stats?['deptsMissingDr'];
+    final missingHeads = stats?['clubsMissingHead'];
+    final reports =
+        admin ? ref.watch(unresolvedReportCountProvider).valueOrNull : null;
+
+    void open(InstituteDestination destination) {
+      if (destination == InstituteDestination.adoption) {
+        context.push(AppRoutes.councilAdoption);
+        return;
+      }
+      final index = destinations.indexOf(destination);
+      if (onSwitchTab != null) {
+        onSwitchTab!(index);
+      } else {
+        DefaultTabController.of(context).animateTo(index);
+      }
+    }
+
+    final counts = {
+      InstituteDestination.approvals: pending,
+      InstituteDestination.departments: missingDr,
+      InstituteDestination.clubs: missingHeads,
+      InstituteDestination.reports: reports,
+    };
+    DashboardShortcuts section(
+            String title, List<InstituteDestination> items) =>
+        DashboardShortcuts(title: title, tiles: [
+          for (final item in items)
+            DashboardShortcut(
+              key: ValueKey(item),
+              label: item.shortLabel ?? item.label,
+              icon: item.icon,
+              count: counts[item] ?? 0,
+              onTap: () => open(item),
+            ),
+        ]);
+
+    Widget metric(String label, InstituteDestination item) {
+      final value = counts[item];
+      final color = switch (value) {
+        null => textSecondary,
+        0 => AppColors.adaptiveSuccess(brightness),
+        _ when item == InstituteDestination.approvals =>
+          AppColors.adaptiveInfo(brightness),
+        _ => AppColors.adaptiveWarning(brightness),
+      };
+      return Expanded(
+          child: Semantics(
+              button: true,
+              child: InkWell(
+                  onTap: () => open(item),
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 12, horizontal: 10),
+                      child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(value?.toString() ?? '—',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800, color: color)),
+                            const SizedBox(height: 4),
+                            Text(label,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary)),
+                          ])))));
+    }
+
+    final total = stats?['totalStudents'];
     return RefreshIndicator(
       color: colorScheme.primary,
       onRefresh: () async {
+        if (admin) ref.invalidate(unresolvedReportCountProvider);
         ref.invalidate(overviewStatsProvider);
         ref.invalidate(allClassesSummaryProvider);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          statsAsync.when(
-              loading: () => const SizedBox(height: 90, child: LoadingView()),
-              error: (e, _) => ErrorView(
-                  message: AppErrorHandler.message(
-                      e, 'Institute statistics are unavailable.'),
-                  onRetry: () => ref.invalidate(overviewStatsProvider)),
-              data: (stats) {
-                final pending = stats['pendingApprovals'] ?? 0;
-                final depts = stats['deptsMissingDr'] ?? 0;
-                final clubs = stats['clubsMissingHead'] ?? 0;
-                void switchTab(int index) {
-                  if (onSwitchTab != null) {
-                    onSwitchTab!(index);
-                  } else {
-                    DefaultTabController.of(context).animateTo(index);
-                  }
-                }
-
-                return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          CampusHeader(
+              icon: Icons.account_balance_outlined,
+              title: 'Institute overview',
+              subtitle: total == null
+                  ? 'VNIT Nagpur'
+                  : 'VNIT Nagpur · $total students'),
+          AppSpacing.gapH12,
+          Material(
+            color: AppColors.adaptiveCard(brightness),
+            shape: RoundedRectangleBorder(
+                side: BorderSide(color: borderColor),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
+            clipBehavior: Clip.antiAlias,
+            child: IntrinsicHeight(
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CampusHeader(
-                          icon: Icons.account_balance_outlined,
-                          title: 'Institute overview',
-                          subtitle:
-                              'VNIT Nagpur · ${stats['totalStudents'] ?? 0} students'),
-                      AppSpacing.gapH16,
-                      DashboardAction(
-                          icon: Icons.pending_actions_rounded,
-                          accentColor: AppColors.adaptiveInfo(brightness),
-                          title: 'Pending approvals',
-                          subtitle: pending == 0
-                              ? 'No posts awaiting review'
-                              : '$pending ${pending == 1 ? 'post' : 'posts'} awaiting review',
-                          onTap: () => switchTab(2)),
-                      AppSpacing.gapH12,
-                      Row(children: [
-                        Expanded(
-                            child: DashboardMetric(
-                                icon: Icons.business_outlined,
-                                accentColor: depts > 0
-                                    ? AppColors.adaptiveWarning(brightness)
-                                    : AppColors.adaptiveSuccess(brightness),
-                                value: '$depts',
-                                label: 'Missing DR',
-                                onTap: () => switchTab(3))),
-                        AppSpacing.gapW12,
-                        Expanded(
-                            child: DashboardMetric(
-                                icon: Icons.groups_outlined,
-                                accentColor: clubs > 0
-                                    ? AppColors.adaptiveWarning(brightness)
-                                    : AppColors.adaptiveSuccess(brightness),
-                                value: '$clubs',
-                                label: 'Missing club head',
-                                onTap: () => switchTab(4)))
-                      ]),
-                      AppSpacing.gapH12,
-                      DashboardAction(
-                          icon: Icons.supervisor_account_outlined,
-                          accentColor: colorScheme.primary,
-                          title: 'Student mentors',
-                          subtitle: 'Select and manage campus student mentors',
-                          onTap: () => switchTab(6)),
-                      AppSpacing.gapH12
-                    ]);
-              }),
+                  metric('Pending approvals', InstituteDestination.approvals),
+                  VerticalDivider(
+                      width: 1, indent: 14, endIndent: 14, color: borderColor),
+                  metric('Missing DR', InstituteDestination.departments),
+                  VerticalDivider(
+                      width: 1, indent: 14, endIndent: 14, color: borderColor),
+                  metric('Missing club head', InstituteDestination.clubs),
+                ])),
+          ),
+          if (statsAsync.hasError)
+            InlineFailure(
+                message: 'Institute statistics are unavailable.',
+                onRetry: () => ref.invalidate(overviewStatsProvider)),
+          if (admin) ...[
+            section('Content & communication', const [
+              InstituteDestination.feed,
+              InstituteDestination.approvals,
+              InstituteDestination.announcements,
+            ]),
+            section('People & organisation', const [
+              InstituteDestination.departments,
+              InstituteDestination.clubs,
+              InstituteDestination.mentors,
+              InstituteDestination.members,
+              InstituteDestination.admins,
+              InstituteDestination.users,
+            ]),
+            section('Management', const [
+              InstituteDestination.structure,
+              InstituteDestination.moderation,
+              InstituteDestination.team,
+              InstituteDestination.reviews,
+              InstituteDestination.reports,
+              InstituteDestination.adoption,
+            ]),
+            section('System', const [
+              InstituteDestination.settings,
+              InstituteDestination.health
+            ]),
+          ] else
+            section('Quick access', const [
+              InstituteDestination.feed,
+              InstituteDestination.approvals,
+              InstituteDestination.moderation,
+              InstituteDestination.departments,
+              InstituteDestination.clubs,
+              InstituteDestination.mentors,
+              InstituteDestination.members,
+              InstituteDestination.adoption,
+            ]),
+          const SizedBox(height: 20),
           // ── Institute adoption ───────────────────────────────────────────
           Row(
             children: [
@@ -115,7 +199,7 @@ class CouncilOverviewTab extends ConsumerWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => context.push(AppRoutes.councilAdoption),
+                onPressed: () => open(InstituteDestination.adoption),
                 child: Text(
                   'Full View',
                   style: TextStyle(fontSize: 12, color: colorScheme.primary),
@@ -142,63 +226,51 @@ class CouncilOverviewTab extends ConsumerWidget {
                 );
               }
 
-              final byDept = <String, List<dynamic>>{};
+              final totals = <String, ({int sections, int registered})>{};
               for (final c in classes) {
-                byDept.putIfAbsent(c.departmentCode, () => []).add(c);
+                final previous = totals[c.departmentCode];
+                totals[c.departmentCode] = (
+                  sections: (previous?.sections ?? 0) + 1,
+                  registered: (previous?.registered ?? 0) + c.totalRegistered,
+                );
               }
-              final deptEntries = byDept.entries.toList()
-                ..sort((a, b) => a.key.compareTo(b.key));
-
-              return Column(
-                children: deptEntries.map((entry) {
-                  final deptClasses = entry.value;
-                  final totalReg = deptClasses.fold<int>(
-                      0, (sum, c) => sum + (c.totalRegistered as int));
-                  final successColor = AppColors.adaptiveSuccess(brightness);
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                entry.key,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: textPrimary,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '$totalReg registered',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: successColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${deptClasses.length} class ${deptClasses.length == 1 ? 'section' : 'sections'}',
-                          style: TextStyle(fontSize: 11, color: textSecondary),
+              final codes = totals.keys.toList()..sort();
+              return Material(
+                color: AppColors.adaptiveCard(brightness),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  side: BorderSide(color: borderColor),
+                ),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final code in codes) ...[
+                        if (code != codes.first)
+                          Divider(height: 1, color: borderColor),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                  '$code · ${totals[code]!.sections} ${totals[code]!.sections == 1 ? 'section' : 'sections'}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color: textPrimary,
+                                      fontWeight: FontWeight.w600)),
+                              Text('${totals[code]!.registered} registered',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          AppColors.adaptiveSuccess(brightness),
+                                      fontWeight: FontWeight.w600)),
+                            ],
+                          ),
                         ),
                       ],
-                    ),
-                  );
-                }).toList(),
+                    ]),
               );
             },
           ),

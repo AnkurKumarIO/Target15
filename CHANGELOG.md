@@ -1,5 +1,12 @@
 # College Buddy
 
+## 1.0.43
+- Students must confirm a section when one is available. CRs can track missing sections and review section changes from their dashboard.
+- Student Council and Admin dashboards now include shortcuts to every section, action counts and a compact department registration summary.
+- DRs can appoint department mentors, distribute students evenly, change individual assignments and delegate mentorship to an ADR.
+- First-year students keep their mentor through second year. Mentors can view their assigned group and publish updates.
+- Student Council and Admin can view mentor names by department.
+
 ## 1.0.42
 - Sign in with your VNIT Google account. The app no longer uses email links, OTPs or separate passwords.
 

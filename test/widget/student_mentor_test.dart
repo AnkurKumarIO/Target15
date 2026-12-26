@@ -1,3 +1,6 @@
+import 'package:college_buddy/features/dr/data/dr_repository.dart';
+import 'package:college_buddy/features/dr/presentation/screens/dr_mentorship_tab.dart';
+import 'package:college_buddy/features/mentor/data/mentor_repository.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/data/communities_providers.dart';
@@ -42,7 +45,88 @@ ProviderContainer _makeDevContainer({
   return container;
 }
 
+class _Roster extends Fake implements MentorRepository {
+  final calls = <String>[];
+  @override
+  Future<Map<String, dynamic>?> departmentMentorship(String department,
+      {String action = 'view',
+      int? year,
+      String? target,
+      String? student}) async {
+    if (action != 'view') {
+      calls.add('$department:$action:$year:$target');
+      return null;
+    }
+    return {
+      'adrs': [
+        {'id': 'a', 'name': 'Assistant', 'delegated': false}
+      ],
+      'people': [
+        {
+          'id': 'm',
+          'name': 'Senior',
+          'roll': 'M',
+          'year': 3,
+          'appointed': true
+        },
+        {
+          'id': 'n',
+          'name': 'Candidate',
+          'roll': 'N',
+          'year': 3,
+          'appointed': false
+        },
+        {
+          'id': 'o',
+          'name': 'Fourth',
+          'roll': 'O',
+          'year': 4,
+          'appointed': false
+        },
+        {
+          'id': 's',
+          'name': 'Junior',
+          'roll': 'S',
+          'year': 1,
+          'appointed': false
+        },
+      ],
+    };
+  }
+}
+
 void main() {
+  testWidgets(
+      'DR can distribute vacancies and appoint only in the matching cohort',
+      (tester) async {
+    final repo = _Roster();
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          mentorRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(
+            home: Scaffold(
+                body: DrMentorshipTab(
+                    scope: DrScopeInfo(
+                        departmentId: 'cs',
+                        departmentCode: 'CS',
+                        departmentName: 'Computing',
+                        post: 'dr'))))));
+    await tester.pumpAndSettle();
+    expect(find.text('Students 1 · Mentors 1 · Unassigned 1'), findsOneWidget);
+    await tester.tap(find.text('Distribute'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Distribute').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Appoint mentor'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fourth'), findsNothing);
+    await tester.tap(find.text('Candidate'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['cs:distribute:1:null', 'cs:appoint:1:n']);
+  });
+
   group('Student Mentor role & student-view toggle', () {
     test('AppRole serialises student_mentor cleanly', () {
       expect(AppRole.fromString('student_mentor'), AppRole.studentMentor);
@@ -55,8 +139,7 @@ void main() {
       final container = _makeDevContainer(role: DevPreviewRole.student);
       addTearDown(container.dispose);
 
-      final effective =
-          container.read(effectiveUserRolesProvider).requireValue;
+      final effective = container.read(effectiveUserRolesProvider).requireValue;
       expect(effective.isStudentMentor, isFalse);
       expect(effective.hasAnyElevatedRole, isFalse);
       expect(container.read(canPostMentorProvider), isFalse);
@@ -115,7 +198,7 @@ void main() {
 
   group('MentorDashboardScreen', () {
     testWidgets(
-        'renders Overview, Members, and Posts tabs, selects mentees manually, and creates mentor posts',
+        'renders Overview, Members, and Posts tabs, shows a read-only roster, and creates mentor posts',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(420, 860);
@@ -140,37 +223,15 @@ void main() {
       expect(find.text('Mentees'), findsOneWidget);
       expect(find.text('Mentor posts'), findsOneWidget);
       expect(find.text('Post update for mentees'), findsOneWidget);
-      expect(find.text('Select mentees'), findsOneWidget);
+      expect(find.text('Select mentees'), findsNothing);
 
       // Switch to Members tab and verify seeded mentees
       await tester.tap(find.text('Members'));
       await tester.pumpAndSettle();
       expect(find.text('Aarav Sharma'), findsOneWidget);
       expect(find.text('Priya Nair'), findsOneWidget);
-
-      // Open Add Mentee sheet and manually select Rohan Deshmukh
-      await tester.tap(find.text('Add Mentee'));
-      await tester.pumpAndSettle();
-      expect(find.text('Select Mentees'), findsOneWidget);
-      expect(find.text('Rohan Deshmukh'), findsOneWidget);
-
-      // Find the Add button next to Rohan Deshmukh
-      final rohanTile = find.ancestor(
-        of: find.text('Rohan Deshmukh'),
-        matching: find.byType(ListTile),
-      );
-      await tester.tap(
-        find.descendant(of: rohanTile, matching: find.text('Add')),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(find.text('Rohan Deshmukh'), findsOneWidget);
-
-      // Wait for the "added as mentee" SnackBar to auto-dismiss before tapping the bottom-right FAB
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
+      expect(find.text('Add Mentee'), findsNothing);
+      expect(find.byTooltip('Remove mentee'), findsNothing);
 
       // Switch to Posts tab and create a mentor post
       await tester.tap(find.text('Posts'));
@@ -216,8 +277,8 @@ void main() {
         overrides: [
           supabaseClientProvider.overrideWithValue(client),
           devModeProvider.overrideWith((_) => DevModeNotifier()..loginAsDev()),
-          devRoleProvider
-              .overrideWith((_) => DevRoleNotifier()..setRole(DevPreviewRole.student)),
+          devRoleProvider.overrideWith(
+              (_) => DevRoleNotifier()..setRole(DevPreviewRole.student)),
           notificationsControllerProvider
               .overrideWith((_) => Stream.value(const [])),
           myAssignedMentorsProvider.overrideWith(
@@ -268,7 +329,7 @@ void main() {
   });
 
   group('CouncilMentorsTab', () {
-    testWidgets('lists appointed mentors and allows removal', (tester) async {
+    testWidgets('shows only names by department', (tester) async {
       final container = _makeDevContainer(role: DevPreviewRole.councilMember);
       addTearDown(container.dispose);
 
@@ -282,15 +343,9 @@ void main() {
 
       expect(find.text('Student Mentors'), findsOneWidget);
       expect(find.text('VNIT Test Student'), findsOneWidget);
-      expect(find.text('MENTOR'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Remove mentor'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Remove'));
-      await tester.pumpAndSettle();
-
-      expect(container.read(devStudentMentorsProvider), isEmpty);
-      expect(find.text('No Student Mentors Yet'), findsOneWidget);
+      expect(find.text('CSE'), findsOneWidget);
+      expect(find.byTooltip('Remove mentor'), findsNothing);
+      expect(find.text('BT21CSE001'), findsNothing);
     });
   });
 }

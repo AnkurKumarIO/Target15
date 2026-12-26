@@ -23,8 +23,8 @@ Student Council (SC)   ← institute-wide authority
 │   │   └── General Club Members
 │   └── Any student can follow and read any club
 │
-└── Student Mentors  ← institute-wide, appointed by SC
-    └── Mentees (manually selected by each Student Mentor)
+└── Student Mentors  ← appointed by department
+    └── Mentees (one mentor per student)
 ```
 
 Clubs span the entire institute — members come from all departments, so they report to SC directly, not through any single department council.
@@ -44,7 +44,7 @@ Clubs span the entire institute — members come from all departments, so they r
 | **Sports feed** | Sports Secretary of that department; visible to that department | None |
 | **Intramural feed** | Admin only; visible to first-year students | None |
 | **Club feed** | Club head and core members | SC assigns club heads — after that, clubs are self-managed |
-| **Mentor feed** | Student Mentor (for their selected mentees) | SC appoints Student Mentors — mentors select mentees and post updates |
+| **Mentor feed** | Student Mentor (for their assigned mentees) | DR or delegated ADR assigns mentors within the department |
 
 SC governs **only** the common campus feed. Every sub-channel is self-governed by its own role holders. Clubs are institute-wide bodies that answer to SC for their initial setup (SC assigns the head), but their internal posting and membership is managed by the head independently.
 
@@ -60,7 +60,8 @@ Every registered user starts here. Auto-assigned on signup.
 
 **Can do:**
 - Sign in with `@students.vnit.ac.in` or `@vnit.ac.in` email via OTP
-- Complete onboarding (select department, year, section)
+- Choose a department, year and section during onboarding. A single section is preselected. If none are configured, the student can continue temporarily. Returning students with a missing or mismatched section must confirm a valid section when choices are available.
+- Use **Profile → Request section change** to request another section within the same department and year. Students keep their current section until approved, can withdraw a pending request and receive the decision in their inbox.
 - Browse the campus feed — approved events, notices, recruitment drives
 - Filter campus feed by kind (Event / Notice / Recruitment), club, or date
 - RSVP to events and get notified of venue/time changes
@@ -88,6 +89,8 @@ Every registered user starts here. Auto-assigned on signup.
 ### Class Representative (CR)
 
 Sits under the Department Council. Owns the class group feed.
+
+**CR Dashboard → Overview → Sections** lists students missing a section for each department and year represented by the CR. Correction requests go to the CR of the requested section. Verify the student belongs in that section before approving. CRs cannot approve their own requests. The student can withdraw a request while it is pending. If the destination has no CR yet, requests remain pending until a CR is appointed or the student withdraws. ACR, DR, SC and Admin roles do not grant access to the review queue.
 
 Stored in: `department_council_members` with `post = 'cr'` and `class_id` set (year 2–5), or `user_roles` with `role = 'class_rep'` (year 1).
 
@@ -265,16 +268,20 @@ Can be promoted by the club head to have `can_post = true` without changing thei
 
 ### Student Mentor
 
-Mentors a group of students on campus. Appointed by Student Council (or Admin).
+In **DR Dashboard → Mentorship**, select a cohort and appoint mentors in the same department. First years get third-year mentors and second years get fourth-year mentors. Use **Distribute** after appointing the mentors or when new students join. It fills vacancies using the smallest groups first. **Change** moves one student. Removing a mentor distributes their students if another eligible mentor is available.
+
+Only a DR can grant or revoke **ADR permissions** here. Delegation ends when either appointment ends. General department management rights do not include mentorship.
+
+When profile years change, pairs continue into years two and four. During staggered promotions the pair waits for both updates. Completed pairs are archived. The app does not advance profile years itself.
 
 Stored in: `user_roles` with `role = 'student_mentor'`. Mentees are stored in `mentor_mentees` (`mentor_id`, `mentee_id`).
 
 **Everything a Student can do, plus:**
 
 **Mentor Dashboard (`/mentor/dashboard`)**
-- **Overview** tab: metrics for selected mentees and published mentor posts, plus quick actions
-- **Members** tab: search onboarded students and manually add or remove mentees
-- **Posts** tab: publish mentorship updates, schedules, attachments, and links directly to selected mentees, track read counts, and delete own mentor posts
+- **Overview** tab: metrics for assigned mentees and published mentor posts, plus quick actions
+- **Members** tab: search the assigned roster by name, roll number or email
+- **Posts** tab: publish mentorship updates, schedules, attachments, and links directly to assigned mentees, track read counts, and delete own mentor posts
 - **Student view toggle**: switch to normal student view at any time to browse with zero extra permissions
 
 ---
@@ -301,9 +308,9 @@ Stored in: `user_roles` with `role = 'council_member'`.
 - Assign DR and ADR to any department via `department_council_members`
 - Remove or reassign DR/ADR if needed
 
-**Club head & Student Mentor assignment**
+**Club heads and mentor directory**
 - Assign club heads to `club_members` (clubs report directly to SC)
-- Appoint and remove Student Mentors in `user_roles` (`role = 'student_mentor'`) from the **Mentors** tab
+- SC and Admin can view mentor names by department on the **Mentors** tab. They cannot see rosters or make assignments through these roles.
 - SC owns this — no department is involved
 
 **Adoption Dashboard — institute-wide view**

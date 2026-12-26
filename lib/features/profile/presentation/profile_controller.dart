@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import '../../auth/data/dev_auth_provider.dart';
@@ -7,7 +8,8 @@ import '../domain/department_model.dart';
 import '../domain/profile_model.dart';
 
 /// Provider for departments list
-final departmentsListProvider = FutureProvider<List<DepartmentModel>>((ref) async {
+final departmentsListProvider =
+    FutureProvider<List<DepartmentModel>>((ref) async {
   if (ref.watch(devModeProvider)) {
     return devDepartments;
   }
@@ -34,11 +36,14 @@ class ClassesQueryParam {
 }
 
 /// Provider for classes filtered by department and year
-final classesListProvider = FutureProvider.family<List<ClassModel>, ClassesQueryParam>(
+final classesListProvider =
+    FutureProvider.family<List<ClassModel>, ClassesQueryParam>(
   (ref, param) async {
+    ref.watch(currentProfileProvider.select((p) => p.valueOrNull?.id));
     if (ref.watch(devModeProvider)) {
       return devClasses
-          .where((c) => c.departmentId == param.departmentId && c.year == param.year)
+          .where((c) =>
+              c.departmentId == param.departmentId && c.year == param.year)
           .toList();
     }
     final repo = ref.watch(profileRepositoryProvider);
@@ -49,9 +54,42 @@ final classesListProvider = FutureProvider.family<List<ClassModel>, ClassesQuery
   },
 );
 
+extension SectionProfile on ProfileModel {
+  ClassesQueryParam? get cohort => departmentId == null || year == null
+      ? null
+      : ClassesQueryParam(departmentId: departmentId!, year: year!);
+
+  bool get hasValidSection =>
+      classId != null &&
+      classModel?.id == classId &&
+      classModel?.departmentId == departmentId &&
+      classModel?.year == year;
+}
+
+/// Never interpret a failed lookup as an unconfigured cohort.
+final sectionRequiredProvider = Provider<bool>((ref) {
+  final cohort = ref.watch(currentProfileProvider.select((state) {
+    final profile = state.valueOrNull;
+    return profile != null && profile.isOnboarded && !profile.hasValidSection
+        ? profile.cohort
+        : null;
+  }));
+  if (cohort == null) return false;
+  final source = classesListProvider(cohort);
+  final options = ref.watch(source);
+  if (options.asData?.value.isEmpty == true) {
+    final listener =
+        AppLifecycleListener(onResume: () => ref.invalidate(source));
+    ref.onDispose(listener.dispose);
+    return false;
+  }
+  return true;
+});
+
 /// State notifier for current user profile
 final currentProfileProvider =
-    StateNotifierProvider<CurrentProfileNotifier, AsyncValue<ProfileModel?>>((ref) {
+    StateNotifierProvider<CurrentProfileNotifier, AsyncValue<ProfileModel?>>(
+        (ref) {
   final repo = ref.watch(profileRepositoryProvider);
   final user = ref.watch(currentUserProvider);
   final isDev = ref.watch(devModeProvider);
@@ -105,6 +143,21 @@ class CurrentProfileNotifier extends StateNotifier<AsyncValue<ProfileModel?>> {
     } catch (e, st) {
       if (!mounted) return;
       state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> completeSection(ClassModel selected) async {
+    final profile = state.requireValue!;
+    if (!profile.isOnboarded ||
+        profile.hasValidSection ||
+        selected.departmentId != profile.departmentId ||
+        selected.year != profile.year) {
+      throw StateError('Section is not eligible');
+    }
+    if (!isDev) await _repository.chooseSection(selected.id, initial: true);
+    if (mounted) {
+      state = AsyncData(
+          profile.copyWith(classId: selected.id, classModel: selected));
     }
   }
 
