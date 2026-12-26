@@ -22,10 +22,12 @@ class ComposePostSheet extends ConsumerStatefulWidget {
     super.key,
     required this.groupType,
     this.scopeId,
+    this.mentorYear,
   });
 
   final GroupType groupType;
   final String? scopeId;
+  final int? mentorYear;
 
   @override
   ConsumerState<ComposePostSheet> createState() => _ComposePostSheetState();
@@ -117,6 +119,8 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         return 'Intramural Notice';
       case GroupType.mentor:
         return 'Mentor Update';
+      case GroupType.mentorYear:
+        return 'Year ${widget.mentorYear} · Common Feed';
     }
   }
 
@@ -240,6 +244,7 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
         id: isDev ? 'dev-gp-${DateTime.now().microsecondsSinceEpoch}' : '',
         authorId: userId,
         groupType: widget.groupType,
+        mentorYear: widget.mentorYear,
         clubId: widget.groupType == GroupType.club ? widget.scopeId : null,
         classId:
             widget.groupType == GroupType.classGroup ? widget.scopeId : null,
@@ -289,6 +294,9 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
           if (widget.scopeId != null) {
             ref.invalidate(clubPostsProvider(widget.scopeId!));
           }
+          break;
+        case GroupType.mentorYear:
+          ref.invalidate(commonMentorPostsProvider);
           break;
         case GroupType.mentor:
           ref.invalidate(mentorPostsProvider(widget.scopeId));
@@ -361,6 +369,10 @@ class _ComposePostSheetState extends ConsumerState<ComposePostSheet> {
                 ),
               ),
               SectionTitle(_groupLabel()),
+              if (widget.groupType == GroupType.mentorYear)
+                Text('Visible to all Year ${widget.mentorYear} students across departments and their mentors.')
+              else if (widget.groupType == GroupType.mentor)
+                const Text('Visible to your assigned mentees only.'),
               AppSpacing.gapH12,
               PostAsField(
                 target: (

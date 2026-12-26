@@ -328,6 +328,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MentorDashboardScreen(),
       ),
       GoRoute(
+        path: AppRoutes.commonMentorship,
+        builder: (context, state) => const MentorshipScreen(openCommon: true),
+      ),
+      GoRoute(
         path: AppRoutes.mentorship,
         builder: (context, state) => const MentorshipScreen(),
       ),

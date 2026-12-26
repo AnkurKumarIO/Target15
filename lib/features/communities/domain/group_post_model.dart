@@ -1,6 +1,6 @@
 import 'package:college_buddy/core/models/post_attachment.dart';
 
-enum GroupType { club, classGroup, department, tnp, sports, intramural, mentor }
+enum GroupType { club, classGroup, department, tnp, sports, intramural, mentor, mentorYear }
 
 extension GroupTypeX on GroupType {
   String get apiValue {
@@ -12,6 +12,7 @@ extension GroupTypeX on GroupType {
       case GroupType.sports: return 'sports';
       case GroupType.intramural: return 'intramural';
       case GroupType.mentor: return 'mentor';
+      case GroupType.mentorYear: return 'mentor_year';
     }
   }
 
@@ -24,6 +25,7 @@ extension GroupTypeX on GroupType {
       case 'sports': return GroupType.sports;
       case 'intramural': return GroupType.intramural;
       case 'mentor': return GroupType.mentor;
+      case 'mentor_year': return GroupType.mentorYear;
       default: return GroupType.club;
     }
   }
@@ -37,6 +39,7 @@ class GroupPostModel {
     this.clubId,
     this.classId,
     this.departmentId,
+    this.mentorYear,
     this.title,
     required this.body,
     this.imageUrls = const [],
@@ -55,6 +58,7 @@ class GroupPostModel {
   final String? clubId;
   final String? classId;
   final String? departmentId;
+  final int? mentorYear;
   final String? title;
   final String body;
   final List<String> imageUrls;
@@ -74,6 +78,7 @@ class GroupPostModel {
       clubId: json['club_id'] as String?,
       classId: json['class_id'] as String?,
       departmentId: json['department_id'] as String?,
+      mentorYear: json['mentor_year'] as int?,
       title: json['title'] as String?,
       body: json['body'] as String,
       imageUrls: (json['image_urls'] as List<dynamic>?)
@@ -96,6 +101,7 @@ class GroupPostModel {
       'author_id': authorId,
       if (authorRole != null) 'author_role': authorRole,
       'group_type': groupType.apiValue,
+      if (mentorYear != null) 'mentor_year': mentorYear,
       if (clubId != null) 'club_id': clubId,
       if (classId != null) 'class_id': classId,
       if (departmentId != null) 'department_id': departmentId,

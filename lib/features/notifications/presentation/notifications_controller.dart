@@ -1,3 +1,4 @@
+import 'package:college_buddy/core/router/app_routes.dart';
 import '../../profile/presentation/profile_controller.dart';
 import '../../cr/data/cr_providers.dart';
 import '../../main_page/data/campus_feed_providers.dart';
@@ -229,11 +230,17 @@ final hasUnreadLostFoundProvider = Provider<bool>((ref) {
       .any((n) => n.effectiveRoute == '/lost-found');
 });
 
-final hasUnreadMentorshipProvider = Provider<bool>((ref) {
-  return ref
-      .watch(unreadNotificationsProvider)
-      .any((n) => n.effectiveRoute == '/mentorship');
-});
+final hasUnreadPersonalMentorProvider = Provider<bool>((ref) => ref
+    .watch(unreadNotificationsProvider)
+    .any((n) => n.effectiveRoute == AppRoutes.mentorship));
+
+final hasUnreadCommonMentorProvider = Provider<bool>((ref) => ref
+    .watch(unreadNotificationsProvider)
+    .any((n) => n.effectiveRoute == AppRoutes.commonMentorship));
+
+final hasUnreadMentorshipProvider = Provider<bool>((ref) =>
+    ref.watch(hasUnreadPersonalMentorProvider) ||
+    ref.watch(hasUnreadCommonMentorProvider));
 
 final notificationsActionsProvider = Provider<NotificationsRepository>((ref) {
   return ref.watch(notificationsRepositoryProvider);

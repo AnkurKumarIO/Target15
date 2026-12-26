@@ -551,7 +551,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                           _DrawerNavTile(
                             icon: Icons.supervisor_account_outlined,
-                            label: 'My Mentor',
+                            label: 'Mentorship',
                             showDot: hasUnreadMentorship,
                             onTap: () {
                               Navigator.of(context).pop();

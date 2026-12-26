@@ -27,6 +27,7 @@ class _MockAuth extends Mock implements GoTrueClient {}
 
 ProviderContainer _makeDevContainer({
   DevPreviewRole role = DevPreviewRole.studentMentor,
+  int? year,
 }) {
   final client = _MockClient();
   final auth = _MockAuth();
@@ -35,6 +36,7 @@ ProviderContainer _makeDevContainer({
 
   final container = ProviderContainer(
     overrides: [
+      if (year != null) commonMentorYearProvider.overrideWithValue(year),
       supabaseClientProvider.overrideWithValue(client),
       devModeProvider.overrideWith((_) => DevModeNotifier()..loginAsDev()),
       devRoleProvider.overrideWith((_) => DevRoleNotifier()..setRole(role)),
@@ -262,6 +264,58 @@ void main() {
       expect(posts.first.groupType, GroupType.mentor);
       expect(posts.first.title, 'Weekly Mentorship Check-in');
       expect(find.text('Weekly Mentorship Check-in'), findsOneWidget);
+
+      await tester.tap(find.text('Common Feed'));
+      await tester.pumpAndSettle();
+      expect(find.text('Weekly Mentorship Check-in'), findsNothing);
+      expect(find.text('Year 1 · All departments'), findsOneWidget);
+      await tester.tap(find.text('Post'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Visible to all Year 1'), findsOneWidget);
+      await tester.enterText(fields.first, 'First-year orientation');
+      await tester.enterText(fields.at(1), 'Meet at the auditorium.');
+      await tester.ensureVisible(find.text('Publish'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+      final shared = container.read(devGroupPostsProvider).first;
+      expect(shared.groupType, GroupType.mentorYear);
+      expect(shared.toInsertJson()['mentor_year'], 1);
+      expect(find.text('First-year orientation'), findsOneWidget);
+      await tester.tap(find.text('Posts'));
+      await tester.pumpAndSettle();
+      expect(find.text('First-year orientation'), findsNothing);
+      expect(find.text('Weekly Mentorship Check-in'), findsOneWidget);
+    });
+
+    testWidgets(
+        'unassigned students can open only their year from a notification',
+        (tester) async {
+      final container =
+          _makeDevContainer(role: DevPreviewRole.student, year: 2);
+      addTearDown(container.dispose);
+      container.read(devGroupPostsProvider.notifier).state = [
+        for (final year in [1, 2])
+          GroupPostModel(
+            id: 'shared-$year',
+            authorId: 'mentor',
+            groupType: GroupType.mentorYear,
+            mentorYear: year,
+            title: 'Orientation $year',
+            body: 'Welcome',
+            isApproved: true,
+            createdAt: DateTime(2026),
+          ),
+      ];
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: MentorshipScreen(openCommon: true)),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Orientation 2'), findsOneWidget);
+      expect(find.text('Orientation 1'), findsNothing);
+      expect(find.text('Post'), findsNothing);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
     });
   });
 

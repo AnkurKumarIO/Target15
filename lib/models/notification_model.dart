@@ -90,6 +90,7 @@ class NotificationModel {
               '/council/dashboard',
               '/mentor/dashboard',
               '/mentorship',
+              '/mentorship/common',
             }.contains(route) ||
             RegExp(r'^/(post|clubs)/[a-zA-Z0-9_-]+$').hasMatch(route))) {
       return route;

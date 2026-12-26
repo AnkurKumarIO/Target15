@@ -60,6 +60,7 @@ class GroupPostCard extends ConsumerWidget {
           ref,
           PostSource.group,
           post.authorId,
+          authorOnly: post.groupType == GroupType.mentorYear,
           classId: canDeleteAny && post.groupType == GroupType.classGroup
               ? post.classId
               : null,

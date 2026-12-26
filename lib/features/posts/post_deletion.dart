@@ -37,13 +37,16 @@ bool canDeletePost({
 }
 
 bool watchCanDelete(WidgetRef ref, PostSource source, String authorId,
-    {String? classId}) {
+    {String? classId, bool authorOnly = false}) {
   if (source != PostSource.lostFound && ref.watch(studentViewModeProvider)) {
     return false;
   }
+  final userId = ref.watch(currentUserProvider)?.id ??
+      (authorOnly && ref.watch(devModeProvider) ? devUser.id : null);
+  if (authorOnly && authorId != userId) return false;
   return canDeletePost(
     source: source,
-    userId: ref.watch(currentUserProvider)?.id,
+    userId: userId,
     authorId: authorId,
     roles: ref.watch(effectiveUserRolesProvider).valueOrNull,
     classId: classId,
@@ -87,6 +90,7 @@ Future<void> _remove(
       scope.invalidate(intramuralPostsProvider);
       scope.invalidate(mentorPostsProvider);
       scope.invalidate(menteeMentorPostsProvider);
+      scope.invalidate(commonMentorPostsProvider);
     case PostSource.lostFound:
       await scope.read(feedProvider.notifier).deletePost(id);
     case PostSource.broadcast:

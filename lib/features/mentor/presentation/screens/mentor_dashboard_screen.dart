@@ -21,11 +21,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/mentor_providers.dart';
 import '../../domain/mentor_models.dart';
 import 'mentor_overview_tab.dart';
+import 'common_mentor_feed.dart';
 
-/// Student Mentor dashboard with three tabs:
+/// Student Mentor dashboard with four tabs:
 ///   1. Overview — metrics & quick actions
 ///   2. Members — department-assigned mentees
-///   3. Posts — mentorship announcements & resources posted by the mentor
+///   3. Posts — updates for assigned mentees
+///   4. Common Feed — updates for the whole year
 class MentorDashboardScreen extends ConsumerStatefulWidget {
   const MentorDashboardScreen({super.key});
 
@@ -36,7 +38,7 @@ class MentorDashboardScreen extends ConsumerStatefulWidget {
 
 class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this)
+  late final TabController _tabs = TabController(length: 4, vsync: this)
     ..addListener(_onTabChanged);
   final _searchCtrl = TextEditingController();
   String _query = '';
@@ -142,10 +144,14 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
           ],
           bottom: CampusTabs(
             controller: _tabs,
-            tabs: const [
-              Text('Overview'),
-              Text('Members'),
-              Text('Posts'),
+            tabs: [
+              const Text('Overview'),
+              const Text('Members'),
+              const Text('Posts'),
+              Badge(
+                isLabelVisible: ref.watch(hasUnreadCommonMentorProvider),
+                child: const Text('Common Feed'),
+              ),
             ],
           ),
         ),
@@ -185,6 +191,7 @@ class _MentorDashboardScreenState extends ConsumerState<MentorDashboardScreen>
                     : 'Mentorship updates will appear here.',
                 emptyIcon: Icons.campaign_outlined,
               ),
+              CommonMentorFeed(active: _tabs.index == 3),
             ],
           ),
         ),

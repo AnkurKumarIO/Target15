@@ -23,6 +23,7 @@ class GroupFeed extends ConsumerWidget {
     required this.emptySubtitle,
     required this.emptyIcon,
     this.scopeId,
+    this.mentorYear,
     this.headerWidget,
     this.readOnly = false,
     this.canDeleteAny = false,
@@ -42,6 +43,7 @@ class GroupFeed extends ConsumerWidget {
   final String emptySubtitle;
   final IconData emptyIcon;
   final String? scopeId;
+  final int? mentorYear;
   final Widget? headerWidget;
   final bool readOnly;
   final bool canDeleteAny;
@@ -72,6 +74,8 @@ class GroupFeed extends ConsumerWidget {
                 ref.invalidate(sportsPostsProvider(scopeId));
               case GroupType.intramural:
                 ref.invalidate(intramuralPostsProvider);
+              case GroupType.mentorYear:
+                ref.invalidate(commonMentorPostsProvider);
               case GroupType.mentor:
                 ref.invalidate(mentorPostsProvider(scopeId));
                 ref.invalidate(menteeMentorPostsProvider);
@@ -99,6 +103,9 @@ class GroupFeed extends ConsumerWidget {
                 : RefreshIndicator(
                     onRefresh: () async {
                       ref.invalidate(groupPostReadStatsProvider);
+                      if (groupType == GroupType.mentorYear) {
+                        ref.invalidate(commonMentorPostsProvider);
+                      }
                     },
                     child: ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -142,6 +149,7 @@ class GroupFeed extends ConsumerWidget {
                       builder: (_) => ComposePostSheet(
                         groupType: groupType,
                         scopeId: scopeId,
+                        mentorYear: mentorYear,
                       ),
                     );
                   },

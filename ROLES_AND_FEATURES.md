@@ -44,6 +44,7 @@ Clubs span the entire institute — members come from all departments, so they r
 | **Sports feed** | Sports Secretary of that department; visible to that department | None |
 | **Intramural feed** | Admin only; visible to first-year students | None |
 | **Club feed** | Club head and core members | SC assigns club heads — after that, clubs are self-managed |
+| **Common Feed** | Appointed third-year mentors for Year 1 and fourth-year mentors for Year 2 | All departments in the corresponding year and their mentors |
 | **Mentor feed** | Student Mentor (for their assigned mentees) | DR or delegated ADR assigns mentors within the department |
 
 SC governs **only** the common campus feed. Every sub-channel is self-governed by its own role holders. Clubs are institute-wide bodies that answer to SC for their initial setup (SC assigns the head), but their internal posting and membership is managed by the head independently.
@@ -282,6 +283,7 @@ Stored in: `user_roles` with `role = 'student_mentor'`. Mentees are stored in `m
 - **Overview** tab: metrics for assigned mentees and published mentor posts, plus quick actions
 - **Members** tab: search the assigned roster by name, roll number or email
 - **Posts** tab: publish mentorship updates, schedules, attachments, and links directly to assigned mentees, track read counts, and delete own mentor posts
+- **Common Feed** lets appointed mentors publish across departments and delete their own posts. Third-year mentors share with Year 1 and fourth-year mentors share with Year 2. Students can read their year’s feed in **Mentorship → Common Feed** even without an assigned mentor. **My Mentor** keeps personal updates separate.
 - **Student view toggle**: switch to normal student view at any time to browse with zero extra permissions
 
 ---

@@ -108,6 +108,19 @@ class MentorRepository {
           .order('created_at', ascending: false)
           .map(_mapUniquePosts);
 
+  Stream<List<GroupPostModel>> watchCommonPosts(int year) => _supabase
+      .from('group_posts')
+      .stream(primaryKey: ['id'])
+      .eq('mentor_year', year)
+      .order('created_at', ascending: false)
+      .map((rows) => rows
+          .where((row) =>
+              row['group_type'] == 'mentor_year' &&
+              row['mentor_year'] == year &&
+              row['is_approved'] == true)
+          .map(GroupPostModel.fromJson)
+          .toList());
+
   Stream<List<GroupPostModel>> watchMenteeMentorPosts() => _supabase
       .from('group_posts')
       .stream(primaryKey: ['id'])

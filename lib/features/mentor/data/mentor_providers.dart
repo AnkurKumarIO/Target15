@@ -4,6 +4,7 @@ import '../../auth/data/dev_auth_provider.dart';
 import '../../communities/data/communities_providers.dart';
 import '../../communities/domain/group_post_model.dart';
 import '../../roles/presentation/role_provider.dart';
+import '../../profile/presentation/profile_controller.dart';
 import '../domain/mentor_models.dart';
 import 'mentor_repository.dart';
 
@@ -133,4 +134,37 @@ final menteeMentorPostsProvider =
   return ref.watch(mentorRepositoryProvider).watchMenteeMentorPosts().map(
         (posts) => posts.where((p) => mentorIds.contains(p.authorId)).toList(),
       );
+});
+
+/// Students need no assignment. A mentor reads the same year in Student View,
+/// but the dashboard's posting permission remains disabled in that mode.
+final commonMentorYearProvider = Provider<int?>((ref) {
+  final profile = ref.watch(currentProfileProvider).valueOrNull;
+  if (profile == null || !profile.isOnboarded) return null;
+  final year = profile.year;
+  if (year == 1 || year == 2) return year;
+  if ((year == 3 || year == 4) &&
+      ref.watch(rawUserRolesProvider).valueOrNull?.isStudentMentor == true) {
+    return year! - 2;
+  }
+  return null;
+});
+
+final commonMentorPostsProvider =
+    StreamProvider.autoDispose<List<GroupPostModel>>((ref) {
+  final year = ref.watch(commonMentorYearProvider);
+  if (year == null) return Stream.value(const []);
+  if (ref.watch(devModeProvider)) {
+    final removed = ref.watch(deletedDevGroupIdsProvider);
+    return Stream.value(ref
+        .watch(devGroupPostsProvider)
+        .where((p) =>
+            p.groupType == GroupType.mentorYear &&
+            p.mentorYear == year &&
+            p.isApproved &&
+            !removed.contains(p.id))
+        .toList());
+  }
+  ref.watch(currentUserProvider);
+  return ref.watch(mentorRepositoryProvider).watchCommonPosts(year);
 });

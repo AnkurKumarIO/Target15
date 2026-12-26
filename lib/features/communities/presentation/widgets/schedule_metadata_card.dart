@@ -5,7 +5,7 @@ import '../../domain/group_post_model.dart';
 import '../../domain/post_schedule_formatter.dart';
 
 Color groupTypeColor(GroupType type, Brightness brightness) => switch (type) {
-      GroupType.classGroup || GroupType.mentor => CampusAccent.academic,
+      GroupType.classGroup || GroupType.mentor || GroupType.mentorYear => CampusAccent.academic,
       GroupType.department => CampusAccent.announcement,
       GroupType.club || GroupType.tnp => CampusAccent.placement,
       GroupType.sports || GroupType.intramural => CampusAccent.gold,
@@ -28,6 +28,8 @@ String groupTypeLabel(GroupType t) {
       return 'INTRAMURAL';
     case GroupType.mentor:
       return 'MENTOR';
+    case GroupType.mentorYear:
+      return 'COMMON FEED';
   }
 }
 
@@ -47,6 +49,8 @@ String groupTypeFullTitle(GroupType t) {
       return 'Intramural Notice';
     case GroupType.mentor:
       return 'Mentor Update';
+    case GroupType.mentorYear:
+      return 'Common Mentor Update';
   }
 }
 

@@ -1,5 +1,8 @@
 # College Buddy
 
+## 1.0.44
+- First- and second-year students can read updates from their year’s mentors across departments under **Mentorship → Common Feed**, even before getting a personal mentor.
+
 ## 1.0.43
 - Students must confirm a section when one is available. CRs can track missing sections and review section changes from their dashboard.
 - Student Council and Admin dashboards now include shortcuts to every section, action counts and a compact department registration summary.

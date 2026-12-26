@@ -33,6 +33,7 @@ void main() {
     for (final target in [
       '/mentor/dashboard',
       '/mentorship',
+      '/mentorship/common',
       '/tnp',
       '/academics',
       '/clubs/abc'
