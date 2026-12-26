@@ -70,6 +70,9 @@ void main() {
   testWidgets(
       'ClubsScreen lists clubs in alphabetical order (case-insensitive)',
       (tester) async {
+    // Lay out all four cards together to compare their positions.
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(
       overrides: [
         devModeProvider.overrideWith((ref) => DevModeNotifier()),

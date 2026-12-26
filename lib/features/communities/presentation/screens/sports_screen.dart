@@ -131,7 +131,7 @@ class _SportsTab extends ConsumerWidget {
       headerWidget: const CampusHeader(
           margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
           icon: Icons.sports_score_outlined,
-          title: 'Sports Noticeboard',
+          title: 'Campus sports',
           subtitle: 'Selections · Trials · Inter-college · Inter-department'),
     );
   }

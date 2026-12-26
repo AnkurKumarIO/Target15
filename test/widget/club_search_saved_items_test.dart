@@ -69,6 +69,8 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
         container: scope, child: const MaterialApp(home: ClubsScreen())));
     await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.text('Explore clubs')).dy,
+        lessThan(tester.getTopLeft(find.byType(TextField)).dy));
     expect(find.text('Technical · 2'), findsOneWidget);
     await tester.tap(find.text('Technical'));
     await tester.enterText(find.byType(TextField), 'ENGINEERS technical');

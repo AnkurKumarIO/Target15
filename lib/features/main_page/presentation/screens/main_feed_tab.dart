@@ -49,14 +49,16 @@ class MainFeedTab extends ConsumerWidget {
               child: const Text('My Posts'),
             ),
           ]),
+          if (!roles.isTrustedCampusPoster)
+            Text('New posts go to Student Council for approval.',
+                style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
           FeedSearch(
+              title: 'Published Posts',
               hint: 'Search published posts',
               initialQuery: search,
               onChanged: (value) =>
                   ref.read(dashboardSearchProvider.notifier).state = value),
-          if (!roles.isTrustedCampusPoster)
-            Text('New posts go to Student Council for approval.',
-                style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),
       Expanded(

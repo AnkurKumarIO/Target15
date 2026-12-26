@@ -1,7 +1,9 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:college_buddy/core/models/post_attachment.dart';
 import 'package:college_buddy/core/supabase/supabase_client.dart';
 import 'package:college_buddy/features/auth/data/dev_auth_provider.dart';
 import 'package:college_buddy/features/communities/domain/group_post_model.dart';
+import 'package:college_buddy/features/communities/presentation/widgets/class_schedule.dart';
 import 'package:college_buddy/features/communities/presentation/widgets/group_feed.dart';
 import 'package:college_buddy/features/main_page/data/campus_feed_providers.dart';
 import 'package:college_buddy/features/main_page/domain/campus_post_model.dart';
@@ -61,6 +63,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Robotics a'), findsOneWidget);
     expect(find.text('Robotics b'), findsNothing);
+    expect(find.byType(CampusBanner), findsOneWidget);
     expect(scope.read(campusSearchProvider), 'SOCIETY workshop');
     await tester.enterText(find.byType(TextField), 'unrelated');
     await tester.pump(const Duration(milliseconds: 350));
@@ -73,6 +76,36 @@ void main() {
     expect(scope.read(campusSearchProvider), isEmpty);
   });
 
+  testWidgets('Class timetable and search share a single notices heading',
+      (tester) async {
+    final scope = setup();
+    await tester.pumpWidget(wrap(
+        scope,
+        const Scaffold(
+            body: GroupFeed(
+          groupType: GroupType.classGroup,
+          headerWidget: ClassSchedule(posts: [], cohort: 'CSE · Year 3 · A'),
+          postsAsync: AsyncData([]),
+          canPost: false,
+          emptyTitle: 'No notices yet',
+          emptySubtitle: '',
+          emptyIcon: Icons.inbox,
+        ))));
+    await tester.pumpAndSettle();
+    final title = find.text('Class notices');
+    final icon = find.byTooltip('Search class notices');
+    expect(title, findsOneWidget);
+    expect(find.text('Class Announcements'), findsNothing);
+    expect(tester.getCenter(title).dy, closeTo(tester.getCenter(icon).dy, 1));
+    await tester.tap(icon);
+    await tester.pumpAndSettle();
+    expect(title, findsNothing);
+    expect(find.byType(ClassSchedule), findsOneWidget);
+    await tester.tap(find.byTooltip('Close search'));
+    await tester.pumpAndSettle();
+    expect(title, findsOneWidget);
+  });
+
   testWidgets('Group search finds attachment names and resets on scope change',
       (tester) async {
     final scope = setup();
@@ -82,6 +115,7 @@ void main() {
             body: GroupFeed(
           groupType: GroupType.tnp,
           scopeId: dept,
+          headerWidget: const Text('Placement office'),
           canPost: false,
           readOnly: true,
           showMarkAsRead: false,
@@ -111,11 +145,19 @@ void main() {
         )));
     await tester.pumpWidget(feed('one'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Search companies and opportunities'));
+    final icon = find.byTooltip('Search companies and opportunities');
+    final title = find.text('Opportunities & Notices');
+    final intro = find.text('Placement office');
+    expect(
+        tester.getBottomLeft(intro).dy, lessThan(tester.getCenter(title).dy));
+    expect(tester.getCenter(icon).dx, greaterThan(tester.getCenter(title).dx));
+    await tester.tap(icon);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '50%_Offers Acme');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(intro).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(TextField)).dy));
     expect(find.text('Acme'), findsOneWidget);
     expect(find.text('Second company'), findsNothing);
     await tester.enterText(find.byType(TextField), 'old query');
@@ -125,6 +167,52 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.text('Second company'), findsOneWidget);
     expect(find.text('Post'), findsNothing);
+  });
+
+  testWidgets('Search stays pinned while scrolling and closes in place',
+      (tester) async {
+    final scope = setup();
+    await tester.pumpWidget(wrap(
+        scope,
+        Scaffold(
+            body: GroupFeed(
+          groupType: GroupType.sports,
+          headerWidget:
+              const SizedBox(height: 100, child: Text('Sports office')),
+          canPost: false,
+          showMarkAsRead: false,
+          emptyTitle: 'No updates',
+          emptySubtitle: '',
+          emptyIcon: Icons.inbox,
+          postsAsync: AsyncData([
+            for (var i = 0; i < 15; i++)
+              GroupPostModel(
+                  id: 'p$i',
+                  authorId: 'a',
+                  groupType: GroupType.sports,
+                  title: 'Game $i',
+                  body: 'Football',
+                  createdAt: DateTime.now()),
+          ]),
+        ))));
+    await tester.pumpAndSettle();
+    final icon = find.byTooltip('Search sports notices');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(icon).dy, inInclusiveRange(0, 56));
+    await tester.tap(icon);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Football');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -220));
+    await tester.pumpAndSettle();
+    expect(
+        tester.getCenter(find.byType(TextField)).dy, inInclusiveRange(0, 56));
+    await tester.tap(find.byTooltip('Close search'));
+    await tester.pumpAndSettle();
+    expect(icon.hitTestable(), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
   });
 
   testWidgets('Lost and Found combines live search with the selected segment',

@@ -1,5 +1,9 @@
 # College Buddy
 
+## 1.0.47
+- Search from the feed heading below each introduction. Search stays within reach as you scroll, and opening it keeps the timetable and other page details available.
+- Class notices now has a single heading. TNP posts appear under **Opportunities & Notices**, and the club directory shows the total number of clubs above search.
+
 ## 1.0.46
 - Search campus announcements, class and department notices, TNP, sports, club posts and both mentor feeds. Home search works with club, date and post-type filters.
 - Search Lost & Found by item, description, category or location while keeping the selected Lost or Found filter.

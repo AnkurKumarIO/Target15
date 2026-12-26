@@ -74,102 +74,92 @@ class MainPagePlaceholder extends ConsumerWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    if (search.isEmpty)
-                      Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                          child: Semantics(
-                              header: true,
-                              child: CampusBanner(
-                                  facade: true,
-                                  child: FractionallySizedBox(
-                                      widthFactor: 1,
-                                      child: Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: FractionallySizedBox(
-                                              widthFactor: .56,
-                                              child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                        date
-                                                            .replaceFirst(
-                                                                ', ${now.year}',
-                                                                '')
-                                                            .toUpperCase(),
-                                                        style: TextStyle(
-                                                            color: AppColors
-                                                                .bannerGold(Theme.of(
-                                                                        context)
-                                                                    .brightness),
-                                                            fontSize: 10,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            letterSpacing:
-                                                                .65)),
-                                                    const SizedBox(height: 12),
-                                                    FittedBox(
-                                                        fit: BoxFit.scaleDown,
-                                                        child: Text(
-                                                            '$greeting,',
-                                                            style: AppTextStyles
-                                                                .titleLarge
-                                                                .copyWith(
-                                                                    fontSize:
-                                                                        23,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w800))),
-                                                    Text(
-                                                        name?.isNotEmpty == true
-                                                            ? name!
-                                                            : 'Student',
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: AppTextStyles
-                                                            .displayMedium
-                                                            .copyWith(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w800)),
-                                                    const SizedBox(height: 6),
-                                                    Text(
-                                                        details.isEmpty
-                                                            ? profile?.rollNo ??
-                                                                'Campus Member'
-                                                            : details
-                                                                .join('  ·  '),
-                                                        style: TextStyle(
-                                                            fontSize: 12,
-                                                            color: AppColors
-                                                                .bannerSecondary(
-                                                                    brightness)))
-                                                  ]))))))),
-                    if (search.isEmpty && events.isNotEmpty)
-                      _UpcomingEvents(events),
-                    // ─── Section Header ───
                     Padding(
-                      key: const ValueKey('home-search'),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: FeedSearch(
-                        title: Semantics(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Semantics(
                             header: true,
-                            child: const SectionTitle('Campus Announcements')),
-                        hint: 'Search campus posts',
-                        initialQuery: search,
-                        onChanged: (value) => ref
-                            .read(campusSearchProvider.notifier)
-                            .state = value,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    // ─── Filter Bar (Kind, Club, Date) ───
-                    const FeedFilterBar(),
-                    const SizedBox(height: 12),
+                            child: CampusBanner(
+                                facade: true,
+                                child: FractionallySizedBox(
+                                    widthFactor: 1,
+                                    child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: FractionallySizedBox(
+                                            widthFactor: .56,
+                                            child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                      date
+                                                          .replaceFirst(
+                                                              ', ${now.year}',
+                                                              '')
+                                                          .toUpperCase(),
+                                                      style: TextStyle(
+                                                          color: AppColors
+                                                              .bannerGold(Theme
+                                                                      .of(
+                                                                          context)
+                                                                  .brightness),
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          letterSpacing: .65)),
+                                                  const SizedBox(height: 12),
+                                                  FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text('$greeting,',
+                                                          style: AppTextStyles
+                                                              .titleLarge
+                                                              .copyWith(
+                                                                  fontSize: 23,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w800))),
+                                                  Text(
+                                                      name?.isNotEmpty == true
+                                                          ? name!
+                                                          : 'Student',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: AppTextStyles
+                                                          .displayMedium
+                                                          .copyWith(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800)),
+                                                  const SizedBox(height: 6),
+                                                  Text(
+                                                      details.isEmpty
+                                                          ? profile?.rollNo ??
+                                                              'Campus Member'
+                                                          : details
+                                                              .join('  ·  '),
+                                                      style: TextStyle(
+                                                          fontSize: 12,
+                                                          color: AppColors
+                                                              .bannerSecondary(
+                                                                  brightness)))
+                                                ]))))))),
+                    if (events.isNotEmpty) _UpcomingEvents(events),
                   ])),
+              PinnedFeedSearch(
+                key: const ValueKey('home-search'),
+                child: FeedSearch(
+                  title: 'Campus Announcements',
+                  hint: 'Search campus posts',
+                  initialQuery: search,
+                  onChanged: (value) =>
+                      ref.read(campusSearchProvider.notifier).state = value,
+                ),
+              ),
+              const SliverToBoxAdapter(
+                  child: Padding(
+                padding: EdgeInsets.only(top: 8, bottom: 12),
+                child: FeedFilterBar(),
+              )),
               feedAsync.when(
                 loading: () => const SliverToBoxAdapter(child: LoadingView()),
                 error: (e, _) => SliverToBoxAdapter(

@@ -42,11 +42,12 @@ class SportsFeedScreen extends ConsumerWidget {
     );
     final deptCodeMap =
         ref.watch(departmentCodeMapProvider).valueOrNull ?? const {};
-    final deptCode = (departmentId != null ? deptCodeMap[departmentId] : null) ??
-        (profile?.department?.id == departmentId
-            ? profile?.department?.code
-            : null) ??
-        '';
+    final deptCode =
+        (departmentId != null ? deptCodeMap[departmentId] : null) ??
+            (profile?.department?.id == departmentId
+                ? profile?.department?.code
+                : null) ??
+            '';
 
     final postsAsync = ref.watch(sportsPostsProvider(departmentId));
     ref.watch(hasUnreadSportsMainProvider);
@@ -156,7 +157,7 @@ class SportsFeedScreen extends ConsumerWidget {
               headerWidget: const CampusHeader(
                   margin: EdgeInsets.fromLTRB(16, 8, 16, 6),
                   icon: Icons.sports_score_outlined,
-                  title: 'Sports Noticeboard',
+                  title: 'Campus sports',
                   subtitle:
                       'Selections · Trials · Inter-college · Inter-department'),
             ),

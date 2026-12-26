@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:college_buddy/core/widgets/campus_design.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Compact until opened. An empty query restores the original feed immediately.
@@ -9,11 +10,12 @@ class FeedSearch extends StatefulWidget {
       required this.onChanged,
       this.title,
       this.initialQuery = '',
-      this.alwaysVisible = false});
+      this.alwaysVisible = false})
+      : assert(alwaysVisible || title != null);
   final String hint;
   final String initialQuery;
   final ValueChanged<String> onChanged;
-  final Widget? title;
+  final String? title;
   final bool alwaysVisible;
   @override
   State<FeedSearch> createState() => _FeedSearchState();
@@ -48,21 +50,14 @@ class _FeedSearchState extends State<FeedSearch> {
   Widget build(BuildContext context) {
     if (!open) {
       void expand() => setState(() => open = true);
-      if (widget.title != null) {
-        return Row(children: [
-          Expanded(child: widget.title!),
-          IconButton(
-              tooltip: widget.hint,
-              icon: const Icon(Icons.search),
-              onPressed: expand),
-        ]);
-      }
-      return Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-              onPressed: expand,
-              icon: const Icon(Icons.search, size: 20),
-              label: Text(widget.hint)));
+      return Row(children: [
+        Expanded(
+            child: Semantics(header: true, child: SectionTitle(widget.title!))),
+        IconButton(
+            tooltip: widget.hint,
+            icon: const Icon(Icons.search),
+            onPressed: expand),
+      ]);
     }
     return TextField(
       controller: controller,
@@ -99,4 +94,21 @@ class _FeedSearchState extends State<FeedSearch> {
       ),
     );
   }
+}
+
+/// Keeps the controls accessible once the feed introduction scrolls away.
+class PinnedFeedSearch extends StatelessWidget {
+  const PinnedFeedSearch({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PinnedHeaderSliver(
+        child: Material(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: child,
+          ),
+        ),
+      );
 }

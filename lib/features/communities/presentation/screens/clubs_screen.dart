@@ -1,3 +1,5 @@
+import 'package:college_buddy/core/widgets/campus_design.dart';
+import 'package:college_buddy/features/posts/feed_search.dart';
 import 'package:college_buddy/core/errors/app_error_handler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,56 +117,68 @@ class _DirectoryState extends ConsumerState<_Directory> {
       if (category != null && category != club.category) continue;
       if (club.matches(search.text)) (groups[club.category] ??= []).add(club);
     }
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: TextField(
-          controller: search,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'Search clubs',
-            prefixIcon: const Icon(Icons.search),
-            isDense: true,
-            border: const OutlineInputBorder(),
-            suffixIcon: search.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(search.clear)),
-          ),
-        ),
-      ),
-      SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(children: [
-            FilterChip(
-                label: const Text('Following'),
-                selected: following,
-                onSelected: (v) => setState(() => following = v)),
-            const SizedBox(width: 8),
-            for (final c in [
-              'All categories',
-              ...clubCategories.where((category) =>
-                  widget.clubs.any((club) => club.category == category))
-            ])
-              Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                      label: Text(c),
-                      showCheckmark: false,
-                      selected: (category ?? 'All categories') == c,
-                      onSelected: (yes) => setState(() =>
-                          category = yes && c != 'All categories' ? c : null))),
+    final count = widget.clubs.length;
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(clubsListProvider.future),
+      child: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+              child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            child: Row(children: [
+              Expanded(
+                  child: Semantics(
+                      header: true,
+                      child: const SectionTitle('Explore clubs'))),
+              Text('$count ${count == 1 ? 'club' : 'clubs'}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          )),
+          PinnedFeedSearch(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search clubs',
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+                border: const OutlineInputBorder(),
+                suffixIcon: search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(search.clear)),
+              ),
+            ),
+            SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  FilterChip(
+                      label: const Text('Following'),
+                      selected: following,
+                      onSelected: (v) => setState(() => following = v)),
+                  const SizedBox(width: 8),
+                  for (final c in [
+                    'All categories',
+                    ...clubCategories.where((category) =>
+                        widget.clubs.any((club) => club.category == category))
+                  ])
+                    Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                            label: Text(c),
+                            showCheckmark: false,
+                            selected: (category ?? 'All categories') == c,
+                            onSelected: (yes) => setState(() => category =
+                                yes && c != 'All categories' ? c : null))),
+                ])),
           ])),
-      Expanded(
-          child: RefreshIndicator(
-        onRefresh: () => ref.refresh(clubsListProvider.future),
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
+          SliverList.list(children: [
             if (groups.isEmpty)
               Padding(
                   padding: const EdgeInsets.all(32),
@@ -189,10 +203,10 @@ class _DirectoryState extends ConsumerState<_Directory> {
                 for (final club in clubs)
                   _ClubCard(key: ValueKey(club.id), club: club),
               ],
-          ],
-        ),
-      )),
-    ]);
+          ]),
+        ],
+      ),
+    );
   }
 }
 

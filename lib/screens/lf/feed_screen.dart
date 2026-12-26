@@ -63,46 +63,42 @@ class LostFoundFeedScreen extends ConsumerWidget {
                   child: CustomScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-                        sliver: SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CampusHeader(
-                                icon: Icons.manage_search_rounded,
-                                title: 'Find what’s missing',
-                                subtitle:
-                                    '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
-                              ),
-                              const SizedBox(height: 12),
-                              FeedSearch(
-                                  alwaysVisible: true,
-                                  hint: 'Search items, categories or locations',
-                                  initialQuery: ref.watch(feedSearchProvider),
-                                  onChanged: (value) => ref
-                                      .read(feedSearchProvider.notifier)
-                                      .state = value),
-                              const SizedBox(height: 12),
-                              SegmentedButton<PostType?>(
-                                expandedInsets: EdgeInsets.zero,
-                                segments: const [
-                                  ButtonSegment(
-                                      value: null, label: Text('All')),
-                                  ButtonSegment(
-                                      value: PostType.lost,
-                                      label: Text('Lost')),
-                                  ButtonSegment(
-                                      value: PostType.found,
-                                      label: Text('Found')),
-                                ],
-                                selected: {selectedType},
-                                onSelectionChanged: (selection) => ref
-                                    .read(selectedPostTypeProvider.notifier)
-                                    .state = selection.first,
-                                showSelectedIcon: false,
-                              ),
+                      SliverToBoxAdapter(
+                          child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: CampusHeader(
+                          icon: Icons.manage_search_rounded,
+                          title: 'Find what’s missing',
+                          subtitle:
+                              '${posts.length} open ${posts.length == 1 ? 'post' : 'posts'}',
+                        ),
+                      )),
+                      PinnedFeedSearch(
+                        child: FeedSearch(
+                            alwaysVisible: true,
+                            hint: 'Search items, categories or locations',
+                            initialQuery: ref.watch(feedSearchProvider),
+                            onChanged: (value) => ref
+                                .read(feedSearchProvider.notifier)
+                                .state = value),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                          child: SegmentedButton<PostType?>(
+                            expandedInsets: EdgeInsets.zero,
+                            segments: const [
+                              ButtonSegment(value: null, label: Text('All')),
+                              ButtonSegment(
+                                  value: PostType.lost, label: Text('Lost')),
+                              ButtonSegment(
+                                  value: PostType.found, label: Text('Found')),
                             ],
+                            selected: {selectedType},
+                            onSelectionChanged: (selection) => ref
+                                .read(selectedPostTypeProvider.notifier)
+                                .state = selection.first,
+                            showSelectedIcon: false,
                           ),
                         ),
                       ),

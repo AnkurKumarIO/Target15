@@ -201,8 +201,6 @@ class _ClassScheduleState extends State<ClassSchedule>
                       _ScheduleRow(entry)
                     ]
                   ])),
-          const SizedBox(height: 20),
-          const SectionTitle('Class notices')
         ]));
   }
 }

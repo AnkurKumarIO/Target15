@@ -243,6 +243,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Department Council'), findsOneWidget);
+    expect(find.text('Department notices'), findsOneWidget);
+    expect(find.byTooltip('Search department notices'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'CSE'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'ECE'), findsOneWidget);
   });

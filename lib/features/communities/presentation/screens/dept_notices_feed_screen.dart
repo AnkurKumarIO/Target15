@@ -68,17 +68,22 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
     );
     final deptCodeMap =
         ref.watch(departmentCodeMapProvider).valueOrNull ?? const {};
-    final deptCode = (departmentId != null ? deptCodeMap[departmentId] : null) ??
-        (profile?.department?.id == departmentId
-            ? profile?.department?.code
-            : null) ??
-        '';
+    final deptCode =
+        (departmentId != null ? deptCodeMap[departmentId] : null) ??
+            (profile?.department?.id == departmentId
+                ? profile?.department?.code
+                : null) ??
+            '';
 
     final postTitles = matchingDeptRoles
         .map((r) => formatDeptPostLabel(r.post))
         .toSet()
         .join(', ');
-    final roleLabel = postTitles.isNotEmpty ? postTitles : 'Department Council';
+    final roleLabel = [
+      if (postTitles.isNotEmpty && postTitles != 'Department Council')
+        postTitles,
+      if (deptCode.isNotEmpty) deptCode,
+    ].join(' · ');
 
     final postsAsync = ref.watch(departmentPostsProvider(departmentId));
     ref.watch(hasUnreadAcademicsDeptProvider);
@@ -108,19 +113,20 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                deptCode.isNotEmpty ? '$roleLabel · $deptCode' : roleLabel,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: primaryColor,
-                  letterSpacing: 0.5,
+              if (roleLabel.isNotEmpty)
+                Text(
+                  roleLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: primaryColor,
+                    letterSpacing: 0.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
               Text(
-                'Department Notices',
+                'Department Council',
                 style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
               ),
             ],
@@ -192,7 +198,6 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
                     : 'Department notices will appear here.',
                 emptyIcon: Icons.campaign_outlined,
                 headerWidget: _DeptNoticesBanner(
-                  roleLabel: roleLabel,
                   deptCode: deptCode,
                   canPost: canPost,
                 ),
@@ -207,12 +212,10 @@ class DeptNoticesFeedScreen extends ConsumerWidget {
 
 class _DeptNoticesBanner extends StatelessWidget {
   const _DeptNoticesBanner({
-    required this.roleLabel,
     required this.deptCode,
     required this.canPost,
   });
 
-  final String roleLabel;
   final String deptCode;
   final bool canPost;
 
@@ -222,9 +225,9 @@ class _DeptNoticesBanner extends StatelessWidget {
     return CampusHeader(
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
         icon: canPost ? Icons.campaign_outlined : Icons.visibility_outlined,
-        title: roleLabel,
+        title: canPost ? 'Publishing access' : 'View only',
         subtitle: canPost
             ? 'You can publish notices$deptSuffix in Academics under Department.'
-            : 'View only · Ask your DR for permission to post department notices.');
+            : 'Ask your DR for permission to post department notices.');
   }
 }
