@@ -20,6 +20,18 @@ class _Download extends AppUpdateService {
 }
 
 void main() {
+  test('APK downloads must belong to the official release repository', () {
+    const url = 'https://github.com/AnkurKumarIO/Target15/releases/download/'
+        'v1.0.40%2B51/college-buddy-arm64-v8a.apk';
+    bool accepts(String value) => AppUpdateService.isOfficialApk(Uri.parse(value));
+    expect(accepts(url), isTrue);
+    expect(accepts(url.replaceAll('%2B', '+')), isTrue);
+    expect(accepts(url.replaceFirst('https:', 'http:')), isFalse);
+    expect(accepts(url.replaceFirst('github.com', 'github.com.invalid')), isFalse);
+    expect(accepts(url.replaceFirst('Target15', 'Other')), isFalse);
+    expect(accepts(url.replaceFirst('arm64-v8a', 'other')), isFalse);
+  });
+
   test('split APKs compare the base build and keep the installed ABI', () {
     AppReleaseModel? check(int code, int latest,
             {bool universalOnly = false}) =>

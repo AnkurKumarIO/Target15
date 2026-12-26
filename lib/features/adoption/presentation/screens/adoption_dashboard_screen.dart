@@ -442,14 +442,15 @@ class _RegistrationStatsCard extends StatelessWidget {
       final diff = DateTime.now().difference(summary.latestJoin!);
       if (diff.inDays == 0) {
         latestText = 'Today';
-      } else if (diff.inDays == 1)
+      } else if (diff.inDays == 1) {
         latestText = 'Yesterday';
-      else if (diff.inDays < 7)
+      } else if (diff.inDays < 7) {
         latestText = '${diff.inDays} days ago';
-      else if (diff.inDays < 30)
+      } else if (diff.inDays < 30) {
         latestText = '${(diff.inDays / 7).floor()} week(s) ago';
-      else
+      } else {
         latestText = '${(diff.inDays / 30).floor()} month(s) ago';
+      }
     }
 
     return Container(

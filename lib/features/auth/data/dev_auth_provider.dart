@@ -8,14 +8,11 @@ import '../../profile/domain/class_model.dart';
 import '../../profile/domain/department_model.dart';
 import '../../profile/domain/profile_model.dart';
 
-// ── Dev credentials (compile-time constants used by some tests) ───────────────
+// ── Dev account emails (compile-time constants used by some tests) ───────────────
 const String devUserEmail = 'testuser@students.vnit.ac.in';
-const String devUserPassword = 'TestUser@123';
 const String devCrEmail = 'crtest@students.vnit.ac.in';
-const String devCrPassword = 'CrUser@123';
 const String devClubHeadEmail = 'club.head@students.vnit.ac.in';
 const String devSportsSecEmail = 'sports.cse@students.vnit.ac.in';
-const String devSportsSecPassword = 'SportsUser@123';
 
 // ── Fake Supabase User ────────────────────────────────────────────────────────
 const devUser = User(

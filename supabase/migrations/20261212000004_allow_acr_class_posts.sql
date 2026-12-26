@@ -1,4 +1,4 @@
--- 20261212000001_allow_acr_class_posts.sql
+-- 20261212000004_allow_acr_class_posts.sql
 -- Extends public.is_class_cr() so Assistant Class Representatives (post = 'acr')
 -- appointed by a Department Representative (DR) can publish class announcements
 -- to group_posts under the same class-level RLS checks as CRs (post = 'cr').

@@ -1,7 +1,7 @@
 -- 20261219000002_remove_legacy_admin01_account.sql
 -- Removes the legacy standalone 'admin-01@roles.collegebuddy.vnit' system account
 -- and its admin role assignment now that admins sign in with their official
--- student Google accounts (granted by 20261219000001_grant_four_admins_preserve_roles.sql).
+-- student Google accounts.
 
 BEGIN;
 

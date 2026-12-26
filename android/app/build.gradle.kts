@@ -32,26 +32,21 @@ android {
         versionName = flutter.versionName
     }
 
-    // Use release keystore when env vars are provided (CI), debug key otherwise (local).
-    val keystorePath = System.getenv("KEYSTORE_PATH")
-    if (keystorePath != null && file(keystorePath).exists()) {
-        signingConfigs {
-            create("release") {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-            }
-        }
-        buildTypes {
-            release {
-                signingConfig = signingConfigs.getByName("release")
-            }
-        }
-    } else {
-        buildTypes {
-            release {
-                signingConfig = signingConfigs.getByName("debug")
+    val releaseKey = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let { file(it) }
+    val releaseSigning = signingConfigs.create("release") {
+        storeFile = releaseKey
+        storePassword = System.getenv("KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("KEY_ALIAS")
+        keyPassword = System.getenv("KEY_PASSWORD")
+    }
+    buildTypes.getByName("release").signingConfig = releaseSigning
+    val hasReleaseKey = releaseKey?.isFile == true &&
+        listOf(releaseSigning.storePassword, releaseSigning.keyAlias, releaseSigning.keyPassword)
+            .all { !it.isNullOrBlank() }
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            check(hasReleaseKey) {
+                "Release signing requires KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Use a debug build for local testing."
             }
         }
     }

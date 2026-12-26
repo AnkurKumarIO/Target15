@@ -534,7 +534,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                         children: [
                           _DrawerNavTile(
                             icon: Icons.find_in_page_outlined,
-                            selectedIcon: Icons.find_in_page,
                             label: 'Lost & Found',
                             showDot: hasUnreadLostFound,
                             onTap: () {
@@ -544,7 +543,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                           _DrawerNavTile(
                             icon: Icons.account_balance_outlined,
-                            selectedIcon: Icons.account_balance,
                             label: 'Student Council',
                             onTap: () {
                               Navigator.of(context).pop();
@@ -553,7 +551,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                           _DrawerNavTile(
                             icon: Icons.supervisor_account_outlined,
-                            selectedIcon: Icons.supervisor_account,
                             label: 'My Mentor',
                             showDot: hasUnreadMentorship,
                             onTap: () {
@@ -563,7 +560,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                           _DrawerNavTile(
                             icon: Icons.event_available_outlined,
-                            selectedIcon: Icons.event_available,
                             label: 'Attendance Tracker',
                             onTap: () {
                               Navigator.of(context).pop();
@@ -572,7 +568,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                           _DrawerNavTile(
                             icon: Icons.notifications_active_outlined,
-                            selectedIcon: Icons.notifications_active,
                             label: 'Set reminders',
                             onTap: () {
                               Navigator.of(context).pop();
@@ -725,39 +720,31 @@ class _AppShellState extends ConsumerState<AppShell> {
 class _DrawerNavTile extends StatelessWidget {
   const _DrawerNavTile({
     required this.icon,
-    required this.selectedIcon,
     required this.label,
     required this.onTap,
-    this.selected = false,
     this.showDot = false,
   });
 
   final IconData icon;
-  final IconData selectedIcon;
   final String label;
   final VoidCallback onTap;
-  final bool selected;
   final bool showDot;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final foreground = selected
-        ? AppColors.accentInk(colorScheme.brightness)
-        : colorScheme.onSurface;
+    final foreground = colorScheme.onSurface;
     return ListTile(
-      selected: selected,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      selectedTileColor: AppColors.navigationHighlight(colorScheme.brightness),
       leading: _NavDotBadge(
         showDot: showDot,
-        child: Icon(selected ? selectedIcon : icon, color: foreground),
+        child: Icon(icon, color: foreground),
       ),
       title: Text(
         label,
         style: AppTextStyles.bodyMedium.copyWith(
           color: foreground,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          fontWeight: FontWeight.w500,
         ),
       ),
       onTap: onTap,

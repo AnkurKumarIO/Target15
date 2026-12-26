@@ -131,14 +131,17 @@ jobs:
             echo "A new version of College Buddy is available." > release-notes.txt
           fi
 
-          # Delete existing release + tag with the same name (re-push of same version)
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          if git show-ref --verify --quiet "refs/tags/$TAG" || gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release or tag $TAG already exists. Increase the version in pubspec.yaml."
+            exit 1
+          fi
 
           gh release create "$TAG" college-buddy-latest.apk \
             college-buddy-arm64-v8a.apk \
             college-buddy-armeabi-v7a.apk \
             college-buddy-x86_64.apk \
             --title "College Buddy $NAME" \
+            --target "$GITHUB_SHA" \
             --notes-file release-notes.txt \
             --latest
         env:

@@ -29,6 +29,28 @@ coverage/
 # Environment variables
 .env
 .env*.local
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+android/key.properties
+
+# Private credentials and database exports
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*service-account*.json
+*firebase-adminsdk*.json
+backups/
+*.dump
+*.backup
+
+# Local release artifacts
+*.apk
+*.aab
+*.ipa
 
 # Logs
 *.log

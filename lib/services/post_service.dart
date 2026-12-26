@@ -32,17 +32,40 @@ class PostService {
     await _client!.from('lost_found_posts').delete().eq('id', id).select('id').single();
   }
 
+  // Matching runs locally and needs the full set. Each query must order by a
+  // unique key (or a timestamp plus a unique tie-breaker) before paging.
+  Future<List<Map<String, dynamic>>> _allRows(
+    Future<List<Map<String, dynamic>>> Function(int start, int end) fetch,
+  ) async {
+    const size = 500;
+    final rows = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await fetch(rows.length, rows.length + size - 1);
+      rows.addAll(page);
+      if (page.length < size) return rows;
+    }
+  }
+
   Future<List<PostModel>> loadPosts() async {
     if (!isBackendEnabled) return posts;
-    final rows = await _client!
+    final rows = await _allRows((start, end) => _client!
         .from('lost_found_posts')
         .select()
-        .order('created_at', ascending: false);
-    final commentRows = await _client
+        .order('created_at', ascending: false)
+        .order('id')
+        .range(start, end));
+    final commentRows = await _allRows((start, end) => _client!
         .from('lost_found_post_comments')
         .select()
-        .order('created_at');
-    final likeRows = await _client.from('lost_found_post_likes').select();
+        .order('created_at')
+        .order('id')
+        .range(start, end));
+    final likeRows = await _allRows((start, end) => _client!
+        .from('lost_found_post_likes')
+        .select('post_id,user_id')
+        .order('post_id')
+        .order('user_id')
+        .range(start, end));
 
     final commentsByPost = <String, List<CommentModel>>{};
     for (final row in commentRows) {

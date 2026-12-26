@@ -160,33 +160,46 @@ class CommunitiesRepository {
     String clubId, {
     String query = '',
     int limit = 30,
+    Set<String> existingMemberIds = const {},
   }) async {
-    final resp = await _supabase
+    if (limit <= 0) return [];
+    const pageSize = 100;
+    final q = query.trim().toLowerCase();
+    var request = _supabase
         .from('club_follows')
         .select(
-          'user_id, created_at, '
-          'profiles!club_follows_user_id_fkey(id, full_name, roll_no, email, '
-          'department_id, year, class_id, is_onboarded)',
+          'user_id, profiles!club_follows_user_id_fkey!inner('
+          'id, full_name, roll_no, email, department_id, year, class_id, is_onboarded)',
         )
-        .eq('club_id', clubId)
-        .limit(limit * 3); // over-fetch, then filter locally
-    final q = query.trim().toLowerCase();
+        .eq('club_id', clubId);
+    // Only interpolate plain text into PostgREST's filter syntax. For names
+    // with special characters, page through followers and match literally.
+    if (RegExp(r'^[a-z0-9 -]{1,100}$').hasMatch(q)) {
+      request = request.or(
+        'full_name.ilike.*$q*,roll_no.ilike.*$q*',
+        referencedTable: 'profiles',
+      );
+    }
     final out = <Map<String, dynamic>>[];
-    for (final row in resp as List<dynamic>) {
-      final profile = row['profiles'] as Map<String, dynamic>?;
-      if (profile == null) continue;
-      final name = (profile['full_name'] as String?) ?? '';
-      final roll = (profile['roll_no'] as String?) ?? '';
-      if (q.isNotEmpty &&
-          !name.toLowerCase().contains(q) &&
-          !roll.toLowerCase().contains(q)) {
-        continue;
+    for (var offset = 0; ; offset += pageSize) {
+      final rows = await request
+          .order('user_id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      for (final row in rows) {
+        if (existingMemberIds.contains(row['user_id'])) continue;
+        final profile = row['profiles'] as Map<String, dynamic>?;
+        if (profile == null) continue;
+        final name = (profile['full_name'] as String?) ?? '';
+        final roll = (profile['roll_no'] as String?) ?? '';
+        if (q.isNotEmpty &&
+            !name.toLowerCase().contains(q) &&
+            !roll.toLowerCase().contains(q)) {
+          continue;
+        }
+        out.add({'user_id': row['user_id'], 'profile': profile});
+        if (out.length >= limit) return out;
       }
-      out.add({
-        'user_id': row['user_id'],
-        'profile': profile,
-      });
-      if (out.length >= limit) break;
+      if (rows.length < pageSize) break;
     }
     return out;
   }

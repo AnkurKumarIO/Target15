@@ -100,6 +100,26 @@ class AppUpdateService {
     }
   }
 
+  static bool isOfficialApk(Uri uri) {
+    final parts = uri.pathSegments;
+    return uri.scheme == 'https' &&
+        uri.host == 'github.com' &&
+        uri.port == 443 &&
+        uri.userInfo.isEmpty &&
+        !uri.hasQuery &&
+        !uri.hasFragment &&
+        parts.length == 6 &&
+        parts.take(4).join('/').toLowerCase() ==
+            '$_githubRepo/releases/download'.toLowerCase() &&
+        RegExp(r'^v?\d+\.\d+\.\d+(?:\+\d+)?$').hasMatch(parts[4]) &&
+        const {
+          'college-buddy-latest.apk',
+          'college-buddy-arm64-v8a.apk',
+          'college-buddy-armeabi-v7a.apk',
+          'college-buddy-x86_64.apk',
+        }.contains(parts[5]);
+  }
+
   /// Downloads the APK to the app's private internal cache and launches
   /// the system installer via a direct Android Intent (no third-party
   /// library, no storage permissions required).
@@ -107,6 +127,10 @@ class AppUpdateService {
     AppReleaseModel release, {
     required void Function(int received, int total) onProgress,
   }) async {
+    final uri = Uri.parse(release.apkUrl);
+    if (!isOfficialApk(uri)) {
+      throw const FormatException('Unexpected update download address.');
+    }
     // Save to internal cache — requires zero storage permissions
     final saveDir = await getTemporaryDirectory();
     final filePath = '${saveDir.path}/college_buddy_update.apk';
@@ -114,27 +138,40 @@ class AppUpdateService {
 
     if (await file.exists()) await file.delete();
 
-    // Stream download with progress
-    final request = http.Request('GET', Uri.parse(release.apkUrl));
-    final streamedResponse = await request.send();
-
-    if (streamedResponse.statusCode != 200) {
-      throw Exception('Download failed: HTTP ${streamedResponse.statusCode}');
-    }
-
-    final totalBytes = streamedResponse.contentLength ?? release.sizeBytes ?? 0;
-    var receivedBytes = 0;
-
-    final sink = file.openWrite();
+    final client = http.Client();
+    const timeout = Duration(seconds: 30);
     try {
-      await for (final chunk in streamedResponse.stream) {
-        sink.add(chunk);
-        receivedBytes += chunk.length;
-        onProgress(receivedBytes, totalBytes);
+      final response = await client.send(http.Request('GET', uri)).timeout(timeout);
+      if (response.statusCode != 200) {
+        throw Exception('Download failed: HTTP ${response.statusCode}');
       }
-      await sink.flush();
+      final expected = release.sizeBytes ?? response.contentLength;
+      if (expected == null || expected <= 0 ||
+          (response.contentLength != null && response.contentLength != expected)) {
+        throw const FormatException('Could not verify the update size.');
+      }
+      var received = 0;
+      final sink = file.openWrite();
+      try {
+        await sink.addStream(response.stream.timeout(timeout).map((chunk) {
+          received += chunk.length;
+          if (received > expected) {
+            throw const FormatException('Update exceeds the expected size.');
+          }
+          onProgress(received, expected);
+          return chunk;
+        }));
+      } finally {
+        await sink.close();
+      }
+      if (received != expected || await file.length() != expected) {
+        throw const FormatException('Incomplete update. Please retry.');
+      }
+    } catch (_) {
+      if (await file.exists()) await file.delete();
+      rethrow;
     } finally {
-      await sink.close();
+      client.close();
     }
 
     // Launch the system installer via MainActivity's MethodChannel.

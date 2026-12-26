@@ -899,10 +899,8 @@ class _AddFollowerSheetState extends ConsumerState<_AddFollowerSheet> {
             await ref.read(communitiesRepositoryProvider).searchClubFollowers(
                   widget.clubId,
                   query: _searchCtrl.text,
+                  existingMemberIds: widget.existingMemberIds,
                 );
-        _results = _results
-            .where((r) => !widget.existingMemberIds.contains(r['user_id']))
-            .toList();
       }
     } catch (e) {
       if (mounted) {

@@ -1,5 +1,10 @@
 # College Buddy
 
+## 1.0.41
+- Club heads can search beyond the first 90 followers when adding members.
+- Lost and Found now loads posts, comments and likes beyond the first 1,000 records.
+- Android updates check the download address and file size before installation.
+
 ## 1.0.36
 - Removed menu and account role sections that are no longer part of the app.
 

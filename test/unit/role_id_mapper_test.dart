@@ -105,14 +105,14 @@ void main() {
       when(
         () => mockAuth.signInWithPassword(
           email: 'testuser@${RoleIdMapper.roleDomain}',
-          password: devUserPassword,
+          password: 'mock-only-input',
         ),
       ).thenAnswer((_) async => AuthResponse());
 
       final controller = container.read(authControllerProvider.notifier);
       final result = await controller.signInWithRoleId(
         'TestUser',
-        devUserPassword,
+        'mock-only-input',
       );
 
       expect(result, isTrue);
@@ -120,7 +120,7 @@ void main() {
       verify(
         () => mockAuth.signInWithPassword(
           email: 'testuser@${RoleIdMapper.roleDomain}',
-          password: devUserPassword,
+          password: 'mock-only-input',
         ),
       ).called(1);
     });
